@@ -6,7 +6,7 @@ See the [project brief](Steal-My-Sunshine-Codex-Brief.md), [visitor journey](vis
 
 The rehearsal demo runs from a fresh checkout. The local relay and comparison pages use media in `public/test-videos/`, `public/music/`, and `prop-results/`. Test footage and the local soundtrack are excluded from the source branch.
 
-The [GitHub Pages preview](https://daveseidman.github.io/steal-my-sunshine/) currently shows the whole relay at the root. Run `npm run build:pages` with the local relay media and FFmpeg available, then publish `dist/` to the root of the `gh-pages` branch. The build stages only the published relay clips, posters, and favicon. The invite and upload flow will move the finished card behind a private delivery link.
+The [GitHub Pages preview](https://daveseidman.github.io/steal-my-sunshine/) currently shows the whole relay at the root. With the local relay media and FFmpeg available, run `npm run build:mobile-relay` when the clips change. Then run `npm run build:pages` and publish `dist/` to the root of the `gh-pages` branch. Phones play a continuous file so each handoff can advance after a single initial tap.
 
 ## Run locally
 

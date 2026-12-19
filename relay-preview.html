@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <style>
     * { box-sizing: border-box }
+    :root { --tile-width: min(100vw, 56.25dvh) }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #08070a; color: #fff6e6 }
     body { font-family: Georgia, 'Times New Roman', serif }
     .stage { position: fixed; inset: 0; overflow: hidden; background: #08070a; isolation: isolate }
@@ -25,8 +26,8 @@
     .card-title span { display: block; margin-top: .5dvh; font-size: 1.7dvh; font-weight: 500 }
     .opening { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 3dvh; background: radial-gradient(ellipse at 50% 45%, #32200f 0%, #100e12 50%, #08070a 100%); opacity: 1; transition: opacity 520ms ease }
     .opening.is-dismissed { opacity: 0; pointer-events: none }
-    .opening-teaser { position: absolute; z-index: 0; top: 0; left: 50%; display: block; width: min(100vw, 56.25dvh); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
-    .opening-teaser-fallback { position: absolute; z-index: 0; top: 0; left: 50%; display: none; width: min(100vw, 56.25dvh); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
+    .opening-teaser { position: absolute; z-index: 0; top: 0; left: 50%; display: block; width: var(--tile-width); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
+    .opening-teaser-fallback { position: absolute; z-index: 0; top: 0; left: 50%; display: none; width: var(--tile-width); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
     .opening.has-gif .opening-teaser { display: none }
     .opening.has-gif .opening-teaser-fallback { display: block }
     .opening::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, #08070a 0%, rgb(8 7 10 / 76%) 25%, transparent 50%, rgb(8 7 10 / 76%) 75%, #08070a 100%), linear-gradient(180deg, rgb(8 7 10 / 45%), transparent 35%, transparent 65%, rgb(8 7 10 / 55%)) }
@@ -97,10 +98,20 @@
     }
     .rail-window { position: absolute; inset: 0; overflow: hidden }
     .rail { position: absolute; inset-block: 0; left: 0; display: flex; width: max-content; height: 100%; will-change: transform; transition: transform 760ms cubic-bezier(.2,.72,.2,1) }
-    .tile { position: relative; flex: 0 0 min(100vw, 56.25dvh); width: min(100vw, 56.25dvh); height: 100dvh; overflow: hidden; background: #111014 }
+    .tile { position: relative; flex: 0 0 var(--tile-width); width: var(--tile-width); height: 100dvh; overflow: hidden; background: #111014 }
     .tile img { display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; transition: filter 700ms ease, transform 700ms ease }
     .tile video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; opacity: 0; transition: filter 700ms ease, opacity 360ms ease }
     .tile video.is-playing { opacity: 1 }
+    .mobile-relay-video {
+      position: absolute;
+      z-index: 1;
+      inset: 0 auto 0 calc(var(--clip-index, 0) * var(--tile-width));
+      width: var(--tile-width);
+      height: 100dvh;
+      object-fit: cover;
+      opacity: 0;
+    }
+    .mobile-relay-video.is-playing { opacity: 1 }
     .tile.is-upcoming img { filter: blur(.5dvh) brightness(.72); transform: scale(1.025) }
     .tile.is-past img, .tile.is-past video { filter: brightness(.52) saturate(.76) }
     .progress-track { position: absolute; z-index: 4; left: 12%; bottom: max(8dvh, env(safe-area-inset-bottom, 0px) + 7dvh); width: 76%; height: .36dvh; overflow: hidden; border-radius: .5dvh; background: rgb(255 255 255 / 34%); opacity: 0; pointer-events: none; box-shadow: 0 .12dvh .6dvh rgb(0 0 0 / 55%); transition: opacity 500ms ease }
@@ -125,7 +136,7 @@
       position: absolute;
       z-index: 11;
       inset: 0 auto auto 50%;
-      width: min(100%, 56.25dvh);
+      width: var(--tile-width);
       padding: calc(env(safe-area-inset-top, 0px) + 16.5dvh) 3dvh 7dvh;
       transform: translateX(-50%);
       background: linear-gradient(180deg, rgb(8 7 10 / 70%), rgb(8 7 10 / 46%) 72%, transparent);
@@ -152,8 +163,10 @@
       .edge-fade.right { background: linear-gradient(270deg, rgb(8 7 10 / 70%), transparent) }
     }
     @media (max-aspect-ratio: 3/4) {
+      :root { --tile-width: 80vw }
       .edge-fade { display: none }
       .opening::after { background: linear-gradient(180deg, rgb(8 7 10 / 45%), transparent 35%, transparent 65%, rgb(8 7 10 / 55%)) }
+      .ending-poem { padding-inline: 1.5dvh }
     }
     @media (prefers-reduced-motion: reduce) {
       .opening, .ending-poem, .poem-line, .start-chain, .sound-hint { transition-duration: 1ms }
@@ -194,38 +207,8 @@
     </div>
   </section>
   <script type="module">
-    const clips = [
-      {
-        src: 'test-videos/start-video.mp4',
-        poster: 'test-videos/relay-posters/start.jpg',
-        familyName: 'The Seidmans',
-        city: 'Brooklyn, NY',
-      },
-      {
-        src: 'test-videos/relay-audio/clip-1-kling-clip3-style-with-audio.mp4',
-        poster: 'test-videos/relay-posters/clip-1-revised.jpg',
-        familyName: "The Worthington's",
-        city: 'Brooklyn, NY',
-      },
-      {
-        src: 'test-videos/relay-audio/clip-2-kling-clip3-style-with-audio.mp4',
-        poster: 'test-videos/relay-posters/clip-2-revised.jpg',
-        familyName: 'The Smiths',
-        city: 'Santa Monica, CA',
-      },
-      {
-        src: 'test-videos/relay-audio/clip-3-kling-full-with-audio.mp4',
-        poster: 'test-videos/relay-posters/clip-3.jpg',
-        familyName: 'The Parkers',
-        city: 'Montclair, NJ',
-      },
-      {
-        src: 'test-videos/coconut-the-cat-final-portrait.mp4',
-        poster: 'test-videos/relay-posters/coconut.jpg',
-        familyName: 'The Seidmans',
-        city: 'Brooklyn, NY',
-      },
-    ]
+    import { clips, endingLoopSource } from './src/relay-timeline.mjs'
+
     const rail = document.getElementById('rail')
     const stage = document.getElementById('stage')
     const tiles = clips.map((clip, index) => {
@@ -262,9 +245,10 @@
     const endingPoem = document.querySelector('.ending-poem')
     const startButton = document.getElementById('start-chain')
     const playbackAction = document.getElementById('playback-action')
+    const narrowViewport = window.matchMedia('(max-aspect-ratio: 3/4)')
     let sequenceIndex = 0
     let transitioning = false
-    let transitionNeedsTap = false
+    let mobileVideo = null
 
     function useGifFallback() {
       if (opening.hidden || opening.classList.contains('is-dismissed')) return
@@ -377,7 +361,7 @@
     }
 
     function offerSound(video) {
-      if (!video.muted || tiles[sequenceIndex].video !== video) return
+      if (!video.muted || video !== (mobileVideo ?? tiles[sequenceIndex].video)) return
       showPlaybackAction('Turn on sound', () => {
         video.muted = false
         video.play().catch(() => {
@@ -388,7 +372,7 @@
     }
 
     function offerPlaybackRetry(video) {
-      if (tiles[sequenceIndex].video !== video) return
+      if (video !== (mobileVideo ?? tiles[sequenceIndex].video)) return
       showPlaybackAction('Tap to play', () => {
         playClip(video).then(() => offerSound(video)).catch(() => offerPlaybackRetry(video))
       })
@@ -408,6 +392,12 @@
       video.addEventListener('ended', advance, { once: true })
     }
 
+    function showEndingPoem() {
+      if (endingPoem.classList.contains('is-visible')) return
+      endingPoem.classList.add('is-visible')
+      endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.add('is-visible'))
+    }
+
     function watchEnding(video) {
       const endingLoop = document.createElement('video')
       endingLoop.muted = true
@@ -415,19 +405,14 @@
       endingLoop.playsInline = true
       endingLoop.loop = true
       endingLoop.preload = 'auto'
-      endingLoop.src = 'test-videos/coconut-ending-pingpong.mp4'
+      endingLoop.src = endingLoopSource
       video.after(endingLoop)
 
-      function showPoem() {
-        endingPoem.classList.add('is-visible')
-        endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.add('is-visible'))
-      }
-
       video.addEventListener('timeupdate', () => {
-        if (video.duration - video.currentTime <= 4.5) showPoem()
+        if (video.duration - video.currentTime <= 4.5) showEndingPoem()
       })
       video.addEventListener('ended', () => {
-        showPoem()
+        showEndingPoem()
         endingLoop.play().then(() => endingLoop.classList.add('is-playing')).catch(() => {
           // Keep the finished clip's last frame if muted playback is blocked.
         })
@@ -441,8 +426,69 @@
       tiles[nextIndex].classList.add('is-upcoming')
     }
 
-    async function startTransition(fromTap = false) {
-      if (transitioning || (transitionNeedsTap && !fromTap)) return
+    function createMobileRelay() {
+      const video = document.createElement('video')
+      video.className = 'mobile-relay-video'
+      video.playsInline = true
+      video.preload = 'metadata'
+      video.volume = 0.25
+      video.setAttribute('aria-hidden', 'true')
+      video.src = 'test-videos/mobile-relay/rail.mp4'
+      rail.append(video)
+      tiles[1]?.classList.add('is-upcoming')
+
+      const clipEnds = []
+      let closingStart = 0
+      for (const clip of clips) {
+        closingStart += clip.duration
+        clipEnds.push(closingStart)
+      }
+
+      function syncMobileFrame(time) {
+        const nextIndex = clipEnds.findIndex(end => time < end)
+        const index = nextIndex === -1 ? clips.length - 1 : nextIndex
+
+        if (index !== sequenceIndex) {
+          const previous = tiles[sequenceIndex]
+          previous.querySelector('img').src = `test-videos/mobile-relay/last-${sequenceIndex}.jpg`
+          previous.classList.remove('has-playback')
+          previous.classList.add('is-past')
+          sequenceIndex = index
+          video.style.setProperty('--clip-index', String(index))
+          tiles[index].classList.remove('is-upcoming')
+          tiles[index + 1]?.classList.add('is-upcoming')
+          positionRail(true)
+        }
+
+        const tile = tiles[index]
+        const clipStart = clipEnds[index - 1] ?? 0
+        const fraction = Math.min(1, Math.max(0, (time - clipStart) / clips[index].duration))
+        tile.progressFill.style.setProperty('--progress', String(fraction))
+        tile.classList.toggle('has-playback', !video.paused && time < closingStart)
+
+        if (time >= closingStart - 4.5) showEndingPoem()
+        if (!video.seeking && time >= video.duration - .085) video.currentTime = closingStart
+      }
+
+      if ('requestVideoFrameCallback' in video) {
+        const watchFrame = (_, frame) => {
+          syncMobileFrame(frame.mediaTime)
+          video.requestVideoFrameCallback(watchFrame)
+        }
+        video.requestVideoFrameCallback(watchFrame)
+      } else {
+        video.addEventListener('timeupdate', () => syncMobileFrame(video.currentTime))
+      }
+      video.addEventListener('pause', () => tiles[sequenceIndex].classList.remove('has-playback'))
+      video.addEventListener('ended', () => {
+        video.currentTime = closingStart
+        video.play().catch(() => {})
+      })
+      return video
+    }
+
+    async function startTransition() {
+      if (transitioning) return
       const nextIndex = sequenceIndex + 1
       if (nextIndex >= clips.length) return
       transitioning = true
@@ -453,12 +499,12 @@
       try {
         await playClip(nextVideo)
       } catch {
-        transitioning = false
-        transitionNeedsTap = true
-        showPlaybackAction('Tap to continue', () => startTransition(true))
+        window.setTimeout(() => {
+          transitioning = false
+          startTransition()
+        }, 1200)
         return
       }
-      transitionNeedsTap = false
       clearPlaybackAction()
       tiles[nextIndex].classList.remove('is-upcoming')
       nextVideo.classList.add('is-playing')
@@ -478,9 +524,9 @@
       }, Math.max(transitionDuration + 40, transitionLead * 1000 + 80))
     }
 
-    const firstVideo = loadClip(sequenceIndex)
-    // Buffer only the opening clip and its immediate successor while the poem is read.
-    preloadNext()
+    if (narrowViewport.matches) mobileVideo = createMobileRelay()
+    const firstVideo = mobileVideo ?? loadClip(sequenceIndex)
+    if (!mobileVideo) preloadNext()
     positionRail(false)
     if (!__PAGES_BUILD__) {
       backingTrack.src = '/music/steal-my-sunshine.mp3'
@@ -496,7 +542,7 @@
       openingTeaser.pause()
       window.setTimeout(() => { opening.hidden = true }, 540)
       firstVideo.classList.add('is-playing')
-      watchCurrentClip(firstVideo)
+      if (!mobileVideo) watchCurrentClip(firstVideo)
       playClip(firstVideo).then(() => offerSound(firstVideo)).catch(() => offerPlaybackRetry(firstVideo))
     })
 

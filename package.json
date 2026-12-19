@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:pages": "PAGES_BUILD=1 npm run build && node scripts/stage-pages.mjs",
+    "build:mobile-relay": "node scripts/build-mobile-relay.mjs",
     "preview": "vite preview"
   },
   "type": "module",

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { copyFile, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { clips } from '../src/relay-timeline.mjs'
 
 const relayAssets = [
   'favicon.png',
@@ -17,6 +18,8 @@ const relayAssets = [
   'test-videos/relay-audio/clip-3-kling-full-with-audio.mp4',
   'test-videos/coconut-the-cat-final-portrait.mp4',
   'test-videos/coconut-ending-pingpong.mp4',
+  'test-videos/mobile-relay/rail.mp4',
+  ...clips.map((_, index) => `test-videos/mobile-relay/last-${index}.jpg`),
 ]
 
 for (const asset of relayAssets) {
