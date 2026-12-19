@@ -16,13 +16,13 @@ The backend takes a short family recording, prepares a sun enhanced clip for rev
 
 ## From recording to reveal
 
-1. The invite link opens the poem and recording flow. Exchange its opaque token for an HTTP-only session cookie. Collect explicit consent for video processing and inclusion in the invite-only relay before submitting.
+1. The invite link opens the poem and recording flow. Exchange its opaque token for an HTTP-only session cookie. Ask for the family's display name and city as two short fields, with a preview of the caption that will appear under their clip. Collect explicit consent for video processing and inclusion in the invite-only relay before submitting.
 2. `POST /api/uploads` creates the pending submission and signs a direct upload to a unique private object key. Start with a 10 second recording target and a 100 MB upload ceiling. Use an upload policy with a size range, allow the app origin in bucket CORS, and support retrying interrupted uploads.
 3. `POST /api/uploads/:id/complete` verifies ownership and object size, then saves the state and queues validation idempotently. `GET /api/submissions/:id` returns that participant's status. The confirmation tells them to watch for the delivery email.
 4. The worker validates the actual container and streams with ffprobe, accounts for phone rotation, and normalizes to a model compatible MP4. Submit a short lived URL to fal.ai with the selected model and versioned prompt. Save the provider request ID, then poll through scheduled jobs so a Render restart can resume the wait. Reconcile an ambiguous submission before retrying a paid request.
 5. Copy the selected render into private storage, restore the original audio, and generate a poster. Give the host a private review view with source and render side by side. Check for a single sun, preserved throws and drops, believable occlusion, and usable light spill. Allow approval, a deliberate paid retry, or selection of a fallback clip.
 6. The host publishes a versioned manifest with the fixed opening first and Coconut last. Save the manifest and one outbox event per eligible recipient in the same transaction. The worker sends **“It worked! The delivery arrived!”** with a private reveal link. Deduplicate by recipient and manifest version.
-7. The reveal route exchanges the emailed token for a scoped cookie and redirects to a clean URL. `GET /api/reveal/manifest` requires that session and returns an ordered list of authorized poster and video URLs. Load posters up front and start buffering the next video during playback. Refresh signed URLs as needed on longer relays.
+7. The reveal route exchanges the emailed token for a scoped cookie and redirects to a clean URL. `GET /api/reveal/manifest` requires that session and returns an ordered list of family captions and authorized poster and video URLs. Load posters up front and start buffering the next video during playback. Refresh signed URLs as needed on longer relays.
 
 ## State, access, and cost controls
 
