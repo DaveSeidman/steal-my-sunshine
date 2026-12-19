@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Steal My Sunshine!</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <style>
     * { box-sizing: border-box }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #08070a; color: #fff6e6 }
@@ -67,6 +68,26 @@
     .progress-track { position: absolute; z-index: 4; left: 12%; bottom: max(8dvh, env(safe-area-inset-bottom, 0px) + 7dvh); width: 76%; height: 3px; overflow: hidden; border-radius: 4px; background: rgb(255 255 255 / 34%); opacity: 0; pointer-events: none; box-shadow: 0 1px 5px rgb(0 0 0 / 55%); transition: opacity 500ms ease }
     .tile.has-playback .progress-track { opacity: 1 }
     .progress-track span { display: block; width: 100%; height: 100%; border-radius: inherit; background: #fff4d3; transform: scaleX(var(--progress, 0)); transform-origin: left center; will-change: transform }
+    .ending-poem {
+      position: absolute;
+      z-index: 11;
+      inset: 0 auto auto 50%;
+      width: min(100%, 56.25dvh);
+      padding: 12dvh 3dvh 7dvh;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, rgb(8 7 10 / 70%), rgb(8 7 10 / 46%) 72%, transparent);
+      text-align: center;
+      text-shadow: 0 2px 8px #08070a;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 850ms ease;
+    }
+    .ending-poem.is-visible { opacity: 1; visibility: visible }
+    .ending-poem .poem-line:nth-child(2) { transition-delay: 600ms }
+    .ending-poem .poem-line:nth-child(3) { transition-delay: 1200ms }
+    .ending-poem .poem-line:nth-child(4) { transition-delay: 1800ms }
+    .ending-poem .poem-line:last-child { margin-top: 2dvh; transition-delay: 2600ms }
     .edge-fade { position: absolute; z-index: 10; inset-block: 0; width: clamp(96px, 18vw, 450px); pointer-events: none }
     .edge-fade.left { left: 0; background: linear-gradient(90deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
     .edge-fade.right { right: 0; background: linear-gradient(270deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
@@ -81,7 +102,7 @@
       footer { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(8px, 1.5dvh, 12px)) }
     }
     @media (prefers-reduced-motion: reduce) {
-      .opening, .poem-line, .start-chain { transition-duration: 1ms }
+      .opening, .ending-poem, .poem-line, .start-chain { transition-duration: 1ms }
       .start-chain.is-visible::before { animation: none }
     }
   </style>
@@ -91,14 +112,21 @@
     <div class="rail-window" aria-hidden="true"><div class="rail" id="rail"></div></div>
     <div class="edge-fade left"></div>
     <div class="edge-fade right"></div>
+    <section class="ending-poem" aria-label="Closing poem">
+      <p class="poem-line">Through many hands, from near and far,</p>
+      <p class="poem-line">Our sunshine traveled like a star.</p>
+      <p class="poem-line">And now there's one last spot to warm,</p>
+      <p class="poem-line">Where Coconut can dream till dawn.</p>
+      <p class="poem-line">Happy holidays from the Seidmans.</p>
+    </section>
     <footer>THE SEIDMAN FAMILY · HOLIDAY 2026</footer>
   </main>
-  <audio id="backing-track" src="/music/steal-my-sunshine.mp3" preload="auto" loop></audio>
+  <audio id="backing-track" preload="auto" loop></audio>
   <section class="opening" id="opening" aria-label="Opening poem">
-    <video class="opening-teaser" autoplay muted loop playsinline preload="auto" poster="/test-videos/relay-posters/start-teaser.jpg" aria-hidden="true">
-      <source src="/test-videos/start-video-teaser-pingpong.mp4" type="video/mp4">
+    <video class="opening-teaser" autoplay muted loop playsinline preload="auto" poster="test-videos/relay-posters/start-teaser.jpg" aria-hidden="true">
+      <source src="test-videos/start-video-teaser-pingpong.mp4" type="video/mp4">
     </video>
-    <img class="opening-teaser-fallback" data-src="/test-videos/start-video-teaser-pingpong.gif" alt="" aria-hidden="true">
+    <img class="opening-teaser-fallback" data-src="test-videos/start-video-teaser-pingpong.gif" alt="" aria-hidden="true">
     <div class="opening-content">
       <p class="poem-line">We found some sunshine by the sea,</p>
       <p class="poem-line">Enough to share, as you will see.</p>
@@ -109,11 +137,11 @@
   </section>
   <script type="module">
     const clips = [
-      { src: '/test-videos/start-video.mp4', poster: '/test-videos/relay-posters/start.jpg', title: 'Family opening' },
-      { src: '/test-videos/relay-audio/clip-1-kling-clip3-style-with-audio.mp4', poster: '/test-videos/relay-posters/clip-1-revised.jpg', title: 'Kitchen handoff' },
-      { src: '/test-videos/relay-audio/clip-2-kling-clip3-style-with-audio.mp4', poster: '/test-videos/relay-posters/clip-2-revised.jpg', title: 'Outdoor throws' },
-      { src: '/test-videos/relay-audio/clip-3-kling-full-with-audio.mp4', poster: '/test-videos/relay-posters/clip-3.jpg', title: 'Drop and pickup' },
-      { src: '/test-videos/coconut-the-cat-final-portrait.mp4', poster: '/test-videos/relay-posters/coconut.jpg', title: 'Coconut at home' },
+      { src: 'test-videos/start-video.mp4', poster: 'test-videos/relay-posters/start.jpg', title: 'Family opening' },
+      { src: 'test-videos/relay-audio/clip-1-kling-clip3-style-with-audio.mp4', poster: 'test-videos/relay-posters/clip-1-revised.jpg', title: 'Kitchen handoff' },
+      { src: 'test-videos/relay-audio/clip-2-kling-clip3-style-with-audio.mp4', poster: 'test-videos/relay-posters/clip-2-revised.jpg', title: 'Outdoor throws' },
+      { src: 'test-videos/relay-audio/clip-3-kling-full-with-audio.mp4', poster: 'test-videos/relay-posters/clip-3.jpg', title: 'Drop and pickup' },
+      { src: 'test-videos/coconut-the-cat-final-portrait.mp4', poster: 'test-videos/relay-posters/coconut.jpg', title: 'Coconut at home' },
     ]
     const rail = document.getElementById('rail')
     const stage = document.getElementById('stage')
@@ -144,7 +172,8 @@
     const backingTrack = document.getElementById('backing-track')
     const openingTeaser = document.querySelector('.opening-teaser')
     const teaserFallback = document.querySelector('.opening-teaser-fallback')
-    const poemLines = [...document.querySelectorAll('.poem-line')]
+    const poemLines = [...opening.querySelectorAll('.poem-line')]
+    const endingPoem = document.querySelector('.ending-poem')
     const startButton = document.getElementById('start-chain')
     let sequenceIndex = 0
     let railIndex = 0
@@ -245,12 +274,42 @@
       })
     }
     function watchCurrentClip(video) {
+      if (sequenceIndex === clips.length - 1) {
+        watchEnding(video)
+        return
+      }
       video.addEventListener('timeupdate', () => {
         const remaining = video.duration - video.currentTime
         if (remaining <= playbackLead) prepareNext()
         if (remaining <= transitionLead) startTransition()
       })
       video.addEventListener('ended', startTransition, { once: true })
+    }
+
+    function watchEnding(video) {
+      const endingLoop = document.createElement('video')
+      endingLoop.muted = true
+      endingLoop.defaultMuted = true
+      endingLoop.playsInline = true
+      endingLoop.loop = true
+      endingLoop.preload = 'auto'
+      endingLoop.src = 'test-videos/coconut-ending-pingpong.mp4'
+      video.after(endingLoop)
+
+      function showPoem() {
+        endingPoem.classList.add('is-visible')
+        endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.add('is-visible'))
+      }
+
+      video.addEventListener('timeupdate', () => {
+        if (video.duration - video.currentTime <= 4.5) showPoem()
+      })
+      video.addEventListener('ended', () => {
+        showPoem()
+        endingLoop.play().then(() => endingLoop.classList.add('is-playing')).catch(() => {
+          // Keep the finished clip's last frame if muted playback is blocked.
+        })
+      }, { once: true })
     }
 
     function prepareNext() {
@@ -313,11 +372,14 @@
       tiles[sequenceIndex + 1].classList.add('is-upcoming')
     }
     positionRail(false)
-    backingTrack.volume = 0.2
-    backingTrack.currentTime = 30
-    opening.addEventListener('click', () => {
-      if (backingTrack.paused) backingTrack.play().catch(() => {})
-    }, { capture: true })
+    if (!__PAGES_BUILD__) {
+      backingTrack.src = '/music/steal-my-sunshine.mp3'
+      backingTrack.volume = 0.2
+      backingTrack.currentTime = 20
+      opening.addEventListener('click', () => {
+        if (backingTrack.paused) backingTrack.play().catch(() => {})
+      }, { capture: true })
+    }
     startButton.addEventListener('click', () => {
       startButton.disabled = true
       opening.classList.add('is-dismissed')

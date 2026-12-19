@@ -4,7 +4,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 const phoneTesting = process.env.LOCAL_HTTPS === '1'
 const pagesBuild = process.env.PAGES_BUILD === '1'
 const input = pagesBuild
-  ? { rehearsal: 'index.html' }
+  ? { relayPreview: 'relay-preview.html' }
   : {
       rehearsal: 'index.html',
       propLab: 'prop-lab.html',
@@ -15,6 +15,7 @@ const input = pagesBuild
 export default defineConfig({
   base: pagesBuild ? '/steal-my-sunshine/' : '/',
   publicDir: pagesBuild ? false : 'public',
+  define: { __PAGES_BUILD__: JSON.stringify(pagesBuild) },
   plugins: phoneTesting ? [basicSsl()] : [],
   build: { rollupOptions: { input } },
   server: { host: phoneTesting ? '0.0.0.0' : '127.0.0.1', port: 5187, strictPort: true },

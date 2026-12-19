@@ -4,9 +4,9 @@ A local rehearsal for one to six people. The sun enters from the left, steers to
 
 See the [project brief](Steal-My-Sunshine-Codex-Brief.md), [visitor journey](visitor-journey.md), and [Render backend spec](render-backend.md).
 
-The rehearsal demo runs from a fresh checkout. The relay and comparison pages use local media in `public/test-videos/`, `public/music/`, and `prop-results/`. Those recordings, posters, renders, and the soundtrack are kept out of the public repo.
+The rehearsal demo runs from a fresh checkout. The local relay and comparison pages use media in `public/test-videos/`, `public/music/`, and `prop-results/`. Test footage and the local soundtrack are excluded from the source branch.
 
-The [GitHub Pages preview](https://daveseidman.github.io/steal-my-sunshine/) hosts the rehearsal. Build it with `PAGES_BUILD=1 npm run build` and publish the output to the root of the `gh-pages` branch with a `.nojekyll` file. The Pages build includes the rehearsal entry point and its bundled assets.
+The [GitHub Pages preview](https://daveseidman.github.io/steal-my-sunshine/) currently shows the whole relay at the root. Run `npm run build:pages` with the local relay media and FFmpeg available, then publish `dist/` to the root of the `gh-pages` branch. The build stages only the published relay clips, posters, and favicon. The invite and upload flow will move the finished card behind a private delivery link.
 
 ## Run locally
 
