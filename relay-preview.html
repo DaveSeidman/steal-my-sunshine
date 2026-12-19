@@ -76,6 +76,21 @@
     }
     .start-chain.is-visible + .sound-hint { opacity: 1; visibility: visible }
     .start-chain:focus-visible { outline: .35dvh solid #fff6e6; outline-offset: .5dvh }
+    .playback-action {
+      position: absolute;
+      z-index: 13;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 11dvh);
+      transform: translateX(-50%);
+      padding: 1.5dvh 2.5dvh;
+      border: .12dvh solid #ffda92;
+      border-radius: 8dvh;
+      background: #261509;
+      color: #fff6e6;
+      font: 600 1.8dvh/1.2 system-ui, sans-serif;
+      white-space: nowrap;
+      cursor: pointer;
+    }
     @keyframes sunshine-sweep {
       0%, 14% { transform: translateX(-105%) }
       58%, 100% { transform: translateX(105%) }
@@ -157,6 +172,7 @@
       <p class="poem-line">Where Coconut can dream till dawn.</p>
       <p class="poem-line">Happy holidays from the Seidmans.</p>
     </section>
+    <button class="playback-action" id="playback-action" type="button" hidden></button>
   </main>
   <audio id="backing-track" preload="auto" loop></audio>
   <section class="opening" id="opening" aria-label="Opening poem">
@@ -232,8 +248,8 @@
       return tile
     })
     const transitionDuration = 1000
-    const playbackLead = 2
     const transitionLead = 1.25
+    const playbackTimeout = 8000
     const opening = document.getElementById('opening')
     const backingTrack = document.getElementById('backing-track')
     const openingTeaser = document.querySelector('.opening-teaser')
@@ -241,13 +257,10 @@
     const poemLines = [...opening.querySelectorAll('.poem-line')]
     const endingPoem = document.querySelector('.ending-poem')
     const startButton = document.getElementById('start-chain')
+    const playbackAction = document.getElementById('playback-action')
     let sequenceIndex = 0
-    let railIndex = 0
     let transitioning = false
-    let preparing = null
-    let preparedIndex = null
-    let preparedVideo = null
-    let started = false
+    let transitionNeedsTap = false
 
     function useGifFallback() {
       if (opening.hidden || opening.classList.contains('is-dismissed')) return
@@ -269,12 +282,10 @@
       startButton.classList.add('is-visible')
     }, 500 + (poemLines.length - 1) * 1500 + 2200)
 
-    function tileWidth() {
-      return Math.min(window.innerWidth, window.innerHeight * 9 / 16)
-    }
     function positionRail(animate = false) {
+      const tileWidth = tiles[sequenceIndex].getBoundingClientRect().width
       rail.style.transition = animate ? `transform ${transitionDuration}ms cubic-bezier(.2,.72,.2,1)` : 'none'
-      const offset = (window.innerWidth - tileWidth()) / 2 - railIndex * tileWidth()
+      const offset = (stage.clientWidth - tileWidth) / 2 - sequenceIndex * tileWidth
       rail.style.transform = `translate3d(${offset}px,0,0)`
     }
     function loadClip(clipIndex) {
@@ -324,32 +335,73 @@
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
       tile.querySelector('img').src = canvas.toDataURL('image/jpeg', 0.88)
     }
-    function play(video) {
-      return video.play().then(() => {
-        started = true
-      }).catch(() => {
-        started = false
+    function playWithTimeout(video) {
+      let timeout
+      const deadline = new Promise((_, reject) => {
+        timeout = window.setTimeout(() => {
+          video.pause()
+          reject(new Error('Playback did not start in time'))
+        }, playbackTimeout)
+      })
+      return Promise.race([video.play(), deadline]).finally(() => window.clearTimeout(timeout))
+    }
+
+    async function playClip(video) {
+      if (video.error) video.load()
+      video.muted = false
+      try {
+        await playWithTimeout(video)
+      } catch (error) {
+        if (error.name !== 'NotAllowedError') throw error
+        video.muted = true
+        await playWithTimeout(video)
+      }
+    }
+
+    function showPlaybackAction(label, onClick) {
+      playbackAction.textContent = label
+      playbackAction.onclick = () => {
+        clearPlaybackAction()
+        onClick()
+      }
+      playbackAction.hidden = false
+    }
+
+    function clearPlaybackAction() {
+      playbackAction.hidden = true
+      playbackAction.onclick = null
+    }
+
+    function offerSound(video) {
+      if (!video.muted || tiles[sequenceIndex].video !== video) return
+      showPlaybackAction('Turn on sound', () => {
+        video.muted = false
+        video.play().catch(() => {
+          video.muted = true
+          video.play().then(() => offerSound(video)).catch(() => offerPlaybackRetry(video))
+        })
       })
     }
-    function ensureNextReady(video) {
-      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return Promise.resolve()
-      return new Promise(resolve => {
-        const done = () => resolve()
-        video.addEventListener('canplay', done, { once: true })
-        video.addEventListener('error', done, { once: true })
+
+    function offerPlaybackRetry(video) {
+      if (tiles[sequenceIndex].video !== video) return
+      showPlaybackAction('Tap to play', () => {
+        playClip(video).then(() => offerSound(video)).catch(() => offerPlaybackRetry(video))
       })
     }
+
     function watchCurrentClip(video) {
       if (sequenceIndex === clips.length - 1) {
         watchEnding(video)
         return
       }
+      const advance = () => {
+        if (tiles[sequenceIndex].video === video) startTransition()
+      }
       video.addEventListener('timeupdate', () => {
-        const remaining = video.duration - video.currentTime
-        if (remaining <= playbackLead) prepareNext()
-        if (remaining <= transitionLead) startTransition()
+        if (video.duration - video.currentTime <= transitionLead) advance()
       })
-      video.addEventListener('ended', startTransition, { once: true })
+      video.addEventListener('ended', advance, { once: true })
     }
 
     function watchEnding(video) {
@@ -378,65 +430,53 @@
       }, { once: true })
     }
 
-    function prepareNext() {
+    function preloadNext() {
       const nextIndex = sequenceIndex + 1
-      if (nextIndex >= clips.length || preparedIndex === nextIndex) return Promise.resolve(preparedVideo)
-      if (preparing) return preparing
-      preparing = (async () => {
-        const nextVideo = loadClip(nextIndex)
-        await ensureNextReady(nextVideo)
-        preparedIndex = nextIndex
-        preparedVideo = nextVideo
-        return nextVideo
-      })().finally(() => { preparing = null })
-      return preparing
+      if (nextIndex >= clips.length) return
+      loadClip(nextIndex)
+      tiles[nextIndex].classList.add('is-upcoming')
     }
 
-    async function startTransition() {
-      if (transitioning) return
+    async function startTransition(fromTap = false) {
+      if (transitioning || (transitionNeedsTap && !fromTap)) return
       const nextIndex = sequenceIndex + 1
       if (nextIndex >= clips.length) return
       transitioning = true
       const oldIndex = sequenceIndex
       const oldVideo = tiles[oldIndex].video
-      const nextVideo = preparedIndex === nextIndex ? preparedVideo : await prepareNext()
-      if (!nextVideo) {
+      const nextVideo = loadClip(nextIndex)
+      // Safari may defer loading a preloaded clip until play() is called.
+      try {
+        await playClip(nextVideo)
+      } catch {
         transitioning = false
+        transitionNeedsTap = true
+        showPlaybackAction('Tap to continue', () => startTransition(true))
         return
       }
-      if (preparedIndex === nextIndex) {
-        preparedIndex = null
-        preparedVideo = null
-      }
+      transitionNeedsTap = false
+      clearPlaybackAction()
       tiles[nextIndex].classList.remove('is-upcoming')
       nextVideo.classList.add('is-playing')
-      const playStarted = play(nextVideo)
       sequenceIndex = nextIndex
       watchCurrentClip(nextVideo)
-      railIndex += 1
       tiles[oldIndex].classList.add('is-past')
       positionRail(true)
-      await playStarted
+      offerSound(nextVideo)
       window.setTimeout(() => {
         if (oldVideo) {
           freezeLastFrame(oldIndex)
           oldVideo.classList.remove('is-playing')
           unloadClip(oldIndex)
         }
-        if (sequenceIndex + 1 < clips.length) {
-          loadClip(sequenceIndex + 1)
-          tiles[sequenceIndex + 1].classList.add('is-upcoming')
-        }
         transitioning = false
+        preloadNext()
       }, Math.max(transitionDuration + 40, transitionLead * 1000 + 80))
     }
 
     const firstVideo = loadClip(sequenceIndex)
     // Buffer only the opening clip and its immediate successor while the poem is read.
-    if (sequenceIndex + 1 < clips.length) {
-      loadClip(sequenceIndex + 1)
-      tiles[sequenceIndex + 1].classList.add('is-upcoming')
-    }
+    preloadNext()
     positionRail(false)
     if (!__PAGES_BUILD__) {
       backingTrack.src = '/music/steal-my-sunshine.mp3'
@@ -449,17 +489,16 @@
     startButton.addEventListener('click', () => {
       startButton.disabled = true
       opening.classList.add('is-dismissed')
+      openingTeaser.pause()
       window.setTimeout(() => { opening.hidden = true }, 540)
       firstVideo.classList.add('is-playing')
       watchCurrentClip(firstVideo)
-      play(firstVideo)
+      playClip(firstVideo).then(() => offerSound(firstVideo)).catch(() => offerPlaybackRetry(firstVideo))
     })
 
-    // Fallback if a browser still rejects muted video playback after the explicit start gesture.
-    stage.addEventListener('pointerdown', () => {
-      if (!started && tiles[sequenceIndex].video) play(tiles[sequenceIndex].video)
-    })
-    window.addEventListener('resize', () => positionRail(false), { passive: true })
+    const resizeObserver = new ResizeObserver(() => positionRail(false))
+    resizeObserver.observe(stage)
+    resizeObserver.observe(tiles[0])
   </script>
 </body>
 </html>
