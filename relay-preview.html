@@ -65,6 +65,16 @@
     }
     .start-chain.is-visible { opacity: 1; transform: translateY(0); visibility: visible }
     .start-chain.is-visible::before { animation: sunshine-sweep 4.8s ease-in-out infinite }
+    .sound-hint {
+      margin: 1.3dvh 0 0;
+      color: #fff6e6;
+      font: 500 1.65dvh/1.2 system-ui, sans-serif;
+      text-shadow: 0 .2dvh .75dvh #08070a;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 850ms ease;
+    }
+    .start-chain.is-visible + .sound-hint { opacity: 1; visibility: visible }
     .start-chain:focus-visible { outline: .35dvh solid #fff6e6; outline-offset: .5dvh }
     @keyframes sunshine-sweep {
       0%, 14% { transform: translateX(-105%) }
@@ -127,7 +137,7 @@
       .edge-fade.right { background: linear-gradient(270deg, rgb(8 7 10 / 70%), transparent) }
     }
     @media (prefers-reduced-motion: reduce) {
-      .opening, .ending-poem, .poem-line, .start-chain { transition-duration: 1ms }
+      .opening, .ending-poem, .poem-line, .start-chain, .sound-hint { transition-duration: 1ms }
       .start-chain.is-visible::before { animation: none }
     }
   </style>
@@ -160,6 +170,7 @@
       <p class="poem-line">So catch a little, have some fun,</p>
       <p class="poem-line">And help us pass along the sun!</p>
       <button class="start-chain" id="start-chain" type="button" disabled>STEAL THE SUNSHINE!</button>
+      <p class="sound-hint"><span aria-hidden="true">🎧</span> Turn on sound</p>
     </div>
   </section>
   <script type="module">
