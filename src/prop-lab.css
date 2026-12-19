@@ -1,0 +1,18 @@
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.comparison section{min-width:0}
+.comparison h2{font-size:1rem;margin:.3em 0}
+.comparison label,.comparison button{display:inline-block;margin:.5em .5em .25em 0}
+.comparison input[type=file]{max-width:100%;display:block;margin-top:4px}
+.comparison output{text-align:left;min-height:2.2em}
+.preview{position:relative;overflow:hidden;border-radius:10px;background:#241927;aspect-ratio:16/9}
+.preview video{object-fit:contain}
+#prop-sun,#marker,#prop-light{position:absolute;pointer-events:none;transform:translate(-50%,-50%)}
+#marker{border:2px solid #aef8cc;border-radius:50%;width:18px;height:18px;box-shadow:0 0 6px #171019}
+#lab-status{text-align:center}
+a{color:#ffc665}
+@media (max-width:650px){.comparison{grid-template-columns:1fr}}
+
+#prop-light{width:40%;aspect-ratio:1;background:radial-gradient(circle,#ffb54b55,transparent 66%);mix-blend-mode:screen}
+
+.preview.portrait{aspect-ratio:9/16;max-width:min(100%,calc((100dvh - 185px)*9/16));margin-inline:auto}
+@media (max-width:650px){.preview.portrait{max-width:min(100%,240px)}}

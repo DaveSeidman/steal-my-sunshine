@@ -1,0 +1,7 @@
+Edit the source video as one continuous shot. Preserve exact framing, camera, people, faces, environment, action and timing.
+
+In every frame, replace the yellow object with exactly one realistic miniature sun, matching its position, size and motion. Remove the yellow object completely. Never create a second sun or leave a duplicate. Show no sun when the object is fully hidden or offscreen. Preserve natural depth order so original hands, hair and bodies occlude the sun. Follow every throw, catch, fumble, drop, bounce, roll, pickup and recovery at the original time. Do not skip or change any action.
+
+Give the sun a natural granular photosphere and soft golden-white glow across the full disk, with no small hard bright nucleus. Avoid cartoon graphics, overlays, sparks, smoke, flames, soot, exaggerated flares or other added effects.
+
+Dramatically relight characters and environment from the sun's changing position. Warm moving light and shadows should clearly travel across faces, clothing, floor, walls and nearby surfaces. Preserve ambient fill and recognizable faces. No cuts, captions, logos or new people.

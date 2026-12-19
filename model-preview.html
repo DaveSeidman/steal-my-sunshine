@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steal My Sunshine! · Model Previews</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <style>
+    header a { color: #ffc665 }
+    header nav { display: flex; gap: 12px; flex-wrap: wrap }
+    .model-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 14px }
+    .model-previews figure { margin: 0; min-width: 0 }
+    .model-previews figcaption { padding: 8px 0; font-weight: 650 }
+    .model-previews.single-clip video { aspect-ratio: 716 / 1280 }
+    .model-previews video { position: static; display: block; width: 100%; height: auto; aspect-ratio: 540 / 1032; border-radius: 10px; background: #241927 }
+    .pair-compare { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start }
+    .pair-compare.active { display: grid }
+    .pair-compare figure { margin: 0; min-width: 0 }
+    .pair-compare figcaption { padding: 8px 0; font-weight: 650 }
+    main:has(.pair-compare.active) { width: min(100%, 2800px); padding: 8px 12px }
+    .pair-compare video { position: static; inset: auto; display: block; width: 100%; height: auto; max-height: calc(100vh - 180px); aspect-ratio: 9 / 16; object-fit: contain; background: #100c12; border-radius: 10px }
+    .clip-picker { display: none; gap: 10px; margin: 0 0 12px; flex-wrap: wrap }
+    .clip-picker.active { display: flex }
+    .clip-picker button { color: #fff0d2; background: #352734; border: 1px solid #8c6a48; padding: 9px 14px; border-radius: 6px; cursor: pointer; font: inherit }
+    .clip-picker button[aria-pressed="true"] { background: #9b572b }
+    @media (max-width: 700px) { .pair-compare.active { grid-template-columns: 1fr 1fr; gap: 8px } .pair-compare video { max-height: calc(100vh - 210px) } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Model Previews</h1>
+      <nav aria-label="Preview rounds">
+        <a id="round-one" href="./model-preview.html">First round</a>
+        <a id="round-two" href="./model-preview.html?round=2">Revised round</a>
+        <a id="round-kling" href="./model-preview.html?round=kling">Kling collection</a>
+        <a href="./relay-preview.html">Relay sequence</a>
+        <a href="./prop-lab.html">Prop Lab</a>
+      </nav>
+    </header>
+    <div class="clip-picker" aria-label="Choose a clip to compare">
+      <button data-pick="1">Clip 1</button><button data-pick="2">Clip 2</button><button data-pick="3">Clip 3</button>
+    </div>
+    <div class="pair-compare" aria-live="polite">
+      <figure><figcaption>Original</figcaption><video id="compare-original" autoplay loop muted playsinline controls></video></figure>
+      <figure><figcaption>Kling O1 · same prompt</figcaption><video id="compare-kling" autoplay loop muted playsinline controls></video></figure>
+    </div>
+    <div class="model-previews">
+      <figure>
+        <figcaption>1 · Kitchen handoff</figcaption>
+        <video data-clip="1" aria-label="Kitchen handoff model comparison" autoplay loop muted playsinline controls></video>
+      </figure>
+      <figure>
+        <figcaption>2 · Outdoor throws</figcaption>
+        <video data-clip="2" aria-label="Outdoor throws model comparison" autoplay loop muted playsinline controls></video>
+      </figure>
+      <figure>
+        <figcaption>3 · Drop and pickup</figcaption>
+        <video data-clip="3" aria-label="Drop and pickup model comparison" autoplay loop muted playsinline controls></video>
+      </figure>
+    </div>
+  </main>
+  <script type="module">
+    if (import.meta.env.DEV) {
+      const round = new URLSearchParams(location.search).get('round')
+      const revised = round === '2'
+      const kling = round === 'kling'
+      const compare = kling && new URLSearchParams(location.search).get('compare') === '1'
+      const navItem = kling ? 'round-kling' : revised ? 'round-two' : 'round-one'
+      document.getElementById(navItem).setAttribute('aria-current', 'page')
+      document.querySelector('.model-previews').classList.toggle('single-clip', kling)
+      const picker = document.querySelector('.clip-picker')
+      const pair = document.querySelector('.pair-compare')
+      picker.classList.toggle('active', compare)
+      pair.classList.toggle('active', compare)
+      document.querySelector('.model-previews').style.display = compare ? 'none' : ''
+      if (compare) {
+        const original = document.getElementById('compare-original')
+        const generated = document.getElementById('compare-kling')
+        const buttons = [...picker.querySelectorAll('button')]
+        const selectClip = (clip) => {
+          original.src = `/prop-results/model-test/clip-${clip}-source.mp4`
+          generated.src = `/prop-results/model-test/${clip === '3' ? 'round-2/' : 'kling-collection/'}clip-${clip}-kling.mp4`
+          original.load(); generated.load()
+          buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pick === clip)))
+        }
+        buttons.forEach(button => button.addEventListener('click', () => selectClip(button.dataset.pick)))
+        selectClip('1')
+      }
+      for (const video of document.querySelectorAll('video[data-clip]')) {
+        const clip = video.dataset.clip
+        const directory = kling ? (clip === '3' ? 'round-2/' : 'kling-collection/') : revised ? 'round-2/' : ''
+        const suffix = kling ? 'kling' : 'comparison'
+        video.src = '/prop-results/model-test/' + directory + 'clip-' + clip + '-' + suffix + '.mp4'
+        if (kling) video.setAttribute('aria-label', video.previousElementSibling.textContent + ' · Kling O1')
+      }
+    }
+  </script>
+</body>
+</html>

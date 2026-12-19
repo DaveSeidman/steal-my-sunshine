@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steal My Sunshine! · Prop Lab</title>
+</head>
+<body>
+  <main>
+    <header><h1>Prop Lab</h1><nav><a href="./">Rehearsal</a> <a href="./model-preview.html">Model previews</a></nav></header>
+    <div class="comparison">
+      <section>
+        <h2>Browser tracking</h2>
+        <div class="preview" id="source-stage">
+          <video id="source" autoplay loop muted playsinline preload="auto"></video>
+          <div id="prop-light" hidden></div>
+          <canvas id="prop-sun" hidden></canvas>
+          <div id="marker" hidden></div>
+        </div>
+        <label>Source clip <input id="source-file" type="file" accept="video/*,.mov"></label>
+        <button id="live">Use camera</button>
+        <label><input id="tracking" type="checkbox" checked> Show tracking</label>
+        <label><input id="composite" type="checkbox" checked> Show sun</label>
+        <output id="tracking-status" aria-live="off">Load a clip or start the camera.</output>
+      </section>
+      <section>
+        <h2>fal.ai edit</h2>
+        <div class="preview"><video id="edited" autoplay loop muted playsinline preload="auto"></video></div>
+        <label>Edited clip <input id="edit-file" type="file" accept="video/*,.mov"></label>
+      </section>
+    </div>
+    <div class="controls">
+      <button id="play-clips" disabled>Play clips</button>
+      <button id="reset-clips" disabled>Restart</button>
+      <label>Time <input id="seek-clips" type="range" min="0" max="0" step=".01" value="0" disabled></label>
+    </div>
+    <p id="lab-status" role="status"></p>
+  </main>
+  <script type="module" src="/src/prop-lab.ts"></script>
+</body>
+</html>
