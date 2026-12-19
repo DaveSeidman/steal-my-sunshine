@@ -151,6 +151,10 @@
       .edge-fade.left { background: linear-gradient(90deg, rgb(8 7 10 / 70%), transparent) }
       .edge-fade.right { background: linear-gradient(270deg, rgb(8 7 10 / 70%), transparent) }
     }
+    @media (max-aspect-ratio: 3/4) {
+      .edge-fade { display: none }
+      .opening::after { background: linear-gradient(180deg, rgb(8 7 10 / 45%), transparent 35%, transparent 65%, rgb(8 7 10 / 55%)) }
+    }
     @media (prefers-reduced-motion: reduce) {
       .opening, .ending-poem, .poem-line, .start-chain, .sound-hint { transition-duration: 1ms }
       .start-chain.is-visible::before { animation: none }
