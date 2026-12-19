@@ -6,6 +6,8 @@ See the [project brief](Steal-My-Sunshine-Codex-Brief.md), [visitor journey](vis
 
 The rehearsal demo runs from a fresh checkout. The relay and comparison pages use local media in `public/test-videos/`, `public/music/`, and `prop-results/`. Those recordings, posters, renders, and the soundtrack are kept out of the public repo.
 
+The [GitHub Pages preview](https://daveseidman.github.io/steal-my-sunshine/) hosts the rehearsal. Build it with `PAGES_BUILD=1 npm run build` and publish the output to the root of the `gh-pages` branch with a `.nojekyll` file. The Pages build includes the rehearsal entry point and its bundled assets.
+
 ## Run locally
 
 With Node 22.12+ (tested using Node 24):
