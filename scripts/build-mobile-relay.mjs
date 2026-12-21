@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
-import { join } from 'node:path'
-import { clips, endingLoopSource } from '../src/relay-timeline.mjs'
+import { basename, join } from 'node:path'
+import { clips, endingLoopSource, mobileRelaySource } from '../src/relay-timeline.mjs'
 
 const target = process.argv[2] ?? 'public/test-videos/mobile-relay'
 await mkdir(target, { recursive: true })
@@ -15,7 +15,7 @@ encode([
   '-ss', String(opener.inPoint), '-i', join('public', opener.originalSource),
   '-t', String(opener.duration), '-vf', 'scale=720:1280',
   '-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-pix_fmt', 'yuv420p',
-  '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', join('public', opener.src),
+  '-an', '-movflags', '+faststart', join('public', opener.src),
 ])
 encode([
   '-i', join('public', opener.src), '-vf', 'scale=360:640',
@@ -28,8 +28,9 @@ const videoFilters = inputs.map((_, index) => {
   const trim = index < clips.length ? `trim=duration=${clips[index].duration},` : ''
   return `[${index}:v]fps=24,${trim}scale=540:960,setsar=1,setpts=PTS-STARTPTS[v${index}]`
 })
-const audioFilters = clips.map((clip, index) =>
-  `[${index}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${clip.duration},asetpts=PTS-STARTPTS[a${index}]`
+const audioFilters = clips.map((clip, index) => index === 0
+  ? `anullsrc=r=48000:cl=stereo:d=${clip.duration}[a0]`
+  : `[${index}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${clip.duration},asetpts=PTS-STARTPTS[a${index}]`
 )
 const introSegments = clips.map((_, index) => `[v${index}][a${index}]`).join('')
 const filter = [
@@ -47,7 +48,7 @@ encode([
   '-filter_complex_threads', '2', '-filter_complex', filter,
   '-map', '[video]', '-map', '[audio]',
   '-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-pix_fmt', 'yuv420p',
-  '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', join(target, 'rail.mp4'),
+  '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', join(target, basename(mobileRelaySource)),
 ])
 
 for (const [index, clip] of clips.entries()) {

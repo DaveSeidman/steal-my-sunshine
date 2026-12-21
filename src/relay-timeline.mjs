@@ -1,6 +1,6 @@
 export const clips = [
   {
-    src: 'test-videos/start-video-relay.mp4',
+    src: 'test-videos/start-video-relay-silent.mp4',
     originalSource: 'test-videos/start-video.mp4',
     inPoint: 3,
     poster: 'test-videos/relay-posters/start.jpg',
@@ -37,3 +37,4 @@ export const clips = [
 ]
 
 export const endingLoopSource = 'test-videos/coconut-ending-pingpong.mp4'
+export const mobileRelaySource = 'test-videos/mobile-relay/rail-silent-opening.mp4'

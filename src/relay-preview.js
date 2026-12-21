@@ -1,4 +1,4 @@
-import { clips, endingLoopSource } from './relay-timeline.mjs'
+import { clips, endingLoopSource, mobileRelaySource } from './relay-timeline.mjs'
 import { sampleRevealHash, sampleRevealClipIndex } from './reveal-sample.ts'
 
 const asset = path => import.meta.env.BASE_URL + path
@@ -269,7 +269,7 @@ function initializeRelay(highlightIndex) {
     video.preload = 'auto'
     video.volume = 0.25
     video.setAttribute('aria-hidden', 'true')
-    video.src = asset('test-videos/mobile-relay/rail.mp4')
+    video.src = asset(mobileRelaySource)
     rail.append(video)
     tiles[1]?.classList.add('is-upcoming')
 

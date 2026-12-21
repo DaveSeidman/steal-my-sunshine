@@ -1,6 +1,6 @@
 import { copyFile, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { clips } from '../src/relay-timeline.mjs'
+import { clips, mobileRelaySource } from '../src/relay-timeline.mjs'
 
 const relayAssets = [
   'favicon.png',
@@ -14,7 +14,7 @@ const relayAssets = [
   'test-videos/instructions/handoff-dots.jpg',
   'test-videos/instructions/handoff-dots.gif',
   'test-videos/coconut-ending-pingpong.mp4',
-  'test-videos/mobile-relay/rail.mp4',
+  mobileRelaySource,
   ...clips.flatMap(clip => [clip.src, clip.poster]),
   ...clips.map((_, index) => `test-videos/mobile-relay/last-${index}.jpg`),
 ]
