@@ -6,7 +6,7 @@ See the [project brief](Steal-My-Sunshine-Codex-Brief.md), [visitor journey](vis
 
 The rehearsal demo runs from a fresh checkout. The local relay and comparison pages use media in `public/test-videos/`, `public/music/`, and `prop-results/`. Test footage and the local soundtrack are excluded from the source branch.
 
-The [GitHub Pages preview](https://daveseidman.github.io/steal-my-sunshine/) currently shows the whole relay at the root. With the local relay media and FFmpeg available, run `npm run build:mobile-relay` when the clips change. Then run `npm run build:pages` and publish `dist/` to the root of the `gh-pages` branch. Phones play a continuous file so each handoff can advance after a single initial tap.
+The [GitHub Pages homepage](https://daveseidman.github.io/steal-my-sunshine/) directs visitors to their email. The request email links to [instructions](https://daveseidman.github.io/steal-my-sunshine/instructions/), and the response email links to the reveal. With the local relay media and FFmpeg available, run `npm run build:mobile-relay` when the clips change. Then run `npm run build:pages` and publish `dist/` to the root of the `gh-pages` branch. Phones play a continuous file so each handoff can advance after a single initial tap.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:8080. **Try demo** starts a simulated rehearsal with the selected group size. **Start camera** asks for front-camera access. In landscape, frame everyone and keep wrists visible for about two seconds for the automatic count-in. **Rehearse** starts another run without waiting for stable framing. **Stop** releases the camera.
+Open [the local rehearsal](http://127.0.0.1:8080/rehearsal/). **Try demo** starts a simulated rehearsal with the selected group size. **Start camera** asks for front-camera access. In landscape, frame everyone and keep wrists visible for about two seconds for the automatic count-in. **Rehearse** starts another run without waiting for stable framing. **Stop** releases the camera.
 
 The first camera run downloads MoveNet weights from TensorFlow Hub. The demo runs without camera access or model weights. Sound is an original synthesized beat. Switch off **Sound** to rehearse with the four beat lights.
 
@@ -27,7 +27,7 @@ The first camera run downloads MoveNet weights from TensorFlow Hub. The demo run
 LOCAL_HTTPS=1 npm run dev
 ```
 
-Open the HTTPS network URL Vite prints on the phone. The development certificate must be trusted by the phone for camera access. If the browser rejects its certificate, use a trusted development HTTPS endpoint. The ordinary HTTP LAN URL works for the demo but cannot access the camera. [Browser camera security requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia#security)
+Open `/rehearsal/` at the HTTPS network URL Vite prints. The development certificate must be trusted by the phone for camera access. If the browser rejects its certificate, use a trusted development HTTPS endpoint. The ordinary HTTP LAN URL works for the demo but cannot access the camera. [Browser camera security requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia#security)
 
 Turn on **Debug** to see pose IDs, landmarks, render FPS, slow frames, long tasks where supported, actual inference rate, input size, and startup time from the tap. For an iPhone 13 mini and Android Chrome, run solo, with five participants, and with six. Check cues from about 10 feet, watch IDs when people overlap, cover one wrist, try the mirror toggle before a take, and repeat rehearsals for several minutes to check sustained frame rate and heating. FPS and slow-frame counts measure the animation loop. Camera capture drops and device temperature require separate measurement.
 

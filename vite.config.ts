@@ -13,6 +13,7 @@ const previewRoutes: Record<string, string> = {
   '/preview-email-response': '/email-draft.html',
   '/instructions': '/invite/index.html',
   '/final': '/relay-preview.html',
+  '/rehearsal': '/rehearsal.html',
 }
 const routeRequest: Connect.NextHandleFunction = (request, _response, next) => {
   const url = new URL(request.url ?? '/', 'http://localhost')
@@ -44,9 +45,10 @@ const submissions: Plugin = {
   configurePreviewServer(server) { if (!pagesBuild) server.middlewares.use(localSubmissions()) },
 }
 const input = pagesBuild
-  ? { relayPreview: 'relay-preview.html', invitation: 'invite/index.html', emailDraft: 'email-draft.html' }
+  ? { home: 'index.html', relayPreview: 'relay-preview.html', invitation: 'invite/index.html', emailDraft: 'email-draft.html' }
   : {
-      rehearsal: 'index.html',
+      home: 'index.html',
+      rehearsal: 'rehearsal.html',
       propLab: 'prop-lab.html',
       modelPreview: 'model-preview.html',
       relayPreview: 'relay-preview.html',

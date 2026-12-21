@@ -34,6 +34,6 @@ async function stageRoute(route, source) {
 await stageRoute('instructions', 'dist/invite/index.html')
 await stageRoute('preview-email-request', 'dist/email-draft.html')
 await stageRoute('preview-email-response', 'dist/email-draft.html')
-await stageRoute('final', 'dist/relay-preview.html')
-await rename('dist/relay-preview.html', 'dist/index.html')
+await mkdir('dist/final', { recursive: true })
+await rename('dist/relay-preview.html', 'dist/final/index.html')
 await writeFile('dist/.nojekyll', '')
