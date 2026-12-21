@@ -1,4 +1,4 @@
-import"./modulepreload-polyfill-BonPLR5H.js";import{t as e}from"./reveal-sample-CEqE91jS.js";var t=`https://daveseidman.github.io/steal-my-sunshine/`,n=/\/preview-email-response\/?$/.test(location.pathname),r=new URL(`/steal-my-sunshine/`,location.origin),i=n?`final/?hash=`+e:`instructions/`,a=new URL(i,t).href,o=`test-videos/relay-email-sequential.gif`,s=/^\[([^[\]\r\n]+)\]$/,c=n?{subject:`It worked! The delivery arrived!`,previewText:`Your family’s in the sunshine line.`,body:`Hi [first name],
+import"./modulepreload-polyfill-BonPLR5H.js";import{t as e}from"./reveal-sample-CEqE91jS.js";var t=`https://daveseidman.github.io/steal-my-sunshine/`,n=/\/preview-email-response\/?$/.test(location.pathname),r=new URL(`/steal-my-sunshine/`,location.origin),i=n?`final/?hash=`+e:`instructions/`,a=new URL(i,t).href,o=`test-videos/relay-email-sequential-20fps.gif`,s=/^\[([^[\]\r\n]+)\]$/,c=n?{subject:`It worked! The delivery arrived!`,previewText:`Your family’s in the sunshine line.`,body:`Hi [first name],
 
 It worked! The delivery made it through,
 And there’s a little sunshine waiting for you.
