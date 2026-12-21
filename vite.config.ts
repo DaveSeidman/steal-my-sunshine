@@ -3,6 +3,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 
 const phoneTesting = process.env.LOCAL_HTTPS === '1'
 const pagesBuild = process.env.PAGES_BUILD === '1'
+const localServer = { host: phoneTesting ? '0.0.0.0' : '127.0.0.1', port: 8080, strictPort: true }
 const input = pagesBuild
   ? { relayPreview: 'relay-preview.html' }
   : {
@@ -18,5 +19,6 @@ export default defineConfig({
   define: { __PAGES_BUILD__: JSON.stringify(pagesBuild) },
   plugins: phoneTesting ? [basicSsl()] : [],
   build: { rollupOptions: { input } },
-  server: { host: phoneTesting ? '0.0.0.0' : '127.0.0.1', port: 5187, strictPort: true },
+  server: localServer,
+  preview: localServer,
 })

@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5187. **Try demo** starts a simulated rehearsal with the selected group size. **Start camera** asks for front-camera access. In landscape, frame everyone and keep wrists visible for about two seconds for the automatic count-in. **Rehearse** starts another run without waiting for stable framing. **Stop** releases the camera.
+Open http://127.0.0.1:8080. **Try demo** starts a simulated rehearsal with the selected group size. **Start camera** asks for front-camera access. In landscape, frame everyone and keep wrists visible for about two seconds for the automatic count-in. **Rehearse** starts another run without waiting for stable framing. **Stop** releases the camera.
 
 The first camera run downloads MoveNet weights from TensorFlow Hub. The demo runs without camera access or model weights. Sound is an original synthesized beat. Switch off **Sound** to rehearse with the four beat lights.
 
@@ -44,7 +44,7 @@ Physical-device performance, real five-person tracking, cue legibility, and catc
 
 ## Prop comparison
 
-Open http://127.0.0.1:5187/prop-lab.html. Load an original clip on the left and its fal.ai edit on the right, then play or scrub them together. **Use camera** runs the same local tracker on live video. Local files stay in the browser. The detection rate counts frames with a yellow candidate, so check visually that the marker is on the prop. The browser baseline uses color and motion with a procedural sun and screen-space glow. Depth, hand occlusion, and prop removal are pending.
+Open http://127.0.0.1:8080/prop-lab.html. Load an original clip on the left and its fal.ai edit on the right, then play or scrub them together. **Use camera** runs the same local tracker on live video. Local files stay in the browser. The detection rate counts frames with a yellow candidate, so check visually that the marker is on the prop. The browser baseline uses color and motion with a procedural sun and screen-space glow. Depth, hand occlusion, and prop removal are pending.
 
 Use the same source clip for both approaches. For a controlled first pass, generate or film one fixed wide landscape shot per prop at 720p or higher, 24–30 fps, and about 8 seconds. Keep the four people visible and use the same sequence each time, with three passes and a brief hand occlusion. If staging generated footage, inspect the source for prop swaps or broken handoffs before testing. A soft lemon-sized prop can stand in for a lemon when filming with people.
 
@@ -56,12 +56,12 @@ Clip 3 is a motion-preservation check. The original includes a drop to the floor
 
 Compare prop lock through each handoff, visible glitches, face and hand changes, lighting, render time, and whether the edited clip keeps the original timing. The local detection count is a diagnostic, and the edit should be judged against the source frame by frame where a pass looks wrong. Record fal processing time and cost when you run it. The independently rendered sun remains part of the relay brief, so evaluate a flattened edit for its visual quality and check separately whether its trajectory or lighting could be reused in the relay.
 
-For the local December 18 trial, open [the kitchen clip](http://127.0.0.1:5187/prop-lab.html?sample=1), [the outdoor clip](http://127.0.0.1:5187/prop-lab.html?sample=2), or [the indoor group clip](http://127.0.0.1:5187/prop-lab.html?sample=3) in the dev server. All three use silent copies in the ignored `prop-results/` directory. Each comparison loads its fal edit when available. The token lives in an ignored server-side `.env` file and is never used by the lab page.
+For the local December 18 trial, open [the kitchen clip](http://127.0.0.1:8080/prop-lab.html?sample=1), [the outdoor clip](http://127.0.0.1:8080/prop-lab.html?sample=2), or [the indoor group clip](http://127.0.0.1:8080/prop-lab.html?sample=3) in the dev server. All three use silent copies in the ignored `prop-results/` directory. Each comparison loads its fal edit when available. The token lives in an ignored server-side `.env` file and is never used by the lab page.
 
 
-[Revised model preview sheets](http://127.0.0.1:5187/model-preview.html?round=2) compare the source, the selected first-round render, and two treatments for each clip. The kitchen direction pairs LTX motion fidelity with stronger relighting and flares. The garden direction uses drawn comic effects over live action, following Omni. The indoor floor-drop direction keeps Kling’s practical-looking room light and tests a tighter tracked floor bounce.
+[Revised model preview sheets](http://127.0.0.1:8080/model-preview.html?round=2) compare the source, the selected first-round render, and two treatments for each clip. The kitchen direction pairs LTX motion fidelity with stronger relighting and flares. The garden direction uses drawn comic effects over live action, following Omni. The indoor floor-drop direction keeps Kling’s practical-looking room light and tests a tighter tracked floor bounce.
 
-The [Kling collection](http://127.0.0.1:5187/model-preview.html?round=kling) shows the three four-second excerpts using Kling O1. Clips 1 and 2 reuse clip 3's effects instructions and reference image, with scene details adjusted to match the source footage.
+The [Kling collection](http://127.0.0.1:8080/model-preview.html?round=kling) shows the three four-second excerpts using Kling O1. Clips 1 and 2 reuse clip 3's effects instructions and reference image, with scene details adjusted to match the source footage.
 
 ## Analyze handoff timing
 
@@ -73,7 +73,7 @@ node --experimental-strip-types scripts/analyze-handoff.ts public/test-videos/st
 
 ## Clip 2 replacement experiments
 
-The [local comparison](http://127.0.0.1:5187/test-videos/clip-2-methods/index.html) includes the original, tracked compositing, moving-mask edits, and interpolation between edited stills. The tracked approach removes the detected yellow region and composites a single style reference over the original frames. The same tracking pass can export a mask for an external video editor. For this experiment the yard footage and provider output live locally in `prop-results/`.
+The [local comparison](http://127.0.0.1:8080/test-videos/clip-2-methods/index.html) includes the original, tracked compositing, moving-mask edits, and interpolation between edited stills. The tracked approach removes the detected yellow region and composites a single style reference over the original frames. The same tracking pass can export a mask for an external video editor. For this experiment the yard footage and provider output live locally in `prop-results/`.
 
 To reproduce the local composite, use Python with `opencv-python-headless` and `numpy`, and supply the existing 24 fps cut and isolated sun PNG:
 
@@ -84,4 +84,4 @@ python3 scripts/composite-tracked-sun.py clip.mp4 track.json sun-reference.png p
 
 ## Low resolution model comparison
 
-The [three-clip comparison](http://127.0.0.1:5187/test-videos/model-prompt-round/index.html) uses four-second, 384 × 682 inputs and the [same base replacement prompt](prompts/replace-yellow-prop.txt). The excerpts start at 4.5 seconds, 4 seconds, and 4.5 seconds, respectively. Each prompt also names the action to preserve in that shot. HappyWan, Wan 2.7, and Seedance 2.5 receive the isolated sun appearance swatch. LTX 2.3 is a text-only video edit at two source-conditioning strengths. Wan 2.7 outputs at 720p, its lowest supported tier. The comparison footage remains local in `prop-results/model-test/model-prompt-round/`.
+The [three-clip comparison](http://127.0.0.1:8080/test-videos/model-prompt-round/index.html) uses four-second, 384 × 682 inputs and the [same base replacement prompt](prompts/replace-yellow-prop.txt). The excerpts start at 4.5 seconds, 4 seconds, and 4.5 seconds, respectively. Each prompt also names the action to preserve in that shot. HappyWan, Wan 2.7, and Seedance 2.5 receive the isolated sun appearance swatch. LTX 2.3 is a text-only video edit at two source-conditioning strengths. Wan 2.7 outputs at 720p, its lowest supported tier. The comparison footage remains local in `prop-results/model-test/model-prompt-round/`.

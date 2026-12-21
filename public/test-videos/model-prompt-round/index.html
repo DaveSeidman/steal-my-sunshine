@@ -16,12 +16,14 @@
   button { margin: 1dvh 0; padding: .65em 1em; border: 0; border-radius: 3em; background: #ffce78; color: #21170d; font: inherit; cursor: pointer }
   .grid { display: grid; grid-template-columns: repeat(6, minmax(10rem, 1fr)); align-items: stretch; gap: .75rem; overflow-x: auto; padding: .15rem 0 .5rem }
   .full { grid-template-columns: repeat(2, minmax(10rem, 1fr)); width: min(100%, 720px) }
+  .continuity { grid-template-columns: repeat(4, minmax(10rem, 1fr)); width: min(100%, 1260px) }
   article { min-width: 0; padding: .7rem; border-radius: .8rem; background: #241d24 }
   video { display: block; width: 100%; aspect-ratio: 9/16; object-fit: contain; background: #0b090c }
   article p { font-size: .87rem }
   article .render-price { color: #ffd489; font-weight: 650; font-variant-numeric: tabular-nums }
   @media (max-width: 750px) { .grid { grid-template-columns: repeat(6, min(70vw, 18rem)) } }
   @media (max-width: 750px) { .full { grid-template-columns: repeat(2, min(70vw, 18rem)) } }
+  @media (max-width: 750px) { .continuity { grid-template-columns: repeat(4, min(70vw, 18rem)) } }
 </style>
 <main>
   <h1>Steal My Sunshine · Model comparison</h1>
@@ -34,6 +36,16 @@
     <div class="grid full">
       <article><h3>Original with audio</h3><video controls playsinline preload="metadata" src="../relay-audio/clip-2-timed-source.mp4"></video></article>
       <article><h3>HappyWan at 480p with original audio</h3><video controls playsinline preload="metadata" src="/prop-results/model-test/model-prompt-round/clip-2-happy-full-with-audio.mp4"></video><p class="render-price">Est. $0.92</p><p>The sun follows the throws through the whole cut. Review the hand edges and the flare size in close detail.</p></article>
+    </div>
+  </section>
+  <section id="happy-wan-continuity">
+    <h2>HappyWan · Size and lighting checks</h2>
+    <p>Use the kitchen shot as the size reference. In the wider source shots, judge the disk against the holder and the distance to the camera. Keep the original composition.</p>
+    <div class="grid continuity">
+      <article><h3>Kitchen · Approved size</h3><video controls playsinline muted loop preload="metadata" src="/prop-results/model-test/model-prompt-round/clip-1-happy-wan.mp4"></video><p class="render-price">Est. $0.39 · existing render</p></article>
+      <article><h3>Backyard · Size check</h3><video controls playsinline muted loop preload="metadata" src="/prop-results/model-test/model-prompt-round/clip-2-happy-size.mp4"></video><p class="render-price">Est. $0.39</p><p>The original wide shot holds. The sun stays smaller in the frame as it passes between people farther from the camera.</p></article>
+      <article><h3>Living room · Size check</h3><video controls playsinline muted loop preload="metadata" src="/prop-results/model-test/model-prompt-round/clip-3-happy-size.mp4"></video><p class="render-price">Est. $0.39</p><p>The wide shot holds through the drop and pickup. The halo and floor reflection remain separate from the disk.</p></article>
+      <article><h3>Backyard · Stronger relighting</h3><video controls playsinline muted loop preload="metadata" src="/prop-results/model-test/model-prompt-round/clip-2-happy-light.mp4"></video><p class="render-price">Est. $0.39</p><p>More visible warm light on the holders, particularly shirts and hands, with the original wide view.</p></article>
     </div>
   </section>
   <div id="comparison"></div>
@@ -54,7 +66,7 @@
     { name: 'Clip 3 · Living room', action: '0:04.5–0:08.5 in the original. Watch the drop, step forward, and pickup.' },
   ]
   const review = {
-    'clip-1-happy-wan': 'Replaces the prop through the high pass with a strong amber glow. The sun is a little large.',
+    'clip-1-happy-wan': 'Approved size reference. Match the bright disk at a comparable distance from the camera, with room for perspective and glow.',
     'clip-1-seedance25': 'Clear replacement in this excerpt. The disk is large and some handoff positions shift.',
     'clip-1-ltx-direct': 'Preserves the kitchen action, but largely leaves the yellow prop as it was.',
     'clip-1-ltx-edit': 'The prop remains visible even with the looser source lock.',

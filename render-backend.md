@@ -6,7 +6,7 @@ The backend takes a short family recording, prepares a sun enhanced clip for rev
 
 | Component | Build |
 | --- | --- |
-| Render Web Service | Node.js and TypeScript API on the same origin as the Vite frontend. Serve the invitation and recording flow, issue upload permissions, check status, and authorize reveal playback. Listen on `0.0.0.0:$PORT` with `/healthz` as the Render health check. |
+| Render Web Service | Node.js and TypeScript API on the same origin as the Vite frontend. Serve the invitation and recording flow, issue upload permissions, check status, and authorize reveal playback. Set `PORT=8080`, listen on `0.0.0.0:$PORT`, and use `/healthz` as the Render health check. |
 | Render Background Worker | Node.js in Docker with pinned FFmpeg and ffprobe. Validate and normalize uploads, orchestrate fal.ai jobs, mux source audio, create posters, and deliver notification emails. Run one media job at a time for the initial family rollout. |
 | Render Postgres | Keep both services in one Render region and use the internal database URL. Store invitations, submissions, jobs, render attempts, relay manifests, and the email outbox. Start with a Postgres backed queue such as pg-boss so the launch requires three Render services. |
 | Private S3 compatible bucket | Store raw clips, processed clips and posters, and the opening and ending assets for the reveal. Use short lived signed URLs for direct uploads, provider reads, and authorized playback. Use the worker's local disk only for temporary processing. |
@@ -38,6 +38,7 @@ The local [timing analyzer](scripts/analyze-handoff.ts) exercises this step agai
 ### After the AI edit
 
 - Record the model input offset, then map source cue times into the edited output. Recheck the result around both expected crossings using motion and glow as well as color. Compare evidence frames source to render. Flag a duplicated sun, a missing crossing, or a changed action for review rather than accepting it as a timing correction.
+- Compare the sun's visible disk with the approved kitchen HappyWan frame at a similar depth. Allow perspective to change its apparent size relative to the frame. Check its scale against the current holder and judge the halo separately. Require the source composition, including wide framing and original subject placement, to hold throughout. Check that nearby faces and surfaces pick up warmth as the sun passes and return to the source exposure when it moves on. See the [size and composition prompt](prompts/sun-size-continuity.txt) and the [HappyWan relighting prompt](prompts/happy-wan-relighting.txt).
 - Store approved `entryMs` and `exitMs` relative to the playable clip, alongside its duration, trim, and render version. Use the outgoing exit and incoming entry to schedule the slide and choose the playable overlap. Align the two edge events where the available footage permits it. Use an explicitly approved cut if one side has no credible crossing, as may be appropriate for the opening or Coconut scene.
 - Use the same cues to place transitions and clip markers in the mobile export. Retain source audio through the approved window and use short audio fades at cuts where needed.
 
