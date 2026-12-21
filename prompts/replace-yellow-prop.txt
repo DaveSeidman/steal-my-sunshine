@@ -1,0 +1,3 @@
+Change one thing in this shot: replace the yellow object the family is actively passing with a single miniature sun. Match the center and visible size of the yellow object in every frame, so the sun is already inside the same hand on a catch and follows the exact same path through the air. Remove the original yellow object completely. The sun only exists where the original object is visible.
+
+Make the sun photographic: fine orange and amber surface texture across the whole disk, a soft golden rim, and warm light that moves with it on nearby fingers, faces, and surfaces. Keep detail in the disk. Maintain the real background, people, camera, timing, and occlusions. Keep the sun at prop scale. No extra sun, stationary glow, sparks, costume change, or new motion.

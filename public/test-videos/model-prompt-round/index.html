@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steal My Sunshine · Model comparison</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #100e12; color: #fff2dc; font: 1rem/1.45 system-ui, sans-serif }
+  main { width: min(96%, 1780px); margin: auto; padding: 3dvh 0 7dvh }
+  h1, h2, h3, p { margin: 0 }
+  h1 { font-size: clamp(1.65rem, 4vw, 3rem) }
+  h2 { margin-top: 4dvh }
+  h3 { font-size: 1rem; margin-bottom: .5rem }
+  p { color: #e1cfb9; margin-top: .55rem }
+  a { color: #ffd489 }
+  button { margin: 1dvh 0; padding: .65em 1em; border: 0; border-radius: 3em; background: #ffce78; color: #21170d; font: inherit; cursor: pointer }
+  .grid { display: grid; grid-template-columns: repeat(6, minmax(10rem, 1fr)); align-items: stretch; gap: .75rem; overflow-x: auto; padding: .15rem 0 .5rem }
+  .full { grid-template-columns: repeat(2, minmax(10rem, 1fr)); width: min(100%, 720px) }
+  article { min-width: 0; padding: .7rem; border-radius: .8rem; background: #241d24 }
+  video { display: block; width: 100%; aspect-ratio: 9/16; object-fit: contain; background: #0b090c }
+  article p { font-size: .87rem }
+  @media (max-width: 750px) { .grid { grid-template-columns: repeat(6, min(70vw, 18rem)) } }
+  @media (max-width: 750px) { .full { grid-template-columns: repeat(2, min(70vw, 18rem)) } }
+</style>
+<main>
+  <h1>Steal My Sunshine · Model comparison</h1>
+  <p>Four seconds per scene. Every model received the same 384 × 682 source excerpt and the same replacement prompt, with a short note about the action in each scene. Three models also received the <a href="/prop-results/model-test/timing-round/sun-only-reference.png">isolated sun swatch</a>.</p>
+  <p>Look for one sun that replaces the prop, follows the original action, and lights the family.</p>
+  <section id="full-clip-2">
+    <h2>Clip 2 · Full HappyWan follow-up</h2>
+    <p>The 9.2-second cut includes the left entry and right exit. The follow-up prompt called for a smaller halo, a textured amber disk, and warm light concentrated on the current holder.</p>
+    <div class="grid full">
+      <article><h3>Original with audio</h3><video controls playsinline preload="metadata" src="../relay-audio/clip-2-timed-source.mp4"></video></article>
+      <article><h3>HappyWan at 480p with original audio</h3><video controls playsinline preload="metadata" src="/prop-results/model-test/model-prompt-round/clip-2-happy-full-with-audio.mp4"></video><p>The sun follows the throws through the whole cut. Review the hand edges and the flare size in close detail.</p></article>
+    </div>
+  </section>
+  <div id="comparison"></div>
+</main>
+<script type="module">
+  const base = '/prop-results/model-test/model-prompt-round/'
+  const models = [
+    ['source', 'Original'],
+    ['happy-wan', 'HappyWan · 480p'],
+    ['wan27', 'Wan 2.7 · 720p'],
+    ['seedance25', 'Seedance 2.5 · 480p'],
+    ['ltx-direct', 'LTX 2.3 · stronger source lock'],
+    ['ltx-edit', 'LTX 2.3 · looser source lock'],
+  ]
+  const clips = [
+    { name: 'Clip 1 · Kitchen', action: '0:04.5–0:08.5 in the original. Watch the high pass near the blonde woman.' },
+    { name: 'Clip 2 · Backyard', action: '0:04–0:08 in the original. Watch the long throw and check the grass for a duplicate.' },
+    { name: 'Clip 3 · Living room', action: '0:04.5–0:08.5 in the original. Watch the drop, step forward, and pickup.' },
+  ]
+  const review = {
+    'clip-1-happy-wan': 'Replaces the prop through the high pass with a strong amber glow. The sun is a little large.',
+    'clip-1-seedance25': 'Clear replacement in this excerpt. The disk is large and some handoff positions shift.',
+    'clip-1-ltx-direct': 'Preserves the kitchen action, but largely leaves the yellow prop as it was.',
+    'clip-1-ltx-edit': 'The prop remains visible even with the looser source lock.',
+    'clip-2-happy-wan': 'A single moving sun follows the original throws in the reviewed frames. No sun sits on the grass.',
+    'clip-2-wan27': 'A smaller sun follows the main backyard throws with the original wide view.',
+    'clip-2-seedance25': 'Adds close-ups and changes the handoffs. The moving sun looks good in isolation.',
+    'clip-2-ltx-direct': 'The wide shot and timing stay close. The yellow prop is largely unchanged.',
+    'clip-2-ltx-edit': 'Still mostly the original yellow prop.',
+    'clip-3-happy-wan': 'Keeps the drop, the girl stepping in, and the pickup. Warm light appears on the rug and floor.',
+    'clip-3-wan27': 'Preserves the floor drop and pickup in the original wide shot, with a small sun and warm spill.',
+    'clip-3-seedance25': 'Cuts to new close-ups and changes who handles the sun.',
+    'clip-3-ltx-direct': 'Preserves the drop and pickup, but largely leaves the yellow prop unchanged.',
+    'clip-3-ltx-edit': 'Still largely the original prop, with a little color change.',
+  }
+  for (const [index, clip] of clips.entries()) {
+    const section = document.createElement('section')
+    const heading = document.createElement('h2')
+    heading.textContent = clip.name
+    const description = document.createElement('p')
+    description.textContent = clip.action
+    const button = document.createElement('button')
+    button.textContent = 'Play this comparison'
+    const grid = document.createElement('div')
+    grid.className = 'grid'
+    for (const [id, label] of models) {
+      const card = document.createElement('article')
+      const title = document.createElement('h3')
+      title.textContent = label
+      const key = `clip-${index + 1}-${id}`
+      const video = document.createElement('video')
+      video.src = `${base}${key}.mp4`
+      video.controls = true
+      video.playsInline = true
+      video.muted = true
+      video.loop = true
+      video.preload = 'metadata'
+      video.setAttribute('aria-label', `${clip.name}, ${label}`)
+      card.append(title, video)
+      video.addEventListener('error', () => {
+        const unavailable = document.createElement('p')
+        unavailable.textContent = 'This render is unavailable in the local preview.'
+        video.replaceWith(unavailable)
+      }, { once: true })
+      if (review[key]) {
+        const note = document.createElement('p')
+        note.textContent = review[key]
+        card.append(note)
+      }
+      grid.append(card)
+    }
+    button.addEventListener('click', () => {
+      for (const video of grid.querySelectorAll('video')) {
+        if (video.readyState > 0) video.currentTime = 0
+        video.play().catch(() => {})
+      }
+    })
+    section.append(heading, description, button, grid)
+    document.getElementById('comparison').append(section)
+  }
+</script>
+</html>

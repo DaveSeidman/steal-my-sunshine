@@ -81,3 +81,7 @@ To reproduce the local composite, use Python with `opencv-python-headless` and `
 node --experimental-strip-types scripts/analyze-handoff.ts clip.mp4 --detections > track.json
 python3 scripts/composite-tracked-sun.py clip.mp4 track.json sun-reference.png prop-results/local-composite
 ```
+
+## Low resolution model comparison
+
+The [three-clip comparison](http://127.0.0.1:5187/test-videos/model-prompt-round/index.html) uses four-second, 384 × 682 inputs and the [same base replacement prompt](prompts/replace-yellow-prop.txt). The excerpts start at 4.5 seconds, 4 seconds, and 4.5 seconds, respectively. Each prompt also names the action to preserve in that shot. HappyWan, Wan 2.7, and Seedance 2.5 receive the isolated sun appearance swatch. LTX 2.3 is a text-only video edit at two source-conditioning strengths. Wan 2.7 outputs at 720p, its lowest supported tier. The comparison footage remains local in `prop-results/model-test/model-prompt-round/`.
