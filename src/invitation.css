@@ -91,8 +91,9 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
   padding-inline: max(1vw, env(safe-area-inset-left)) max(1vw, env(safe-area-inset-right));
   background: #09070a;
 }
-.camera-setup:is([data-phase="countdown"], [data-phase="recording"]) .setup-heading,
-.camera-setup[data-phase="recording"] .camera-back { display: none }
+.camera-setup[data-phase="review"] { grid-template-rows: minmax(0, 1fr) auto }
+.camera-setup:is([data-phase="countdown"], [data-phase="recording"], [data-phase="review"]) .setup-heading,
+.camera-setup:is([data-phase="recording"], [data-phase="review"]) .camera-back { display: none }
 .camera-actions:has(#camera-status:empty) #camera-status { display: none }
 .camera-view .camera-countdown, .camera-view .recording-timer, .camera-view .handoff-cue { color: #fff; font-weight: 700 }
 .camera-view .camera-countdown { position: absolute; inset: 0; display: grid; place-items: center; background: #0003; font-size: clamp(4rem, 16dvh, 9rem); pointer-events: none }
@@ -119,10 +120,7 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 }
 .shutter::before { content: ""; width: 45%; aspect-ratio: 1; border-radius: 21%; background: #f3334e }
 .shutter:focus-visible { outline: .15rem solid #ffdfa0; outline-offset: .17rem }
-.review-actions { display: grid; justify-items: center; gap: .65rem; width: min(100%, 22rem) }
-.review-buttons { display: flex; align-items: center; gap: .65rem }
-.review-email { display: grid; gap: .25rem; width: 100%; text-align: left; font-size: .9rem }
-.review-email input { min-height: 2.65rem; padding: .45rem .8rem; border: 1px solid #ffdfa076; border-radius: .65rem; color: #fff2dc; background: #100b11; font: 1rem system-ui, sans-serif }
+.review-actions { display: flex; align-items: center; gap: .65rem }
 .camera-setup[data-phase="submitted"] { grid-template-rows: 1fr; place-items: center }
 .camera-thanks { max-width: 32rem }
 

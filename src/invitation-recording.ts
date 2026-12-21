@@ -1,3 +1,5 @@
+import { readInvitationEmail } from './invitation-link'
+
 const countdownSeconds = 3
 const catchSeconds = 2
 const handoffSeconds = 10
@@ -49,8 +51,6 @@ export function setupRecording() {
   const stop = document.querySelector<HTMLButtonElement>('#stop-recording')!
   const retake = document.querySelector<HTMLButtonElement>('#retake')!
   const reviewActions = document.querySelector<HTMLFormElement>('#review-actions')!
-  const emailField = document.querySelector<HTMLElement>('#review-email-field')!
-  const email = document.querySelector<HTMLInputElement>('#review-email')!
   const submit = document.querySelector<HTMLButtonElement>('#submit-recording')!
   const music = document.querySelector<HTMLAudioElement>('#recording-music')!
   const countdown = document.querySelector<HTMLElement>('#camera-countdown')!
@@ -59,6 +59,7 @@ export function setupRecording() {
   const status = document.querySelector<HTMLElement>('#camera-status')!
   const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
   const uploadsAvailable = !import.meta.env.PROD || location.hostname !== 'daveseidman.github.io' || Boolean(apiOrigin)
+  const replyEmail = readInvitationEmail(location.search)
 
   let stream: MediaStream | undefined
   let recorder: MediaRecorder | undefined
@@ -112,7 +113,6 @@ export function setupRecording() {
     panel.setAttribute('aria-labelledby', 'camera-title')
     heading.hidden = actions.hidden = preview.hidden = false
     thanks.hidden = true
-    email.value = ''
     view.hidden = ready.hidden = stop.hidden = true
     check.hidden = check.disabled = false
     status.textContent = 'Check your framing before you record.'
@@ -211,11 +211,11 @@ export function setupRecording() {
         panel.dataset.phase = 'review'
         stop.hidden = preview.hidden = true
         review.hidden = reviewActions.hidden = false
-        emailField.hidden = email.disabled = submit.disabled = !uploadsAvailable
-        status.textContent = uploadsAvailable
-          ? 'Submit your take to share it with the Seidmans for their holiday card.'
-          : 'Uploads aren’t available on this preview yet.'
-        const nextControl = uploadsAvailable ? email : retake
+        submit.disabled = !uploadsAvailable || !replyEmail
+        status.textContent = !uploadsAvailable
+          ? 'Uploads aren’t available on this preview yet.'
+          : replyEmail ? '' : 'Open the personalized link from your invitation email to submit.'
+        const nextControl = submit.disabled ? retake : submit
         nextControl.focus({ preventScroll: true })
       }
       activeRecorder.start()
@@ -267,7 +267,7 @@ export function setupRecording() {
   }
 
   async function submitRecording() {
-    if (!take || upload || !uploadsAvailable) return
+    if (!take || upload || !uploadsAvailable || !replyEmail) return
     const controller = new AbortController()
     upload = controller
     submit.disabled = retake.disabled = true
@@ -278,7 +278,7 @@ export function setupRecording() {
       const endpoint = new URL(`/api/submissions/${take.id}`, apiOrigin || location.origin)
       const response = await fetch(endpoint, {
         method: 'PUT',
-        headers: { 'X-Submission-Email': email.value.trim() },
+        headers: { 'X-Submission-Email': replyEmail },
         body: take.video,
         signal: controller.signal,
       })

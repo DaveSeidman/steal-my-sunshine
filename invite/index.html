@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#1b121c">
   <title>A little sunshine needs a hand</title>
   <link rel="icon" type="image/png" href="%BASE_URL%favicon.png">
@@ -71,13 +72,8 @@
         <button class="button camera-advance" id="start-recording" type="button" hidden>Ready!</button>
         <button class="shutter" id="stop-recording" type="button" aria-label="Stop recording" hidden></button>
         <form class="review-actions" id="review-actions" hidden>
-          <label class="review-email" id="review-email-field">Email for your delivery
-            <input id="review-email" type="email" autocomplete="email" maxlength="254" required>
-          </label>
-          <div class="review-buttons">
-            <button class="button button-secondary" id="retake" type="button">Retake</button>
-            <button class="button" id="submit-recording" type="submit">Submit</button>
-          </div>
+          <button class="button button-secondary" id="retake" type="button">Retake</button>
+          <button class="button" id="submit-recording" type="submit">Submit</button>
         </form>
         <p id="camera-status" role="status">Check your framing before you record.</p>
       </div>
