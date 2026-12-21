@@ -9,7 +9,8 @@
     * { box-sizing: border-box }
     :root { --tile-width: min(100vw, 56.25dvh) }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #08070a; color: #fff6e6 }
-    body { font-family: Georgia, 'Times New Roman', serif }
+    body { font-family: Georgia, 'Times New Roman', serif; -webkit-user-select: none; user-select: none }
+    button, .ending-invite { -webkit-user-select: text; user-select: text }
     .stage { position: fixed; inset: 0; overflow: hidden; background: #08070a; isolation: isolate }
     .card-title {
       position: fixed;
