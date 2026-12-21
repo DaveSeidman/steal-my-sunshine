@@ -7,7 +7,7 @@ const relayAssets = [
   'music/recording-steal-my-sunshine-25s.mp3',
   'test-videos/start-video-teaser-pingpong.mp4',
   'test-videos/start-video-teaser-pingpong.gif',
-  'test-videos/relay-email-sequential.gif',
+  'test-videos/relay-email-sequential-20fps.gif',
   'test-videos/relay-posters/start-teaser.jpg',
   'test-videos/instructions/handoff-dots.mp4',
   'test-videos/instructions/handoff-dots.jpg',

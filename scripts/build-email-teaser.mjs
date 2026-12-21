@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { clips } from '../src/relay-timeline.mjs'
 
 const speed = 1.5
-const fps = 6.25
+const fps = 20
 const frame = 'scale=168:298:force_original_aspect_ratio=increase:flags=lanczos,crop=168:298,setsar=1'
-const output = process.argv[2] ?? 'public/test-videos/relay-email-sequential.gif'
+const output = process.argv[2] ?? 'public/test-videos/relay-email-sequential-20fps.gif'
 const sourceClips = clips.slice(0, 4)
 const work = await mkdtemp(join(tmpdir(), 'sunshine-email-'))
 
