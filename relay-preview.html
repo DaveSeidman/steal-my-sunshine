@@ -24,7 +24,7 @@
     }
     .card-title h1 { margin: 0; font-size: 2.85dvh; font-weight: 750; line-height: 1.12 }
     .card-title span { display: block; margin-top: .5dvh; font-size: 1.7dvh; font-weight: 500 }
-    .opening { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 3dvh; background: radial-gradient(ellipse at 50% 45%, #32200f 0%, #100e12 50%, #08070a 100%); opacity: 1; transition: opacity 520ms ease }
+    .opening { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 3dvh; background: radial-gradient(ellipse at 50% 45%, #32200f 0%, #100e12 50%, #08070a 100%); opacity: 1; transition: opacity 320ms ease }
     .opening.is-dismissed { opacity: 0; pointer-events: none }
     .opening-teaser { position: absolute; z-index: 0; top: 0; left: 50%; display: block; width: var(--tile-width); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
     .opening-teaser-fallback { position: absolute; z-index: 0; top: 0; left: 50%; display: none; width: var(--tile-width); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
@@ -430,7 +430,7 @@
       const video = document.createElement('video')
       video.className = 'mobile-relay-video'
       video.playsInline = true
-      video.preload = 'metadata'
+      video.preload = 'auto'
       video.volume = 0.25
       video.setAttribute('aria-hidden', 'true')
       video.src = 'test-videos/mobile-relay/rail.mp4'
@@ -536,14 +536,23 @@
         if (backingTrack.paused) backingTrack.play().catch(() => {})
       }, { capture: true })
     }
-    startButton.addEventListener('click', () => {
+    if (!mobileVideo) watchCurrentClip(firstVideo)
+    const startLabel = startButton.textContent
+    startButton.addEventListener('click', async () => {
       startButton.disabled = true
-      opening.classList.add('is-dismissed')
+      startButton.textContent = 'STARTING…'
       openingTeaser.pause()
-      window.setTimeout(() => { opening.hidden = true }, 540)
+      try {
+        await playClip(firstVideo)
+      } catch {
+        startButton.textContent = startLabel
+        startButton.disabled = false
+        return
+      }
       firstVideo.classList.add('is-playing')
-      if (!mobileVideo) watchCurrentClip(firstVideo)
-      playClip(firstVideo).then(() => offerSound(firstVideo)).catch(() => offerPlaybackRetry(firstVideo))
+      opening.classList.add('is-dismissed')
+      window.setTimeout(() => { opening.hidden = true }, 340)
+      offerSound(firstVideo)
     })
 
     const resizeObserver = new ResizeObserver(() => positionRail(false))

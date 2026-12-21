@@ -1,8 +1,10 @@
 export const clips = [
   {
-    src: 'test-videos/start-video.mp4',
+    src: 'test-videos/start-video-relay.mp4',
+    originalSource: 'test-videos/start-video.mp4',
+    inPoint: 3,
     poster: 'test-videos/relay-posters/start.jpg',
-    duration: 15,
+    duration: 10,
     familyName: 'The Seidmans',
     city: 'Brooklyn, NY',
   },

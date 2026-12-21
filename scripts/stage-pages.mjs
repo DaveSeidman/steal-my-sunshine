@@ -1,10 +1,10 @@
-import { execFileSync } from 'node:child_process'
 import { copyFile, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { clips } from '../src/relay-timeline.mjs'
 
 const relayAssets = [
   'favicon.png',
+  clips[0].src,
   'test-videos/start-video-teaser-pingpong.mp4',
   'test-videos/start-video-teaser-pingpong.gif',
   'test-videos/relay-posters/start-teaser.jpg',
@@ -27,16 +27,6 @@ for (const asset of relayAssets) {
   await mkdir(dirname(destination), { recursive: true })
   await copyFile(join('public', asset), destination)
 }
-
-// Reduce the 1080p opener's download size for visitors on mobile data.
-execFileSync('ffmpeg', [
-  '-hide_banner', '-loglevel', 'error', '-y',
-  '-i', 'public/test-videos/start-video.mp4',
-  '-vf', 'scale=720:1280',
-  '-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-pix_fmt', 'yuv420p',
-  '-c:a', 'copy', '-movflags', '+faststart',
-  'dist/test-videos/start-video.mp4',
-], { stdio: 'inherit' })
 
 await rename('dist/relay-preview.html', 'dist/index.html')
 await writeFile('dist/.nojekyll', '')

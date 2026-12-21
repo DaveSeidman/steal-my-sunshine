@@ -10,6 +10,18 @@ function encode(args) {
   execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' })
 }
 
+const opener = clips[0]
+encode([
+  '-ss', String(opener.inPoint), '-i', join('public', opener.originalSource),
+  '-t', String(opener.duration), '-vf', 'scale=720:1280',
+  '-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-pix_fmt', 'yuv420p',
+  '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', join('public', opener.src),
+])
+encode([
+  '-i', join('public', opener.src), '-vf', 'scale=360:640',
+  '-frames:v', '1', '-q:v', '3', join('public', opener.poster),
+])
+
 const inputs = [...clips.map(clip => clip.src), endingLoopSource]
 const endingIndex = clips.length
 const videoFilters = inputs.map((_, index) => {
@@ -29,7 +41,9 @@ const filter = [
 ].join(';')
 
 encode([
-  ...inputs.flatMap(source => ['-i', join('public', source)]),
+  ...inputs.flatMap((source, index) => index === 0
+    ? ['-ss', String(opener.inPoint), '-i', join('public', opener.originalSource)]
+    : ['-i', join('public', source)]),
   '-filter_complex_threads', '2', '-filter_complex', filter,
   '-map', '[video]', '-map', '[audio]',
   '-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-pix_fmt', 'yuv420p',
