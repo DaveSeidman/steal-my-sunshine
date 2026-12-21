@@ -31,10 +31,13 @@ function initializeRelay(highlightIndex) {
     progress.setAttribute('aria-hidden', 'true')
     const progressFill = document.createElement('span')
     progress.append(progressFill)
-    const caption = document.createElement('p')
-    caption.className = 'family-caption'
-    caption.textContent = `${clip.familyName} - ${clip.city}`
-    tile.append(image, caption, progress)
+    tile.append(image, progress)
+    if (clip.familyName && clip.city) {
+      const caption = document.createElement('p')
+      caption.className = 'family-caption'
+      caption.textContent = `${clip.familyName} - ${clip.city}`
+      tile.append(caption)
+    }
     if (index === highlightIndex) {
       tile.classList.add('is-your-clip')
       const shine = document.createElement('p')

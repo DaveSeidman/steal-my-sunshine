@@ -33,8 +33,6 @@ export const clips = [
     src: 'test-videos/coconut-the-cat-final-portrait.mp4',
     poster: 'test-videos/relay-posters/coconut.jpg',
     duration: 15,
-    familyName: 'The Seidmans',
-    city: 'Brooklyn, NY',
   },
 ]
 

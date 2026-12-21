@@ -10,7 +10,7 @@
 </head>
 <body>
   <main>
-    <section class="hero" aria-labelledby="invite-title">
+    <section class="hero" id="intro" aria-labelledby="invite-title">
       <div class="hero-media" aria-hidden="true">
         <video id="beach" muted autoplay loop playsinline poster="%BASE_URL%test-videos/relay-posters/start-teaser.jpg">
           <source src="%BASE_URL%test-videos/start-video-teaser-pingpong.mp4" type="video/mp4">
@@ -19,40 +19,54 @@
       </div>
       <div class="hero-copy">
         <p class="eyebrow">A Very Seidman Holiday Card</p>
-        <h1 id="invite-title">Help us deliver<br>some sunshine.</h1>
+        <h1 id="invite-title" tabindex="-1">Help us deliver<br>some sunshine.</h1>
         <div class="poem">
           <p>We found some sunshine by the sea,</p>
           <p>Enough to share, as you will see.</p>
           <p>Now it’s your turn to shine!</p>
           <p>Catch the sun and pass it down the line.</p>
         </div>
-        <a class="button" id="show-guide" href="#how">Show me how <span aria-hidden="true">↓</span></a>
+        <button class="button" id="show-guide" type="button" data-step="how">Next</button>
       </div>
     </section>
 
-    <section class="setup" id="how" aria-labelledby="setup-title">
+    <section class="setup guide" id="how" aria-labelledby="setup-title" hidden>
       <div class="setup-heading">
-        <h2 id="setup-title">Ready to pass the sunshine?</h2>
+        <h2 id="setup-title" tabindex="-1">Ready to pass the sunshine?</h2>
         <p>Something soft and yellow will do.<br>Bring the whole crew, or just bring you.</p>
       </div>
-      <svg class="flight-path" viewBox="0 0 520 120" role="img" aria-label="The sun travels from the left, through the group, and out to the right.">
-        <path class="flight" d="M20 59C116 10 162 18 254 62S398 99 497 48"/>
-        <path d="m486 46 15 1-7 13"/>
-        <g transform="translate(120 67)"><circle cy="-18" r="8"/><path d="M0-9v22m0-15-15 8m15-8 16 8M0 13l-11 18m11-18 11 18"/></g>
-        <g transform="translate(260 72)"><circle cy="-18" r="8"/><path d="M0-9v22m0-15-15 8m15-8 16 8M0 13l-11 18m11-18 11 18"/></g>
-        <g transform="translate(400 65)"><circle cy="-18" r="8"/><path d="M0-9v22m0-15-15 8m15-8 16 8M0 13l-11 18m11-18 11 18"/></g>
-        <g class="path-sun" transform="translate(211 40)"><circle r="11"/><path d="M0-17v-5m0 39v5m17-22h5m-39 0h-5m34-12 4-4m-28 28-4 4m28-4 4 4m-28-28-4-4"/></g>
-      </svg>
-      <ol class="steps">
-        <li><strong>Get everyone in frame.</strong><p>Prop up your phone for a steady view.<br>A tablet can work for a bigger crew.</p></li>
-        <li><strong>Catch it from the left.</strong><p>When the count ends, from off the left let it fly.<br>Catch the sunshine as it goes by.</p></li>
-        <li><strong>Pass it out to the right.</strong><p>Hot potato! Keep it moving, quick and light.<br>After ten seconds, pass it out to the right.</p></li>
-      </ol>
-      <div class="camera-setup" id="camera-setup">
+      <div class="demo">
+        <video id="handoff-demo" muted loop playsinline preload="none"
+          poster="%BASE_URL%test-videos/instructions/handoff-dots.jpg"
+          data-src="%BASE_URL%test-videos/instructions/handoff-dots.mp4"
+          aria-label="Two adults and two children catch the sunshine from screen left and pass it out to screen right."></video>
+        <img id="handoff-fallback" data-src="%BASE_URL%test-videos/instructions/handoff-dots.gif"
+          alt="Two adults and two children catch the sunshine from screen left and pass it out to screen right." hidden>
+        <button class="play-demo" id="play-demo" type="button" aria-pressed="false">Pause demo</button>
+      </div>
+      <div class="guide-copy">
+        <p>When the count ends, from off the left let it fly.<br>Catch the sunshine as it goes by.</p>
+        <p>Hot potato! Keep it moving, quick and light.<br>After ten seconds, pass it out to the right.</p>
+      </div>
+      <nav class="step-controls" aria-label="Instructions">
+        <button class="back" type="button" data-step="intro">Back</button>
+        <button class="button" type="button" data-step="camera-setup">Next</button>
+      </nav>
+    </section>
+
+    <section class="setup camera-setup" id="camera-setup" aria-labelledby="camera-title" hidden>
+      <div class="setup-heading">
+        <h2 id="camera-title" tabindex="-1">Get everyone in frame.</h2>
+        <p>Prop up your phone for a steady view.<br>A tablet can work for a bigger crew.</p>
+      </div>
+      <video id="camera-preview" muted playsinline hidden aria-label="Your camera framing preview"></video>
+      <div class="camera-actions">
         <button class="button" id="check-camera" type="button">Check my camera</button>
         <p id="camera-status" role="status">Check your framing before you record.</p>
-        <video id="camera-preview" muted playsinline hidden aria-label="Your camera framing preview"></video>
       </div>
+      <nav class="step-controls" aria-label="Instructions">
+        <button class="back" type="button" data-step="how">Back</button>
+      </nav>
     </section>
   </main>
   <script type="module" src="/src/invitation.ts"></script>
