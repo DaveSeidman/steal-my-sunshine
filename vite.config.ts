@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 import type { Plugin, Connect } from 'vite'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createSubmissionsHandler } from './server/submissions.mjs'
 
 const phoneTesting = process.env.LOCAL_HTTPS === '1'
 const pagesBuild = process.env.PAGES_BUILD === '1'
@@ -24,6 +27,22 @@ const routes: Plugin = {
     if (!pagesBuild) server.middlewares.use(routeRequest)
   },
 }
+
+function localSubmissions() {
+  return createSubmissionsHandler({
+    directory: join(tmpdir(), 'steal-my-sunshine-submissions'),
+    allowedOrigin: (origin: string, request: Parameters<Connect.NextHandleFunction>[0]) => {
+      const protocol = phoneTesting ? 'https:' : 'http:'
+      return origin === `${protocol}//${request.headers.host}`
+    },
+  })
+}
+
+const submissions: Plugin = {
+  name: 'sunshine-local-submissions',
+  configureServer(server) { server.middlewares.use(localSubmissions()) },
+  configurePreviewServer(server) { if (!pagesBuild) server.middlewares.use(localSubmissions()) },
+}
 const input = pagesBuild
   ? { relayPreview: 'relay-preview.html', invitation: 'invite/index.html', emailDraft: 'email-draft.html' }
   : {
@@ -39,7 +58,7 @@ export default defineConfig({
   base: pagesBuild ? '/steal-my-sunshine/' : '/',
   publicDir: pagesBuild ? false : 'public',
   define: { __PAGES_BUILD__: JSON.stringify(pagesBuild) },
-  plugins: phoneTesting ? [routes, basicSsl()] : [routes],
+  plugins: phoneTesting ? [routes, submissions, basicSsl()] : [routes, submissions],
   build: { rollupOptions: { input } },
   server: localServer,
   preview: localServer,

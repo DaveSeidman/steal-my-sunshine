@@ -16,7 +16,7 @@ export function setupRecording() {
   const stop = document.querySelector<HTMLButtonElement>('#stop-recording')!
   const retake = document.querySelector<HTMLButtonElement>('#retake')!
   const reviewActions = document.querySelector<HTMLElement>('#review-actions')!
-  const save = document.querySelector<HTMLAnchorElement>('#save-recording')!
+  const submit = document.querySelector<HTMLButtonElement>('#submit-recording')!
   const music = document.querySelector<HTMLAudioElement>('#recording-music')!
   const countdown = document.querySelector<HTMLElement>('#camera-countdown')!
   const timer = document.querySelector<HTMLElement>('#recording-timer')!
@@ -27,6 +27,8 @@ export function setupRecording() {
   let recorder: MediaRecorder | undefined
   let interval: number | undefined
   let recordingUrl: string | undefined
+  let take: { video: Blob; id: string } | undefined
+  let upload: AbortController | undefined
   let request = 0
 
   function releaseCamera() {
@@ -43,11 +45,15 @@ export function setupRecording() {
   }
 
   function clearTake() {
+    upload?.abort()
+    upload = undefined
+    take = undefined
+    submit.disabled = retake.disabled = false
+    submit.textContent = 'Submit'
     if (recordingUrl) {
       review.pause()
       review.removeAttribute('src')
       review.load()
-      save.removeAttribute('href')
       URL.revokeObjectURL(recordingUrl)
       recordingUrl = undefined
     }
@@ -152,15 +158,14 @@ export function setupRecording() {
         stopMusicAndTimer()
         preview.pause()
         const recording = new Blob(chunks, { type: activeRecorder.mimeType || chunks[0].type })
+        take = { video: recording, id: crypto.randomUUID() }
         recordingUrl = URL.createObjectURL(recording)
         review.src = recordingUrl
-        save.href = recordingUrl
-        save.download = recording.type.includes('mp4') ? 'sunshine-handoff.mp4' : 'sunshine-handoff.webm'
         panel.dataset.phase = 'review'
         stop.hidden = preview.hidden = true
         review.hidden = reviewActions.hidden = false
-        status.textContent = 'Watch your take, then save it or try again.'
-        save.focus({ preventScroll: true })
+        status.textContent = 'Submit your take to share it with the Seidmans for their holiday card.'
+        submit.focus({ preventScroll: true })
       }
       activeRecorder.start()
     } catch {
@@ -210,9 +215,53 @@ export function setupRecording() {
     }, 50)
   }
 
+  async function submitRecording() {
+    if (!take || upload) return
+    const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
+    if (import.meta.env.PROD && !apiOrigin && location.hostname === 'daveseidman.github.io') {
+      status.textContent = 'The upload service is unavailable. Keep this page open and try again later.'
+      return
+    }
+    const controller = new AbortController()
+    upload = controller
+    submit.disabled = retake.disabled = true
+    submit.textContent = 'Submitting…'
+    status.textContent = 'Uploading your recording…'
+    const timeout = window.setTimeout(() => controller.abort(), 120_000)
+    try {
+      const endpoint = new URL(`/api/submissions/${take.id}`, apiOrigin || location.origin)
+      const response = await fetch(endpoint, { method: 'PUT', body: take.video, signal: controller.signal })
+      const receipt = await response.json().catch(() => null)
+      if (upload !== controller) return
+      if (!response.ok || receipt?.id !== take.id || receipt?.status !== 'received') {
+        throw new Error(receipt?.error || 'Upload didn’t finish. Try Submit again.')
+      }
+      releaseCamera()
+      reviewActions.hidden = true
+      status.tabIndex = -1
+      status.textContent = 'Your video was submitted to the Seidmans!'
+      status.focus({ preventScroll: true })
+    } catch (error) {
+      if (upload !== controller) return
+      status.textContent = controller.signal.aborted
+        ? 'The upload timed out. Try Submit again.'
+        : error instanceof Error && !(error instanceof TypeError)
+          ? error.message
+          : 'Couldn’t reach the upload service. Try Submit again.'
+    } finally {
+      window.clearTimeout(timeout)
+      if (upload === controller) {
+        upload = undefined
+        submit.disabled = retake.disabled = false
+        submit.textContent = 'Submit'
+      }
+    }
+  }
+
   check.addEventListener('click', openCamera)
   ready.addEventListener('click', startCountdown)
   stop.addEventListener('click', finishRecording)
+  submit.addEventListener('click', submitRecording)
   retake.addEventListener('click', () => {
     clearTake()
     panel.removeAttribute('data-phase')

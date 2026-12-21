@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: steal-my-sunshine-uploads
+    runtime: node
+    plan: starter
+    branch: main
+    buildCommand: node --check server/index.mjs && node --check server/submissions.mjs
+    startCommand: node server/index.mjs
+    healthCheckPath: /healthz
+    disk:
+      name: raw-submissions
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: PORT
+        value: 8080
+      - key: UPLOAD_DIR
+        value: /var/data/submissions
+      - key: FRONTEND_ORIGIN
+        value: https://daveseidman.github.io
