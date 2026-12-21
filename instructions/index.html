@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#1b121c">
   <title>A little sunshine needs a hand</title>
   <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
-  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-C6ge2Ays.js"></script>
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-DDW9HSqf.js"></script>
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/modulepreload-polyfill-BonPLR5H.js">
-  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-BGJcG12u.css">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-688iVw9m.css">
 </head>
 <body>
   <main>
@@ -24,9 +24,9 @@
       <div class="hero-copy">
         <h1 id="invite-title" tabindex="-1">Help us with a special delivery!</h1>
         <div class="poem">
-          <p>Oops, Lorence went and snatched the sun.</p>
+          <p>Oops, Lorence went and snatched the sun!</p>
           <p>At this point, we might as well have some fun.</p>
-          <p>Now it’s your turn to shine!</p>
+          <p>Now it’s your turn to shine …</p>
           <p>Catch the sun and pass it down the line.</p>
         </div>
         <button class="button" id="show-guide" type="button" data-step="how">Next</button>
@@ -57,7 +57,7 @@
     </section>
 
     <section class="setup camera-setup" id="camera-setup" aria-labelledby="camera-title" hidden>
-      <div class="setup-heading">
+      <div class="setup-heading" id="camera-heading">
         <h2 id="camera-title" tabindex="-1">Get everyone in frame.</h2>
         <p>Prop up your phone for a steady view.<br>A tablet can work for a bigger crew.</p>
       </div>
@@ -68,19 +68,26 @@
         <p class="camera-countdown" id="camera-countdown" role="status" aria-live="assertive" hidden></p>
         <p class="handoff-cue" id="handoff-cue" role="status" hidden></p>
       </div>
-      <div class="camera-actions">
+      <div class="camera-actions" id="camera-actions">
+        <button class="button button-secondary camera-back" type="button" data-step="how">Back</button>
         <button class="button" id="check-camera" type="button">We're Ready!</button>
         <button class="button" id="start-recording" type="button" hidden>Ready!</button>
         <button class="shutter" id="stop-recording" type="button" aria-label="Stop recording" hidden></button>
-        <div class="review-actions" id="review-actions" hidden>
-          <button class="back" id="retake" type="button">Retake</button>
-          <a class="button" id="save-recording" download>Save video</a>
-        </div>
+        <form class="review-actions" id="review-actions" hidden>
+          <label class="review-email" id="review-email-field">Email for your delivery
+            <input id="review-email" type="email" autocomplete="email" maxlength="254" required>
+          </label>
+          <div class="review-buttons">
+            <button class="button button-secondary" id="retake" type="button">Retake</button>
+            <button class="button" id="submit-recording" type="submit">Submit</button>
+          </div>
+        </form>
         <p id="camera-status" role="status">Check your framing before you record.</p>
       </div>
-      <nav class="step-controls" aria-label="Instructions">
-        <button class="back" type="button" data-step="how">Back</button>
-      </nav>
+      <div class="camera-thanks" id="camera-thanks" hidden>
+        <h2 id="thanks-title" tabindex="-1">Thanks for helping with our special delivery…</h2>
+        <p>Watch your email to see when it arrives!</p>
+      </div>
       <audio id="recording-music" preload="none" data-src="/steal-my-sunshine/music/recording-steal-my-sunshine-25s.mp3"></audio>
     </section>
   </main>
