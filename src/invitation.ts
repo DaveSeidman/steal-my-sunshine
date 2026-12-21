@@ -1,4 +1,5 @@
 import './invitation.css'
+import { setupRecording } from './invitation-recording'
 
 const beach = document.querySelector<HTMLVideoElement>('#beach')!
 const beachFallback = document.querySelector<HTMLImageElement>('#beach-fallback')!
@@ -27,58 +28,7 @@ if (reducedMotion) {
   window.setTimeout(() => guideLink.classList.remove('is-waiting'), 2600)
 }
 
-const button = document.querySelector<HTMLButtonElement>('#check-camera')!
-const preview = document.querySelector<HTMLVideoElement>('#camera-preview')!
-const status = document.querySelector<HTMLParagraphElement>('#camera-status')!
-let stream: MediaStream | undefined
-let request = 0
-
-function stopCamera() {
-  request++
-  stream?.getTracks().forEach(track => track.stop())
-  stream = undefined
-  preview.srcObject = null
-  preview.hidden = true
-  button.disabled = false
-  button.textContent = 'Check my camera'
-  status.textContent = 'Check your framing before you record.'
-}
-
-button.addEventListener('click', async () => {
-  if (stream) {
-    stopCamera()
-    return
-  }
-  const current = ++request
-  button.disabled = true
-  status.textContent = 'Opening your camera…'
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent = 'Camera preview needs a secure connection. You can check your framing in your camera app.'
-      return
-    }
-    const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
-    if (current !== request) {
-      camera.getTracks().forEach(track => track.stop())
-      return
-    }
-    stream = camera
-    preview.srcObject = camera
-    preview.hidden = false
-    await preview.play()
-    if (current !== request) return
-    button.textContent = 'Turn off camera'
-    status.textContent = 'Camera preview only. Make sure there’s room to catch on the left and pass on the right.'
-  } catch {
-    if (current !== request) return
-    stopCamera()
-    status.textContent = 'Couldn’t open the camera. Check permission or use your camera app to check your framing.'
-  } finally {
-    if (current === request) button.disabled = false
-  }
-})
-
-window.addEventListener('pagehide', stopCamera)
+const { reset: stopCamera } = setupRecording()
 
 const demo = document.querySelector<HTMLVideoElement>('#handoff-demo')!
 const demoFallback = document.querySelector<HTMLImageElement>('#handoff-fallback')!
