@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { clips, endingLoopSource, mobileRelaySource } from '../src/relay-timeline.mjs'
+import { clips, endingLoopSource, mobileRelaySource, relayMusicSource } from '../src/relay-timeline.mjs'
 
 const target = process.argv[2] ?? 'public/test-videos/mobile-relay'
 await mkdir(target, { recursive: true })
@@ -24,6 +24,9 @@ encode([
 
 const inputs = [...clips.map(clip => clip.src), endingLoopSource]
 const endingIndex = clips.length
+const endingLoopDuration = 6
+const totalDuration = clips.reduce((duration, clip) => duration + clip.duration, endingLoopDuration)
+const musicFadeDuration = 1.5
 const videoFilters = inputs.map((_, index) => {
   const trim = index < clips.length ? `trim=duration=${clips[index].duration},` : ''
   return `[${index}:v]fps=24,${trim}scale=540:960,setsar=1,setpts=PTS-STARTPTS[v${index}]`
@@ -37,18 +40,21 @@ const filter = [
   ...videoFilters,
   ...audioFilters,
   // The closing ping-pong plays under the greeting without repeating source audio.
-  `anullsrc=r=48000:cl=stereo:d=6[a${endingIndex}]`,
-  `${introSegments}[v${endingIndex}][a${endingIndex}]concat=n=${inputs.length}:v=1:a=1[video][audio]`,
+  `anullsrc=r=48000:cl=stereo:d=${endingLoopDuration}[a${endingIndex}]`,
+  `${introSegments}[v${endingIndex}][a${endingIndex}]concat=n=${inputs.length}:v=1:a=1[video][families]`,
+  `[${inputs.length}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration=${totalDuration},asetpts=PTS-STARTPTS,afade=t=out:st=${totalDuration - musicFadeDuration}:d=${musicFadeDuration}[music]`,
+  `[families][music]amix=inputs=2:duration=first:weights='0.72 2.1':normalize=0,alimiter=limit=0.95:level=false:latency=true[audio]`,
 ].join(';')
 
 encode([
   ...inputs.flatMap((source, index) => index === 0
     ? ['-ss', String(opener.inPoint), '-i', join('public', opener.originalSource)]
     : ['-i', join('public', source)]),
+  '-i', join('public', relayMusicSource),
   '-filter_complex_threads', '2', '-filter_complex', filter,
   '-map', '[video]', '-map', '[audio]',
   '-c:v', 'libx264', '-preset', 'fast', '-crf', '22', '-pix_fmt', 'yuv420p',
-  '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', join(target, basename(mobileRelaySource)),
+  '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', join(target, basename(mobileRelaySource)),
 ])
 
 for (const [index, clip] of clips.entries()) {

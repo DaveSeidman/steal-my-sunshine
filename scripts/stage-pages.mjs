@@ -1,11 +1,11 @@
 import { copyFile, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { clips, mobileRelaySource } from '../src/relay-timeline.mjs'
+import { clips, mobileRelaySource, relayMusicSource } from '../src/relay-timeline.mjs'
 
 const relayAssets = [
   'favicon.png',
   'music/recording-steal-my-sunshine-25s.mp3',
-  'music/relay-steal-my-sunshine-24_5s.mp3',
+  relayMusicSource,
   'test-videos/start-video-teaser-pingpong.mp4',
   'test-videos/start-video-teaser-pingpong.gif',
   'test-videos/relay-email-sequential-fades.gif',

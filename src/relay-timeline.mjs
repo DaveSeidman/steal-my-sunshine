@@ -37,4 +37,5 @@ export const clips = [
 ]
 
 export const endingLoopSource = 'test-videos/coconut-ending-pingpong.mp4'
-export const mobileRelaySource = 'test-videos/mobile-relay/rail-silent-opening.mp4'
+export const mobileRelaySource = 'test-videos/mobile-relay/rail-with-soundtrack.mp4'
+export const relayMusicSource = 'music/relay-steal-my-sunshine-24_5s.mp3'

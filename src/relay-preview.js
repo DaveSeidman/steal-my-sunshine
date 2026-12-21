@@ -1,4 +1,4 @@
-import { clips, endingLoopSource, mobileRelaySource } from './relay-timeline.mjs'
+import { clips, endingLoopSource, mobileRelaySource, relayMusicSource } from './relay-timeline.mjs'
 import { sampleRevealHash, sampleRevealClipIndex } from './reveal-sample.ts'
 
 const asset = path => import.meta.env.BASE_URL + path
@@ -274,7 +274,6 @@ function initializeRelay(highlightIndex) {
     video.className = 'mobile-relay-video'
     video.playsInline = true
     video.preload = 'auto'
-    video.volume = 0.25
     video.setAttribute('aria-hidden', 'true')
     video.src = asset(mobileRelaySource)
     rail.append(video)
@@ -311,7 +310,12 @@ function initializeRelay(highlightIndex) {
 
       if (time >= closingStart - 4.5) showEndingPoem()
       if (time >= closingStart) showEndingInvite()
-      if (!video.seeking && time >= video.duration - .085) video.currentTime = closingStart
+      if (!video.seeking && time >= video.duration - .085) rewindClosing()
+    }
+
+    function rewindClosing() {
+      video.muted = true
+      video.currentTime = closingStart
     }
 
     if ('requestVideoFrameCallback' in video) {
@@ -326,7 +330,7 @@ function initializeRelay(highlightIndex) {
     video.addEventListener('pause', () => tiles[sequenceIndex].classList.remove('has-playback'))
     video.addEventListener('ended', () => {
       showEndingInvite()
-      video.currentTime = closingStart
+      rewindClosing()
       video.play().catch(() => {})
     })
     return video
@@ -369,12 +373,14 @@ function initializeRelay(highlightIndex) {
     }, Math.max(transitionDuration + 40, transitionLead * 1000 + 80))
   }
 
-  if (narrowViewport.matches) mobileVideo = createMobileRelay()
+  if (narrowViewport.matches || matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    mobileVideo = createMobileRelay()
+  }
   const firstVideo = mobileVideo ?? loadClip(sequenceIndex)
   if (!mobileVideo) preloadNext()
   positionRail(false)
 
-  backingTrack.src = asset('music/relay-steal-my-sunshine-24_5s.mp3')
+  if (!mobileVideo) backingTrack.src = asset(relayMusicSource)
 
   function syncOpeningMusic() {
     const sync = new AbortController()
@@ -432,11 +438,11 @@ function initializeRelay(highlightIndex) {
     startButton.disabled = true
     startButton.textContent = 'STARTING…'
     openingTeaser.pause()
-    const resetMusic = syncOpeningMusic()
+    const resetMusic = mobileVideo ? null : syncOpeningMusic()
     try {
       await playClip(firstVideo)
     } catch {
-      resetMusic()
+      resetMusic?.()
       startButton.textContent = startLabel
       startButton.disabled = false
       return
