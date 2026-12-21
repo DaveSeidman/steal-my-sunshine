@@ -19,7 +19,7 @@ body, p, h1, h2 { margin: 0 }
 h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06 }
 h1 { margin: 1.35dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing: -.04em; text-wrap: balance }
 .poem { margin-bottom: 3dvh; container-type: inline-size; font: 1rem/1.45 Georgia, serif }
-.poem p { margin: .25em 0; font-size: min(2.05dvh, 5.15cqw, 1.25rem) }
+.poem p { margin: .25em 0; font-size: min(2.05dvh, 4.8cqw, 1.25rem) }
 .poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
 .poem p { transition: opacity 420ms ease, transform 420ms ease }
 .button { display: inline-flex; align-items: center; gap: .65em; min-height: 2.75rem; padding: .75em 1.35em; border: 1px solid #ffdb95; border-radius: 5dvh; background: #ffcc74; color: #2d1921; font: 700 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer }
@@ -88,8 +88,8 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.recording-timer { top: 2dvh; background: #af192b }
-.handoff-cue { bottom: 2dvh; background: #171319e0 }
+.recording-timer { bottom: 2dvh; background: #af192b }
+.handoff-cue { top: 2dvh; background: #171319e0 }
 .shutter {
   display: grid;
   place-items: center;
@@ -114,7 +114,7 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 @media (orientation: landscape) and (max-height: 550px) {
   .hero-copy { padding-block: 1dvh }
   h1 { font-size: clamp(1.5rem, 6dvh, 2.65rem) }
-  .poem p { font-size: min(3.2dvh, 5.15cqw, 1.1rem) }
+  .poem p { font-size: min(3.2dvh, 4.8cqw, 1.1rem) }
   .guide { width: min(100%, 53rem); grid-template-columns: 1fr 1.25fr; grid-template-rows: auto minmax(0, 1fr) auto }
   .guide .setup-heading { grid-column: 2 }
   .demo { position: relative; grid-area: 1 / 1 / 4 / 2 }
