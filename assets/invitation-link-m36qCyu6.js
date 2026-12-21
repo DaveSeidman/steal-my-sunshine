@@ -1,0 +1,1 @@
+function e(e){let t=new URLSearchParams(e).get(`email`)?.trim();if(t&&t.length<=254&&/^[\x21-\x7e]+$/.test(t)&&/^[^@]+@[^@]+$/.test(t))return t}export{e as t};
