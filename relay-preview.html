@@ -26,6 +26,7 @@
     .card-title span { display: block; margin-top: .5dvh; font-size: 1.7dvh; font-weight: 500 }
     .opening { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 3dvh; background: radial-gradient(ellipse at 50% 45%, #32200f 0%, #100e12 50%, #08070a 100%); opacity: 1; transition: opacity 320ms ease }
     .opening.is-dismissed { opacity: 0; pointer-events: none }
+    .opening[hidden] { display: none }
     .opening-teaser { position: absolute; z-index: 0; top: 0; left: 50%; display: block; width: var(--tile-width); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
     .opening-teaser-fallback { position: absolute; z-index: 0; top: 0; left: 50%; display: none; width: var(--tile-width); height: 100dvh; object-fit: cover; transform: translateX(-50%); opacity: .82; filter: brightness(.72) }
     .opening.has-gif .opening-teaser { display: none }
