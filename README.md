@@ -62,3 +62,11 @@ For the local December 18 trial, open [the kitchen clip](http://127.0.0.1:5187/p
 [Revised model preview sheets](http://127.0.0.1:5187/model-preview.html?round=2) compare the source, the selected first-round render, and two treatments for each clip. The kitchen direction pairs LTX motion fidelity with stronger relighting and flares. The garden direction uses drawn comic effects over live action, following Omni. The indoor floor-drop direction keeps Kling’s practical-looking room light and tests a tighter tracked floor bounce.
 
 The [Kling collection](http://127.0.0.1:5187/model-preview.html?round=kling) shows the three four-second excerpts using Kling O1. Clips 1 and 2 reuse clip 3's effects instructions and reference image, with scene details adjusted to match the source footage.
+
+## Analyze handoff timing
+
+Run the local source analysis before a paid edit. It reports approximate entry and exit, their evidence, and a proposed trim in seconds. With `--trim`, it writes an input file only when timing and model duration check out. Use `--entry` and `--exit` to supply visually confirmed marks when the tracker misses a crossing.
+
+```sh
+node --experimental-strip-types scripts/analyze-handoff.ts public/test-videos/steal-my-sunshine2.mp4
+```

@@ -28,6 +28,8 @@ The backend takes a short family recording, prepares a sun enhanced clip for rev
 
 ### Before the AI edit
 
+The local [timing analyzer](scripts/analyze-handoff.ts) exercises this step against the three prototype recordings. It uses the existing color tracker on FFmpeg frames sampled at 24 fps. Its edge cues are approximate and can be reviewed or overridden before creating a model input. The production worker still needs to persist analysis and render jobs.
+
 1. Decode the rotation corrected footage and use frame presentation timestamps. Measure coordinates in the actual displayed image after any crop or mirror operation. If the recording flow provides timecoded cues or a sun trajectory, use them to narrow the search and verify them against the video.
 2. Track the yellow prop across frames. Start with the color and motion signals already used by the browser tracker. Combine them with position continuity and optional wrist proximity when multiple yellow regions are visible. Find candidates on sampled frames, then look at every frame around each crossing. Keep gaps for occluded or offscreen frames.
 3. Mark where the prop enters the left edge moving right and leaves the right edge moving right. Require a consistent track over multiple frames to distinguish crossings from a drop, an occlusion, or someone carrying an unrelated yellow object. Save `entryMs`, `exitMs`, an evidence window and confidence for each, and the normalized edge height, direction, and speed when measurable. Record these against the normalized source timeline with an analysis version.
