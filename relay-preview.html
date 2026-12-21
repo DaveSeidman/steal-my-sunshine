@@ -422,13 +422,13 @@
 
     function showEndingInvite() {
       if (!endingInvite.hidden) return
-      const cardUrl = __PAGES_BUILD__
-        ? new URL('.', window.location.href).href
-        : 'https://daveseidman.github.io/steal-my-sunshine/'
+      const inviteUrl = __PAGES_BUILD__
+        ? new URL('./invite/', window.location.href).href
+        : 'https://daveseidman.github.io/steal-my-sunshine/invite/'
       const subject = 'Can you help us pass the sunshine?'
       const body = [
         'We’d love to add your family to our holiday card!',
-        `Watch the card here: ${cardUrl}`,
+        `See how to join: ${inviteUrl}`,
         'To join, film a short vertical video of your family catching something yellow from the left and passing it out on the right. Reply to this email with the video, your family name, and your city.',
       ].join('\n\n')
       endingInvite.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`

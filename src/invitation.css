@@ -1,0 +1,55 @@
+:root {
+  color-scheme: dark;
+  background: #1b121c;
+  color: #fff2dc;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body, p, h1, h2 { margin: 0 }
+[hidden] { display: none !important }
+.hero { position: relative; display: grid; grid-template-columns: 1fr .85fr; min-height: 75dvh; isolation: isolate; overflow: hidden; background: #211521 }
+.hero-copy { grid-column: 1; grid-row: 1; align-self: center; z-index: 1; padding: 7dvh max(5vw, calc((100vw - 72rem) / 2)) }
+.hero-media { grid-column: 2; grid-row: 1; position: relative; background: #24161a }
+.hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
+.hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
+.eyebrow { color: #f5c978; font-size: .86rem; font-weight: 700; letter-spacing: .08em }
+h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06 }
+h1 { margin: 1.35dvh 0 2.8dvh; font-size: clamp(2.8rem, 7dvh, 5rem); letter-spacing: -.04em }
+.poem { margin-bottom: 3dvh; font: clamp(1rem, 2.35dvh, 1.4rem)/1.45 Georgia, serif }
+.poem p { margin: .25em 0 }
+.poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
+.poem p { transition: opacity 420ms ease, transform 420ms ease }
+.button { display: inline-flex; align-items: center; gap: .65em; min-height: 2.75rem; padding: .75em 1.35em; border: 1px solid #ffdb95; border-radius: 5dvh; background: #ffcc74; color: #2d1921; font: 700 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer }
+.button:focus-visible { outline: .2rem solid #fff2dc; outline-offset: .24rem }
+.button:disabled { opacity: .65; cursor: wait }
+#show-guide { transition: opacity 420ms ease }
+#show-guide.is-waiting { opacity: 0; visibility: hidden }
+.setup { width: min(90%, 58rem); margin: auto; padding: 7dvh 0 9dvh }
+.setup-heading { max-width: 38rem }
+h2 { font-size: clamp(2rem, 4.6dvh, 3rem); margin-bottom: .75rem }
+.setup p { color: #ead8c9 }
+.flight-path { display: block; width: min(100%, 36rem); margin: 3dvh auto 1.5dvh; color: #ffe7ca; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+.flight { stroke: #f8c273; stroke-dasharray: 1 10 }
+.path-sun { fill: #ffc76b; stroke: #ffe5a2 }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0; padding-left: 1.4rem }
+.steps li { padding-left: .2rem }
+.steps li::marker { color: #ffcc74; font-weight: 700 }
+.steps p { margin-top: .35rem; font-size: .94rem }
+.camera-setup { margin-top: 3.5dvh }
+#camera-status { margin: .65rem 0 }
+#camera-preview { display: block; width: min(100%, 24rem); max-height: 65dvh; margin-top: .9rem; border-radius: .8rem; background: #100b11 }
+
+@media (max-width: 750px) {
+  .hero { min-height: 78dvh; grid-template-columns: 1fr }
+  .hero-copy { padding: max(6dvh, env(safe-area-inset-top)) 6vw; text-align: center }
+  .hero-media { grid-column: 1; grid-row: 1 }
+  .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
+  .steps { grid-template-columns: 1fr }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  .poem p { transition: none }
+}

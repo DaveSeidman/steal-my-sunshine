@@ -5,7 +5,7 @@ The visitor should not see the finished relay before they contribute. The experi
 ## 1. The invitation email
 
 - Subject and opening copy make the request sound like a neighbor asking for a quick vacation package handoff.
-- Lead with a small looping GIF from the opening family scene, cropped to tease the action without showing the rest of the chain or Coconut.
+- Lead with a small, horizontal looping GIF showing the opening scene and three handoffs. Keep the full chain and Coconut for the reveal.
 - Ask the recipient to help with the delivery. Avoid describing the full video project in the email.
 
 ## 2. Landing page: the first surprise
@@ -39,6 +39,8 @@ The email links to a private reveal page. It should not include a thumbnail or t
 ## Current prototype versus visitor flow
 
 `relay-preview.html` is a development preview of the complete chain. The visitor-facing landing and recording flow should not link to this preview before submission; the delayed email should open the finished reveal instead.
+
+Work on the invitation at [the local email editor](http://127.0.0.1:8080/email-draft). The [visitor preview](https://daveseidman.github.io/steal-my-sunshine/invite/) shows the poem, handoff guide, and camera framing check. Recording, upload, and reveal emails are still planned.
 
 ## Details to decide during implementation
 

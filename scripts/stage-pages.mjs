@@ -7,6 +7,7 @@ const relayAssets = [
   clips[0].src,
   'test-videos/start-video-teaser-pingpong.mp4',
   'test-videos/start-video-teaser-pingpong.gif',
+  'test-videos/relay-email-teaser.gif',
   'test-videos/relay-posters/start-teaser.jpg',
   'test-videos/relay-posters/start.jpg',
   'test-videos/relay-posters/clip-1-revised.jpg',
