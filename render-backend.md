@@ -8,7 +8,7 @@ The backend takes a short family recording, prepares a sun enhanced clip for rev
 
 Run `npm run dev` to test the recording and submission flow on port 8080. Vite saves local test uploads in `steal-my-sunshine-submissions` under the system temporary directory, outside the web root. For GitHub Pages, set `VITE_UPLOAD_API_ORIGIN` to the deployed Render service origin when running `npm run build:pages`. The Blueprint uses a paid Starter instance with a 1 GB disk.
 
-Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. A recording made from a generic instructions link can be reviewed and retaken. Submission requires a personalized link.
+Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.
 
 ## Planned production services
 

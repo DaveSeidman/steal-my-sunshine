@@ -10,13 +10,20 @@ const tossCue = 'toss it that way! →'
 
 function mirrorForRecording(preview: HTMLVideoElement, source: MediaStream) {
   const canvas = document.createElement('canvas')
-  canvas.width = preview.videoWidth
-  canvas.height = preview.videoHeight
+  const viewAspect = preview.clientWidth / preview.clientHeight
+  canvas.width = 2 * Math.floor(Math.min(preview.videoWidth, preview.videoHeight * viewAspect) / 2)
+  canvas.height = 2 * Math.floor(Math.min(preview.videoHeight, preview.videoWidth / viewAspect) / 2)
   if (!canvas.width || !canvas.height) throw new Error('Camera frame unavailable.')
   const context = canvas.getContext('2d')!
   context.setTransform(-1, 0, 0, 1, canvas.width, 0)
   function draw() {
-    context.drawImage(preview, 0, 0, canvas.width, canvas.height)
+    const aspect = canvas.width / canvas.height
+    const width = Math.min(preview.videoWidth, preview.videoHeight * aspect)
+    const height = Math.min(preview.videoHeight, preview.videoWidth / aspect)
+    if (width && height) {
+      context.drawImage(preview, (preview.videoWidth - width) / 2, (preview.videoHeight - height) / 2,
+        width, height, 0, 0, canvas.width, canvas.height)
+    }
   }
   draw()
   const [track] = canvas.captureStream(30).getVideoTracks()
@@ -43,6 +50,7 @@ export function setupRecording() {
   const actions = document.querySelector<HTMLElement>('#camera-actions')!
   const thanks = document.querySelector<HTMLElement>('#camera-thanks')!
   const thanksTitle = document.querySelector<HTMLElement>('#thanks-title')!
+  const thanksPreview = document.querySelector<HTMLElement>('#thanks-preview')!
   const view = document.querySelector<HTMLElement>('#camera-view')!
   const preview = document.querySelector<HTMLVideoElement>('#camera-preview')!
   const review = document.querySelector<HTMLVideoElement>('#recording-preview')!
@@ -60,6 +68,9 @@ export function setupRecording() {
   const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
   const uploadsAvailable = !import.meta.env.PROD || location.hostname !== 'daveseidman.github.io' || Boolean(apiOrigin)
   const replyEmail = readInvitationEmail(location.search)
+  const previewSubmission = !uploadsAvailable
+    || new URLSearchParams(location.search).get('preview') === '1'
+    || (import.meta.env.DEV && !replyEmail)
 
   let stream: MediaStream | undefined
   let recorder: MediaRecorder | undefined
@@ -76,10 +87,8 @@ export function setupRecording() {
     preview.srcObject = null
   }
 
-  function stopMusicAndTimer() {
+  function clearRecordingTimer() {
     window.clearInterval(interval)
-    music.pause()
-    if (music.readyState > HTMLMediaElement.HAVE_NOTHING) music.currentTime = 0
     countdown.hidden = timer.hidden = cue.hidden = true
   }
 
@@ -106,7 +115,9 @@ export function setupRecording() {
     if (activeRecorder?.state === 'recording') activeRecorder.stop()
     stopMirror?.()
     stopMirror = undefined
-    stopMusicAndTimer()
+    clearRecordingTimer()
+    music.pause()
+    if (music.readyState > HTMLMediaElement.HAVE_NOTHING) music.currentTime = 0
     releaseCamera()
     clearTake()
     panel.removeAttribute('data-phase')
@@ -114,7 +125,7 @@ export function setupRecording() {
     heading.hidden = actions.hidden = preview.hidden = false
     thanks.hidden = true
     view.hidden = ready.hidden = stop.hidden = true
-    check.hidden = check.disabled = false
+    check.hidden = false
     status.textContent = 'Check your framing before you record.'
   }
 
@@ -139,7 +150,7 @@ export function setupRecording() {
       music.preload = 'auto'
       music.src = music.dataset.src!
     }
-    check.disabled = true
+    check.hidden = true
     try {
       if (!hasLiveCamera()) {
         releaseCamera()
@@ -158,7 +169,6 @@ export function setupRecording() {
       view.hidden = preview.hidden = false
       await preview.play()
       if (current !== request) return
-      check.hidden = true
       ready.hidden = false
       status.textContent = 'Hold your phone upright. Leave space for the sunshine on both sides.'
       ready.focus({ preventScroll: true })
@@ -169,7 +179,7 @@ export function setupRecording() {
 
   function finishRecording() {
     if (recorder?.state !== 'recording') return
-    stopMusicAndTimer()
+    clearRecordingTimer()
     stop.hidden = true
     status.textContent = 'Getting your video ready…'
     recorder.stop()
@@ -180,6 +190,14 @@ export function setupRecording() {
       showError('The camera disconnected. Open it again to record.')
       return
     }
+
+    panel.dataset.phase = 'recording'
+    countdown.hidden = true
+    timer.textContent = '00:00'
+    timer.hidden = stop.hidden = false
+    status.textContent = ''
+    cue.hidden = false
+    cue.textContent = catchCue
 
     try {
       const mirrored = mirrorForRecording(preview, stream)
@@ -202,7 +220,7 @@ export function setupRecording() {
           showError('No video was captured. Please try again.')
           return
         }
-        stopMusicAndTimer()
+        clearRecordingTimer()
         preview.pause()
         const recording = new Blob(chunks, { type: activeRecorder.mimeType || chunks[0].type })
         take = { video: recording, id: crypto.randomUUID() }
@@ -211,10 +229,8 @@ export function setupRecording() {
         panel.dataset.phase = 'review'
         stop.hidden = preview.hidden = true
         review.hidden = reviewActions.hidden = false
-        submit.disabled = !uploadsAvailable || !replyEmail
-        status.textContent = !uploadsAvailable
-          ? 'Uploads aren’t available on this preview yet.'
-          : replyEmail ? '' : 'Open the personalized link from your invitation email to submit.'
+        submit.disabled = !previewSubmission && !replyEmail
+        status.textContent = submit.disabled ? 'Open the personalized link from your invitation email to submit.' : ''
         const nextControl = submit.disabled ? retake : submit
         nextControl.focus({ preventScroll: true })
       }
@@ -224,13 +240,6 @@ export function setupRecording() {
       return
     }
 
-    panel.dataset.phase = 'recording'
-    countdown.hidden = true
-    timer.textContent = '00:00'
-    timer.hidden = stop.hidden = false
-    status.textContent = ''
-    cue.hidden = false
-    cue.textContent = catchCue
     stop.focus({ preventScroll: true })
     const startedAt = performance.now()
     interval = window.setInterval(() => {
@@ -266,8 +275,24 @@ export function setupRecording() {
     }, 50)
   }
 
+  function showThanks() {
+    releaseCamera()
+    clearTake()
+    panel.dataset.phase = 'submitted'
+    panel.setAttribute('aria-labelledby', 'thanks-title')
+    heading.hidden = actions.hidden = view.hidden = true
+    thanksPreview.hidden = !previewSubmission
+    thanks.hidden = false
+    thanksTitle.focus({ preventScroll: true })
+  }
+
   async function submitRecording() {
-    if (!take || upload || !uploadsAvailable || !replyEmail) return
+    if (!take || upload) return
+    if (previewSubmission) {
+      showThanks()
+      return
+    }
+    if (!replyEmail) return
     const controller = new AbortController()
     upload = controller
     submit.disabled = retake.disabled = true
@@ -288,13 +313,7 @@ export function setupRecording() {
         throw new Error(receipt?.error || 'Upload didn’t finish. Try Submit again.')
       }
       upload = undefined
-      releaseCamera()
-      clearTake()
-      panel.dataset.phase = 'submitted'
-      panel.setAttribute('aria-labelledby', 'thanks-title')
-      heading.hidden = actions.hidden = view.hidden = true
-      thanks.hidden = false
-      thanksTitle.focus({ preventScroll: true })
+      showThanks()
     } catch (error) {
       if (upload !== controller) return
       status.textContent = controller.signal.aborted
@@ -330,5 +349,5 @@ export function setupRecording() {
     if (document.hidden && panel.dataset.phase === 'countdown') reset()
   })
 
-  return { reset }
+  return { reset, openCamera }
 }

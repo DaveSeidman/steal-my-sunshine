@@ -28,7 +28,7 @@ if (reducedMotion) {
   window.setTimeout(() => guideLink.classList.remove('is-waiting'), 2600)
 }
 
-const { reset: stopCamera } = setupRecording()
+const { reset: stopCamera, openCamera } = setupRecording()
 
 const demo = document.querySelector<HTMLVideoElement>('#handoff-demo')!
 const demoFallback = document.querySelector<HTMLImageElement>('#handoff-fallback')!
@@ -61,7 +61,8 @@ for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]'
     for (const step of steps) step.hidden = step !== target
     target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
 
-    if (target.id !== 'camera-setup') stopCamera()
+    if (target.id === 'camera-setup') void openCamera()
+    else stopCamera()
     if (target.id === 'how' && !reducedMotion) void startDemo()
     else pauseDemo()
 

@@ -34,23 +34,24 @@
     <section class="setup guide" id="how" aria-labelledby="setup-title" hidden>
       <div class="setup-heading">
         <h2 id="setup-title" tabindex="-1">Steal My Sunshine</h2>
-        <p>Pick a prop you can toss. It <strong><u>must be yellow</u></strong>.<br>A yellow foam ball or a yellow-green tennis ball works.</p>
+        <p>Pick a prop you can toss. It <strong><u>must be yellow</u></strong>.<br>A foam ball or yellow-green tennis ball works.</p>
       </div>
       <div class="demo">
         <video id="handoff-demo" muted loop playsinline preload="none"
-          poster="%BASE_URL%test-videos/instructions/handoff-dots-timed.jpg"
-          data-src="%BASE_URL%test-videos/instructions/handoff-dots-timed.mp4"
+          poster="%BASE_URL%test-videos/instructions/handoff-dots-smooth.jpg"
+          data-src="%BASE_URL%test-videos/instructions/handoff-dots-smooth.mp4"
           aria-label="Two adults and two children catch the sunshine from the left, pass it back and forth, and toss it to the right when the timer reaches ten seconds."></video>
-        <img id="handoff-fallback" data-src="%BASE_URL%test-videos/instructions/handoff-dots-timed.gif"
+        <img id="handoff-fallback" data-src="%BASE_URL%test-videos/instructions/handoff-dots-smooth.gif"
           alt="Two adults and two children catch the sunshine from the left, pass it back and forth, and toss it to the right when the timer reaches ten seconds." hidden>
       </div>
       <div class="guide-copy">
-        <p>When the count ends, from off the left let it fly.<br>Catch the sunshine as it goes by.</p>
-        <p>Hot potato! Pass it back and forth, quick and light.<br>At ten seconds, toss it out to the right.</p>
+        <p>When the count ends, let it fly.<br>Catch from the left as it goes by.</p>
+        <p>Hot potato! Pass it back and forth in flight.<br>At ten seconds, toss it out to the right.</p>
+        <p>Prop up your phone. Get everyone in frame.</p>
       </div>
       <nav class="step-controls" aria-label="Instructions">
-        <button class="back" type="button" data-step="intro">Back</button>
-        <button class="button" type="button" data-step="camera-setup">Next</button>
+        <button class="button button-secondary" type="button" data-step="intro">Back</button>
+        <button class="button" type="button" data-step="camera-setup">We're Ready!</button>
       </nav>
     </section>
 
@@ -80,8 +81,12 @@
       <div class="camera-thanks" id="camera-thanks" hidden>
         <h2 id="thanks-title" tabindex="-1">Thanks for helping with our special delivery…</h2>
         <p>Watch your email to see when it arrives!</p>
+        <div class="thanks-preview" id="thanks-preview" hidden>
+          <p>Preview only. This recording stays on this device.</p>
+          <a class="button button-secondary" href="%BASE_URL%preview-email-response/">Preview the delivery email</a>
+        </div>
       </div>
-      <audio id="recording-music" preload="none" data-src="%BASE_URL%music/recording-steal-my-sunshine-25s.mp3"></audio>
+      <audio id="recording-music" preload="none" loop data-src="%BASE_URL%music/recording-steal-my-sunshine-full-25s.mp3"></audio>
     </section>
   </main>
   <script type="module" src="/src/invitation.ts"></script>
