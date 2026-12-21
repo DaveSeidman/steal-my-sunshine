@@ -24,13 +24,14 @@ const requestDraft = {
     'Thanks!\nThe Seidmans 🫶',
   ].join('\n\n'),
 }
+const responseCouplet = 'You caught the sun and gave it a throw.\nCome see your family steal the show!'
 const responseDraft: typeof requestDraft = {
   subject: 'It worked! The delivery arrived!',
   previewText: 'Your family’s in the sunshine line.',
   body: [
     'Hi [first name],',
     'It worked! The delivery made it through,\nAnd there’s a little sunshine waiting for you.',
-    'Your clip is in the sunshine line,\nAnd now it’s your turn to shine!',
+    responseCouplet,
     '[Watch your family shine]',
     'Happy holidays,\nThe Seidmans 🫶',
   ].join('\n\n'),
@@ -62,6 +63,9 @@ function restoreDraft(): Draft {
     if (typeof saved?.buttonText === 'string' && !draft.body.split(/\r?\n/).some(line => buttonLine.test(line.trim()))) {
       const label = saved.buttonText.replace(/[\[\]\r\n]/g, ' ').trim()
       if (label) draft.body = [draft.body.trimEnd(), '[' + label + ']'].filter(Boolean).join('\n\n')
+    }
+    if (isResponse) {
+      draft.body = draft.body.replace(/Your clip is in the sunshine line,\r?\nAnd now it’s your turn to shine!/, responseCouplet)
     }
     return draft
   } catch {
