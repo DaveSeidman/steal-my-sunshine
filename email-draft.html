@@ -17,9 +17,10 @@
       <form id="draft">
         <label>Subject <input name="subject" type="text"></label>
         <label>Inbox preview text <input name="previewText" type="text"></label>
-        <label class="wide">Body <textarea name="body" rows="9" aria-describedby="body-tip"></textarea>
+        <div class="wide">
+          <label>Body <textarea name="body" rows="9" aria-describedby="body-tip"></textarea></label>
           <span id="body-tip">Put [button text] on its own line to add the invite button there.</span>
-        </label>
+        </div>
         <div class="actions wide">
           <button type="button" id="copy">Copy formatted email</button>
           <button type="button" id="download">Download email HTML</button>

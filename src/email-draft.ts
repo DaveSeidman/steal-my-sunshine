@@ -6,14 +6,14 @@ const teaser = 'test-videos/relay-email-teaser.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
 const defaults = {
-  subject: 'Hey, can you help us this weekend?',
-  previewText: 'We have a little delivery that needs a hand.',
+  subject: 'Are you guys around?',
+  previewText: 'We have a special delivery that needs a hand.',
   body: [
     'Hi [first name],',
-    'Could you help us with a little delivery this weekend? We brought something back from vacation and could use a hand getting it home.',
-    'Round up whoever’s around and give us about 10 seconds on camera. We’ll show you what to do.',
-    '[Help us with the delivery]',
-    'Thanks! The Seidmans',
+    'Could you help us with a special holiday delivery?',
+    "Gather up whoever's with you and we'll tell you what to do, it should only take a few minutes:",
+    '[Help with the delivery]',
+    'Thanks!\nThe Seidmans 🫶',
   ].join('\n\n'),
 }
 type Draft = typeof defaults
