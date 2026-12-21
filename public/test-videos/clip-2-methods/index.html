@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clip 2 · Sun replacement tests</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #100e12; color: #fff2dc; font: 1rem/1.45 system-ui, sans-serif }
+  main { width: min(94%, 1100px); margin: 0 auto; padding: 3dvh 0 6dvh }
+  h1, h2, h3, p { margin: 0 }
+  h1 { font-size: clamp(1.7rem, 4vw, 3rem) }
+  h2 { margin-top: 4dvh; margin-bottom: 1dvh }
+  p { color: #ddcdb8; margin-top: .7dvh }
+  a { color: #ffcf7c }
+  button { padding: .7em 1em; border: 0; border-radius: 3em; background: #ffcf7c; color: #21170d; font: inherit; cursor: pointer; margin: 1dvh 0 }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 1rem; align-items: stretch }
+  article { padding: .85rem; border-radius: .85rem; background: #241d24 }
+  h3 { font-size: 1rem; margin-bottom: .6rem }
+  video { display: block; width: 100%; max-height: 70dvh; aspect-ratio: 9/16; object-fit: contain; background: #09080a }
+  article p { font-size: .9rem }
+</style>
+<main>
+  <h1>Clip 2 · Sun replacement tests</h1>
+  <p>One sun should follow the prop through each throw, with the people, yard and timing preserved.</p>
+
+  <section>
+    <h2>Full clip</h2>
+    <div class="grid">
+      <article><h3>Original</h3><video controls playsinline preload="metadata" src="../relay-audio/clip-2-timed-source.mp4"></video></article>
+      <article><h3>Tracked composite</h3><video controls playsinline preload="metadata" src="/prop-results/model-test/methods-round/composite-with-audio.mp4"></video><p>Follow the original prop on every frame. The clip keeps its original audio.</p></article>
+      <article><h3>LTX · polish over the tracked composite</h3><video controls playsinline preload="metadata" src="/prop-results/model-test/methods-round/ltx-full-with-audio.mp4"></video><p>Brighter glow with the original handoffs. The disk often washes out toward white.</p></article>
+      <article><h3>RIFE · one still per second</h3><video controls playsinline preload="metadata" src="/prop-results/model-test/methods-round/rife-keyframes.mp4"></video><p>Four interpolated frames per gap. Some midair movement is missed or smeared.</p></article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Same 4½-second section</h2>
+    <p>The shorter tests start 2.75 seconds into the trimmed source, just before the long throw.</p>
+    <button type="button" data-play="excerpts">Play excerpts together</button>
+    <div class="grid" id="excerpts">
+      <article><h3>Original</h3><video controls playsinline muted preload="metadata" src="/prop-results/model-test/methods-round/excerpt.mp4"></video></article>
+      <article><h3>Tracked composite</h3><video controls playsinline muted preload="metadata" src="/prop-results/model-test/methods-round/direct-excerpt.mp4"></video><p>Local prop removal, a tracked sun, and a little light spill.</p></article>
+      <article><h3>Bria removal + tracked sun</h3><video controls playsinline muted preload="metadata" src="/prop-results/model-test/methods-round/bria-composite/composite.mp4"></video><p>Bria erases the prop. The composite supplies the sun and uses the original footage outside the mask.</p></article>
+      <article><h3>LTX · video plus edited anchors</h3><video controls playsinline muted preload="metadata" src="/prop-results/model-test/methods-round/ltx-anchored.mp4"></video><p>Source-motion guidance and three edited stills. The sun follows the main handoffs and stays warmer than the full LTX run.</p></article>
+      <article><h3>Wan VACE · moving mask</h3><video controls playsinline muted preload="metadata" src="/prop-results/model-test/methods-round/wan-masked.mp4"></video><p>The edit stays on the prop, but the result looks more like a dull orange ball than a sun.</p></article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Can two stills preserve a fast throw?</h2>
+    <p>Both clips cover the same one-second throw, from the girl on the left to the boy on the right.</p>
+    <button type="button" data-play="fast-throw">Play the throw together</button>
+    <div class="grid" id="fast-throw">
+      <article><h3>Tracked throughout the throw</h3><video controls loop playsinline muted preload="metadata" src="/prop-results/model-test/methods-round/fast-throw-reference.mp4"></video></article>
+      <article><h3>FILM · 23 frames between two stills</h3><video controls loop playsinline muted preload="metadata" src="/prop-results/model-test/methods-round/film-fast-throw.mp4"></video><p>This fills in 24 fps playback, but misses the source flight path between the two stills.</p></article>
+    </div>
+  </section>
+</main>
+<script type="module">
+  for (const button of document.querySelectorAll('[data-play]')) {
+    button.addEventListener('click', async () => {
+      const clips = [...document.getElementById(button.dataset.play).querySelectorAll('video')];
+      for (const video of clips) {
+        video.muted = true;
+        video.currentTime = 0;
+      }
+      await Promise.allSettled(clips.map(video => video.play()));
+    });
+  }
+</script>
+</html>

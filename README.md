@@ -70,3 +70,14 @@ Run the local source analysis before a paid edit. It reports approximate entry a
 ```sh
 node --experimental-strip-types scripts/analyze-handoff.ts public/test-videos/steal-my-sunshine2.mp4
 ```
+
+## Clip 2 replacement experiments
+
+The [local comparison](http://127.0.0.1:5187/test-videos/clip-2-methods/index.html) includes the original, tracked compositing, moving-mask edits, and interpolation between edited stills. The tracked approach removes the detected yellow region and composites a single style reference over the original frames. The same tracking pass can export a mask for an external video editor. For this experiment the yard footage and provider output live locally in `prop-results/`.
+
+To reproduce the local composite, use Python with `opencv-python-headless` and `numpy`, and supply the existing 24 fps cut and isolated sun PNG:
+
+```sh
+node --experimental-strip-types scripts/analyze-handoff.ts clip.mp4 --detections > track.json
+python3 scripts/composite-tracked-sun.py clip.mp4 track.json sun-reference.png prop-results/local-composite
+```
