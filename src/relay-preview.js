@@ -103,7 +103,7 @@ function initializeRelay(highlightIndex) {
     video.pause()
     video.muted = false
     video.defaultMuted = false
-    video.volume = 0.25
+    video.volume = 0.25 * (clips[clipIndex].audioGain ?? 1)
     video.playsInline = true
     video.preload = 'auto'
     video.setAttribute('aria-hidden', 'true')

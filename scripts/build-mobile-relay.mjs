@@ -33,7 +33,7 @@ const videoFilters = inputs.map((_, index) => {
 })
 const audioFilters = clips.map((clip, index) => index === 0
   ? `anullsrc=r=48000:cl=stereo:d=${clip.duration}[a0]`
-  : `[${index}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${clip.duration},asetpts=PTS-STARTPTS[a${index}]`
+  : `[${index}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${clip.audioGain ?? 1},apad,atrim=duration=${clip.duration},asetpts=PTS-STARTPTS[a${index}]`
 )
 const introSegments = clips.map((_, index) => `[v${index}][a${index}]`).join('')
 const filter = [
