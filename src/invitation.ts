@@ -82,26 +82,18 @@ window.addEventListener('pagehide', stopCamera)
 
 const demo = document.querySelector<HTMLVideoElement>('#handoff-demo')!
 const demoFallback = document.querySelector<HTMLImageElement>('#handoff-fallback')!
-const playDemo = document.querySelector<HTMLButtonElement>('#play-demo')!
 let demoAttempt = 0
-
-function setDemoPlaying(playing: boolean) {
-  playDemo.textContent = playing ? 'Pause demo' : 'Play demo'
-  playDemo.setAttribute('aria-pressed', String(playing))
-}
 
 function pauseDemo() {
   demoAttempt++
   demo.pause()
   demo.hidden = false
   demoFallback.hidden = true
-  setDemoPlaying(false)
 }
 
 async function startDemo() {
   const attempt = ++demoAttempt
   if (!demo.getAttribute('src')) demo.src = demo.dataset.src!
-  setDemoPlaying(true)
   try {
     await demo.play()
   } catch {
@@ -111,11 +103,6 @@ async function startDemo() {
     demo.hidden = true
   }
 }
-
-playDemo.addEventListener('click', () => {
-  if (playDemo.getAttribute('aria-pressed') === 'true') pauseDemo()
-  else void startDemo()
-})
 
 const steps = document.querySelectorAll<HTMLElement>('main > section')
 for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]')) {
@@ -135,5 +122,3 @@ for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]'
     }
   })
 }
-
-pauseDemo()
