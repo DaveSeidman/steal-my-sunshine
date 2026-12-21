@@ -153,6 +153,21 @@
     .ending-poem .poem-line:nth-child(3) { transition-delay: 1200ms }
     .ending-poem .poem-line:nth-child(4) { transition-delay: 1800ms }
     .ending-poem .poem-line:last-child { margin-top: 2dvh; transition-delay: 2600ms }
+    .ending-invite {
+      position: absolute;
+      z-index: 12;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 10dvh);
+      transform: translateX(-50%);
+      padding: 1.5dvh 2.6dvh;
+      border-radius: 10dvh;
+      background: #ffcb65;
+      color: #261509;
+      font: 700 1.85dvh/1.2 system-ui, sans-serif;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .ending-invite:focus-visible { outline: .35dvh solid #fff6e6; outline-offset: .5dvh }
     .edge-fade { position: absolute; z-index: 10; inset-block: 0; width: 30dvh; pointer-events: none }
     .edge-fade.left { left: 0; background: linear-gradient(90deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
     .edge-fade.right { right: 0; background: linear-gradient(270deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
@@ -166,6 +181,10 @@
     @media (max-aspect-ratio: 3/4) {
       :root { --tile-width: 80vw }
       .edge-fade { display: none }
+      .tile img, .tile video, .mobile-relay-video, .opening-teaser, .opening-teaser-fallback {
+        object-fit: contain;
+        background: #08070a;
+      }
       .opening::after { background: linear-gradient(180deg, rgb(8 7 10 / 45%), transparent 35%, transparent 65%, rgb(8 7 10 / 55%)) }
       .ending-poem { padding-inline: 1.5dvh }
     }
@@ -190,6 +209,7 @@
       <p class="poem-line">Where Coconut can dream till dawn.</p>
       <p class="poem-line">Happy holidays from the Seidmans.</p>
     </section>
+    <a class="ending-invite" id="ending-invite" hidden>Invite a family by email</a>
     <button class="playback-action" id="playback-action" type="button" hidden></button>
   </main>
   <audio id="backing-track" preload="auto" loop></audio>
@@ -244,6 +264,7 @@
     const teaserFallback = document.querySelector('.opening-teaser-fallback')
     const poemLines = [...opening.querySelectorAll('.poem-line')]
     const endingPoem = document.querySelector('.ending-poem')
+    const endingInvite = document.getElementById('ending-invite')
     const startButton = document.getElementById('start-chain')
     const playbackAction = document.getElementById('playback-action')
     const narrowViewport = window.matchMedia('(max-aspect-ratio: 3/4)')
@@ -399,6 +420,21 @@
       endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.add('is-visible'))
     }
 
+    function showEndingInvite() {
+      if (!endingInvite.hidden) return
+      const cardUrl = __PAGES_BUILD__
+        ? new URL('.', window.location.href).href
+        : 'https://daveseidman.github.io/steal-my-sunshine/'
+      const subject = 'Can you help us pass the sunshine?'
+      const body = [
+        'We’d love to add your family to our holiday card!',
+        `Watch the card here: ${cardUrl}`,
+        'To join, film a short vertical video of your family catching something yellow from the left and passing it out on the right. Reply to this email with the video, your family name, and your city.',
+      ].join('\n\n')
+      endingInvite.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+      endingInvite.hidden = false
+    }
+
     function watchEnding(video) {
       const endingLoop = document.createElement('video')
       endingLoop.muted = true
@@ -414,6 +450,7 @@
       })
       video.addEventListener('ended', () => {
         showEndingPoem()
+        showEndingInvite()
         endingLoop.play().then(() => endingLoop.classList.add('is-playing')).catch(() => {
           // Keep the finished clip's last frame if muted playback is blocked.
         })
@@ -468,6 +505,7 @@
         tile.classList.toggle('has-playback', !video.paused && time < closingStart)
 
         if (time >= closingStart - 4.5) showEndingPoem()
+        if (time >= closingStart) showEndingInvite()
         if (!video.seeking && time >= video.duration - .085) video.currentTime = closingStart
       }
 
@@ -482,6 +520,7 @@
       }
       video.addEventListener('pause', () => tiles[sequenceIndex].classList.remove('has-playback'))
       video.addEventListener('ended', () => {
+        showEndingInvite()
         video.currentTime = closingStart
         video.play().catch(() => {})
       })
