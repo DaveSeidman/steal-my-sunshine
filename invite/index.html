@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1b121c">
+  <title>A little sunshine needs a hand</title>
+  <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-BTUyHcjW.js"></script>
+  <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-B4MYtY-q.css">
+</head>
+<body>
+  <main>
+    <section class="hero" aria-labelledby="invite-title">
+      <div class="hero-media" aria-hidden="true">
+        <video id="beach" muted autoplay loop playsinline poster="/steal-my-sunshine/test-videos/relay-posters/start-teaser.jpg">
+          <source src="/steal-my-sunshine/test-videos/start-video-teaser-pingpong.mp4" type="video/mp4">
+        </video>
+        <img id="beach-fallback" data-src="/steal-my-sunshine/test-videos/start-video-teaser-pingpong.gif" alt="" hidden>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">A Very Seidman Holiday Card</p>
+        <h1 id="invite-title">Help us deliver<br>some sunshine.</h1>
+        <div class="poem">
+          <p>We found some sunshine by the sea,</p>
+          <p>Enough to share, as you will see.</p>
+          <p>So catch a little, have some fun,</p>
+          <p>And help us pass along the sun!</p>
+        </div>
+        <a class="button" id="show-guide" href="#how">Show me how <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section class="setup" id="how" aria-labelledby="setup-title">
+      <div class="setup-heading">
+        <h2 id="setup-title">Ready to pass the sunshine?</h2>
+        <p>Grab something soft and yellow, like a rolled-up cloth or a small toy. Get your whole crew together, or take a turn on your own.</p>
+      </div>
+      <svg class="flight-path" viewBox="0 0 520 120" role="img" aria-label="The sun travels from the left, through the group, and out to the right.">
+        <path class="flight" d="M20 59C116 10 162 18 254 62S398 99 497 48"/>
+        <path d="m486 46 15 1-7 13"/>
+        <g transform="translate(120 67)"><circle cy="-18" r="8"/><path d="M0-9v22m0-15-15 8m15-8 16 8M0 13l-11 18m11-18 11 18"/></g>
+        <g transform="translate(260 72)"><circle cy="-18" r="8"/><path d="M0-9v22m0-15-15 8m15-8 16 8M0 13l-11 18m11-18 11 18"/></g>
+        <g transform="translate(400 65)"><circle cy="-18" r="8"/><path d="M0-9v22m0-15-15 8m15-8 16 8M0 13l-11 18m11-18 11 18"/></g>
+        <g class="path-sun" transform="translate(211 40)"><circle r="11"/><path d="M0-17v-5m0 39v5m17-22h5m-39 0h-5m34-12 4-4m-28 28-4 4m28-4 4 4m-28-28-4-4"/></g>
+      </svg>
+      <ol class="steps">
+        <li><strong>Get everyone in frame.</strong><p>Prop up your phone or tablet and leave a little room on both sides.</p></li>
+        <li><strong>Catch it from the left.</strong><p>Start with the yellow object just off the left edge of the picture, then bring it in.</p></li>
+        <li><strong>Pass it out to the right.</strong><p>Keep it moving for about 10 seconds, then send it off the right edge.</p></li>
+      </ol>
+      <div class="camera-setup" id="camera-setup">
+        <button class="button" id="check-camera" type="button">Check my camera</button>
+        <p id="camera-status" role="status">Check your framing before you record.</p>
+        <video id="camera-preview" muted playsinline hidden aria-label="Your camera framing preview"></video>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
