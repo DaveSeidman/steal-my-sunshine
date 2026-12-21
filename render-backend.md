@@ -10,6 +10,8 @@ Run `npm run dev` to test the recording and submission flow on port 8080. Vite s
 
 Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.
 
+On the local dev server, Submit in preview mode calls `POST /api/preview-submissions`. The mock receipt links to the local response email preview, whose button opens the sample payoff. This request carries no recording or email address.
+
 ## Planned production services
 
 | Component | Build |

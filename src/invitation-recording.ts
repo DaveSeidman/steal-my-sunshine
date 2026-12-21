@@ -51,6 +51,7 @@ export function setupRecording() {
   const thanks = document.querySelector<HTMLElement>('#camera-thanks')!
   const thanksTitle = document.querySelector<HTMLElement>('#thanks-title')!
   const thanksPreview = document.querySelector<HTMLElement>('#thanks-preview')!
+  const deliveryPreview = thanksPreview.querySelector<HTMLAnchorElement>('a')!
   const view = document.querySelector<HTMLElement>('#camera-view')!
   const preview = document.querySelector<HTMLVideoElement>('#camera-preview')!
   const review = document.querySelector<HTMLVideoElement>('#recording-preview')!
@@ -288,36 +289,46 @@ export function setupRecording() {
 
   async function submitRecording() {
     if (!take || upload) return
-    if (previewSubmission) {
+    if (previewSubmission && !import.meta.env.DEV) {
       showThanks()
       return
     }
-    if (!replyEmail) return
+    if (!previewSubmission && !replyEmail) return
+    const { id, video } = take
     const controller = new AbortController()
     upload = controller
     submit.disabled = retake.disabled = true
     submit.textContent = 'Submitting…'
-    status.textContent = 'Uploading your recording…'
+    status.textContent = previewSubmission ? 'Preparing your delivery preview…' : 'Uploading your recording…'
     const timeout = window.setTimeout(() => controller.abort(), 120_000)
     try {
-      const endpoint = new URL(`/api/submissions/${take.id}`, apiOrigin || location.origin)
-      const response = await fetch(endpoint, {
-        method: 'PUT',
-        headers: { 'X-Submission-Email': replyEmail },
-        body: take.video,
-        signal: controller.signal,
-      })
+      const response = previewSubmission
+        ? await fetch('/api/preview-submissions', { method: 'POST', signal: controller.signal })
+        : await fetch(new URL(`/api/submissions/${id}`, apiOrigin || location.origin), {
+            method: 'PUT',
+            headers: { 'X-Submission-Email': replyEmail! },
+            body: video,
+            signal: controller.signal,
+          })
       const receipt = await response.json().catch(() => null)
       if (upload !== controller) return
-      if (!response.ok || receipt?.id !== take.id || receipt?.status !== 'received') {
-        throw new Error(receipt?.error || 'Upload didn’t finish. Try Submit again.')
+      const confirmed = previewSubmission
+        ? receipt?.status === 'preview' && typeof receipt.deliveryEmailUrl === 'string'
+        : receipt?.status === 'received' && receipt.id === id
+      if (!response.ok || !confirmed) {
+        throw new Error(receipt?.error || 'Submission didn’t finish. Try Submit again.')
+      }
+      if (previewSubmission) {
+        const url = new URL(receipt.deliveryEmailUrl, location.origin)
+        if (url.origin !== location.origin) throw new Error('The delivery preview link is unavailable.')
+        deliveryPreview.href = url.href
       }
       upload = undefined
       showThanks()
     } catch (error) {
       if (upload !== controller) return
       status.textContent = controller.signal.aborted
-        ? 'The upload timed out. Try Submit again.'
+        ? 'The submission timed out. Try Submit again.'
         : error instanceof Error && !(error instanceof TypeError)
           ? error.message
           : 'Couldn’t reach the upload service. Try Submit again.'

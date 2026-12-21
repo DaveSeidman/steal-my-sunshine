@@ -32,6 +32,7 @@ const routes: Plugin = {
 function localSubmissions() {
   return createSubmissionsHandler({
     directory: join(tmpdir(), 'steal-my-sunshine-submissions'),
+    deliveryPreviewPath: '/preview-email-response/',
     allowedOrigin: (origin: string, request: Parameters<Connect.NextHandleFunction>[0]) => {
       const protocol = phoneTesting ? 'https:' : 'http:'
       return origin === `${protocol}//${request.headers.host}`

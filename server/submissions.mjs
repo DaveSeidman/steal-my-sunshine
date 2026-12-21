@@ -23,7 +23,7 @@ function matchesContainer(bytes, type) {
   return bytes.length >= 8 && bytes.readUInt32BE(0) === 0x1a45dfa3
 }
 
-export function createSubmissionsHandler({ directory, allowedOrigin }) {
+export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPreviewPath }) {
   let activeUploads = 0
   const initialized = mkdir(directory, { recursive: true, mode: 0o700 })
   // Handle startup failure on the request path so the service never reports a receipt for lost data.
@@ -32,7 +32,8 @@ export function createSubmissionsHandler({ directory, allowedOrigin }) {
   return async function handleSubmissions(request, response, next) {
     const path = request.url?.split('?')[0]
     const match = path?.match(idPattern)
-    if (path !== '/healthz' && !match) return next()
+    const isPreview = path === '/api/preview-submissions' && deliveryPreviewPath
+    if (path !== '/healthz' && !match && !isPreview) return next()
 
     const origin = request.headers.origin
     response.setHeader('Vary', 'Origin')
@@ -41,6 +42,10 @@ export function createSubmissionsHandler({ directory, allowedOrigin }) {
     }
     if (origin) response.setHeader('Access-Control-Allow-Origin', origin)
 
+    if (isPreview) {
+      if (request.method !== 'POST') return json(response, 405, { error: 'Method not allowed.' })
+      return json(response, 200, { status: 'preview', deliveryEmailUrl: deliveryPreviewPath })
+    }
     if (path === '/healthz' && request.method === 'GET') {
       try {
         await initialized

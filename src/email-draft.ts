@@ -106,15 +106,16 @@ function bodyParts(body: string) {
 
 function emailBody(draft: Draft, preview = false) {
   const gif = new URL(teaser, preview ? routeBase : origin).href
+  const link = preview ? new URL(destination, routeBase).href : inviteUrl
   const text = bodyParts(draft.body).map(({ kind, value }) => {
     if (kind === 'button') {
-      return '<p style="margin:18px 0"><a href="' + inviteUrl + '" target="_blank" style="display:inline-block;' +
+      return '<p style="margin:18px 0"><a href="' + link + '" target="_blank" style="display:inline-block;' +
         'padding:12px 19px;border-radius:25px;background-color:#ffd17e;color:#2d1921;font-weight:bold;' +
         'text-decoration:none">' + escapeHtml(value) + '</a></p>'
     }
     return '<p style="margin:0 0 14px">' + escapeHtml(value).replace(/\n/g, '<br>') + '</p>'
   }).join('')
-  const image = '<a href="' + inviteUrl + '" target="_blank" style="display:block"><img src="' + gif +
+  const image = '<a href="' + link + '" target="_blank" style="display:block"><img src="' + gif +
     '" width="600" alt="' + teaserAlt +
     '" style="display:block;width:100%;height:auto;border:0;border-radius:10px"></a>'
 
