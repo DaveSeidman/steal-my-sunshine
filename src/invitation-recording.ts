@@ -51,6 +51,7 @@ export function setupRecording() {
   const thanks = document.querySelector<HTMLElement>('#camera-thanks')!
   const thanksTitle = document.querySelector<HTMLElement>('#thanks-title')!
   const thanksPreview = document.querySelector<HTMLElement>('#thanks-preview')!
+  const deliveryStatus = document.querySelector<HTMLElement>('#delivery-preview-status')!
   const deliveryPreview = thanksPreview.querySelector<HTMLAnchorElement>('a')!
   const view = document.querySelector<HTMLElement>('#camera-view')!
   const preview = document.querySelector<HTMLVideoElement>('#camera-preview')!
@@ -69,9 +70,12 @@ export function setupRecording() {
   const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
   const uploadsAvailable = !import.meta.env.PROD || location.hostname !== 'daveseidman.github.io' || Boolean(apiOrigin)
   const replyEmail = readInvitationEmail(location.search)
-  const previewSubmission = !uploadsAvailable
-    || new URLSearchParams(location.search).get('preview') === '1'
-    || (import.meta.env.DEV && !replyEmail)
+  const query = new URLSearchParams(location.search)
+  const localBackend = import.meta.env.BASE_URL === '/'
+  const opencvSubmission = localBackend && query.get('processing') === 'opencv' && query.get('preview') !== '1'
+  const previewSubmission = !opencvSubmission && (
+    !uploadsAvailable || query.get('preview') === '1' || (localBackend && !replyEmail)
+  )
 
   let stream: MediaStream | undefined
   let recorder: MediaRecorder | undefined
@@ -230,7 +234,7 @@ export function setupRecording() {
         panel.dataset.phase = 'review'
         stop.hidden = preview.hidden = true
         review.hidden = reviewActions.hidden = false
-        submit.disabled = !previewSubmission && !replyEmail
+        submit.disabled = !previewSubmission && !opencvSubmission && !replyEmail
         status.textContent = submit.disabled ? 'Open the personalized link from your invitation email to submit.' : ''
         const nextControl = submit.disabled ? retake : submit
         nextControl.focus({ preventScroll: true })
@@ -276,24 +280,51 @@ export function setupRecording() {
     }, 50)
   }
 
-  function showThanks() {
+  async function followLocalRender(url: string) {
+    deliveryStatus.textContent = 'OpenCV is tracking your handoff. This is a local test.'
+    deliveryPreview.hidden = true
+    for (let i = 0; i < 180 && !thanks.hidden; i++) {
+      try {
+        const response = await fetch(url, { cache: 'no-store' })
+        const job = await response.json()
+        if (thanks.hidden) return
+        if (job.status === 'ready') {
+          deliveryStatus.textContent = 'Your OpenCV test clip is in the relay.'
+          deliveryPreview.href = job.deliveryEmailUrl
+          deliveryPreview.hidden = false
+          return
+        }
+        if (job.status === 'failed' || !response.ok) {
+          deliveryStatus.textContent = job.error || 'The local render could not be finished.'
+          return
+        }
+      } catch {
+        // The dev server may restart while the job is queued.
+      }
+      await new Promise(resolve => window.setTimeout(resolve, 1500))
+    }
+    if (!thanks.hidden) deliveryStatus.textContent = 'The render is taking longer than expected. Check the local admin page.'
+  }
+
+  function showThanks(statusUrl?: string) {
     releaseCamera()
     clearTake()
     panel.dataset.phase = 'submitted'
     panel.setAttribute('aria-labelledby', 'thanks-title')
     heading.hidden = actions.hidden = view.hidden = true
-    thanksPreview.hidden = !previewSubmission
+    thanksPreview.hidden = !previewSubmission && !statusUrl
     thanks.hidden = false
     thanksTitle.focus({ preventScroll: true })
+    if (statusUrl) void followLocalRender(statusUrl)
   }
 
   async function submitRecording() {
     if (!take || upload) return
-    if (previewSubmission && !import.meta.env.DEV) {
+    if (previewSubmission && !localBackend) {
       showThanks()
       return
     }
-    if (!previewSubmission && !replyEmail) return
+    if (!previewSubmission && !opencvSubmission && !replyEmail) return
     const { id, video } = take
     const controller = new AbortController()
     upload = controller
@@ -304,9 +335,9 @@ export function setupRecording() {
     try {
       const response = previewSubmission
         ? await fetch('/api/preview-submissions', { method: 'POST', signal: controller.signal })
-        : await fetch(new URL(`/api/submissions/${id}`, apiOrigin || location.origin), {
+        : await fetch(new URL(`/api/submissions/${id}`, opencvSubmission ? location.origin : apiOrigin || location.origin), {
             method: 'PUT',
-            headers: { 'X-Submission-Email': replyEmail! },
+            headers: opencvSubmission ? { 'X-Submission-Mode': 'opencv' } : { 'X-Submission-Email': replyEmail! },
             body: video,
             signal: controller.signal,
           })
@@ -324,7 +355,7 @@ export function setupRecording() {
         deliveryPreview.href = url.href
       }
       upload = undefined
-      showThanks()
+      showThanks(opencvSubmission ? receipt.statusUrl : undefined)
     } catch (error) {
       if (upload !== controller) return
       status.textContent = controller.signal.aborted

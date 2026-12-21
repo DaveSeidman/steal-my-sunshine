@@ -10,3 +10,5 @@ dist/
 /public/test-videos/**/*.mp4
 /public/test-videos/**/*.jpg
 /public/test-videos/**/*.gif
+.venv/
+__pycache__/

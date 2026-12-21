@@ -6,10 +6,12 @@ const origin = 'https://daveseidman.github.io/steal-my-sunshine/'
 const isResponse = /\/preview-email-response\/?$/.test(location.pathname)
 const routeBase = new URL(import.meta.env.BASE_URL, location.origin)
 const recipientEmail = readInvitationEmail(location.search)
+const localHash = new URLSearchParams(location.search).get('hash') ?? ''
+const isLocalReveal = isResponse && import.meta.env.BASE_URL === '/' && /^sun-[0-9a-f]{48}$/.test(localHash)
 const destination = isResponse
-  ? 'final/?hash=' + sampleRevealHash
+  ? 'final/?hash=' + (isLocalReveal ? localHash : sampleRevealHash)
   : 'instructions/' + (recipientEmail ? '?' + new URLSearchParams({ email: recipientEmail }) : '')
-const inviteUrl = new URL(destination, origin).href
+const inviteUrl = new URL(destination, isLocalReveal ? routeBase : origin).href
 const teaser = 'test-videos/relay-email-sequential-fades.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/

@@ -12,6 +12,14 @@ Open `/preview-email-request/?email=family%40example.com` to personalize the req
 
 On the local dev server, Submit in preview mode calls `POST /api/preview-submissions`. The mock receipt links to the local response email preview, whose button opens the sample payoff. This request carries no recording or email address.
 
+### OpenCV and relay administration
+
+With FFmpeg installed, create a local Python environment using `python3 -m venv .venv` and install dependencies with `.venv/bin/pip install -r requirements-opencv.txt`. An alternate Python executable can be set with `SUNSHINE_OPENCV_PYTHON`.
+
+Open [the OpenCV recording flow](http://localhost:8080/instructions/?processing=opencv) and submit a shot with a moving yellow prop. The local queue tracks one prop and adds the rendered clip before Coconut. The thank-you screen links to the delivery email preview when the render finishes. That email opens a local relay with the test clip highlighted. This flow uses no fal credits and sends no email.
+
+Open [the local admin page](http://localhost:8080/admin/) with username `admin`. The dev server generates a password in `steal-my-sunshine-submissions/admin-password` under the system temporary directory. Set `SUNSHINE_ADMIN_PASSWORD` before starting Vite to use your own password. Admin moves and removals persist in the local SQLite file. Removal takes the clip out of the relay and revokes its reveal link while keeping the private recording on disk. The OpenCV queue, admin page, and processed clips are served by the local backend.
+
 ## Planned production services
 
 | Component | Build |

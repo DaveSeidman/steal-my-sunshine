@@ -1,20 +1,41 @@
-import { clips, endingLoopSource, mobileRelaySource, relayMusicSource } from './relay-timeline.mjs'
+import { clips as sampleClips, endingLoopSource, mobileRelaySource, relayMusicSource } from './relay-timeline.mjs'
 import { sampleRevealHash, sampleRevealClipIndex } from './reveal-sample.ts'
 
-const asset = path => import.meta.env.BASE_URL + path
+const asset = path => path.startsWith('/') ? path : import.meta.env.BASE_URL + path
 const isReveal = /\/final\/?$/.test(location.pathname)
 const hash = new URLSearchParams(location.search).get('hash')
 
-if (isReveal && hash !== sampleRevealHash) {
+function showMissingReveal() {
   document.getElementById('stage').hidden = true
   document.getElementById('opening').hidden = true
   document.querySelector('.opening-teaser').pause()
   document.getElementById('reveal-message').hidden = false
-} else {
-  initializeRelay(isReveal ? sampleRevealClipIndex : undefined)
 }
 
-function initializeRelay(highlightIndex) {
+async function openRelay() {
+  if (!isReveal || hash === sampleRevealHash) {
+    initializeRelay(isReveal ? sampleRevealClipIndex : undefined, sampleClips, true)
+    return
+  }
+  if (import.meta.env.BASE_URL === '/' && /^sun-[0-9a-f]{48}$/.test(hash ?? '')) {
+    try {
+      const response = await fetch('/api/local-relay?' + new URLSearchParams({ hash }))
+      if (response.ok) {
+        const manifest = await response.json()
+        const clips = [sampleClips[0], ...manifest.clips, sampleClips.at(-1)]
+        initializeRelay(clips.findIndex(clip => clip.id === manifest.highlightId), clips, false)
+        return
+      }
+    } catch {
+      // The test relay may be unavailable after a dev server restart.
+    }
+  }
+  showMissingReveal()
+}
+
+void openRelay()
+
+function initializeRelay(highlightIndex, clips, hasMobileRail) {
   const rail = document.getElementById('rail')
   const stage = document.getElementById('stage')
   const tiles = clips.map((clip, index) => {
@@ -32,10 +53,10 @@ function initializeRelay(highlightIndex) {
     const progressFill = document.createElement('span')
     progress.append(progressFill)
     tile.append(image, progress)
-    if (clip.familyName && clip.city) {
+    if (clip.familyName) {
       const caption = document.createElement('p')
       caption.className = 'family-caption'
-      caption.textContent = `${clip.familyName} - ${clip.city}`
+      caption.textContent = [clip.familyName, clip.city].filter(Boolean).join(' - ')
       tile.append(caption)
     }
     if (index === highlightIndex) {
@@ -373,7 +394,7 @@ function initializeRelay(highlightIndex) {
     }, Math.max(transitionDuration + 40, transitionLead * 1000 + 80))
   }
 
-  if (narrowViewport.matches || matchMedia('(hover: none) and (pointer: coarse)').matches) {
+  if (hasMobileRail && (narrowViewport.matches || matchMedia('(hover: none) and (pointer: coarse)').matches)) {
     mobileVideo = createMobileRelay()
   }
   const firstVideo = mobileVideo ?? loadClip(sequenceIndex)

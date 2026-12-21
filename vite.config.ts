@@ -4,6 +4,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createSubmissionsHandler } from './server/submissions.mjs'
+import { createLocalRelay } from './server/local-relay.mjs'
 
 const phoneTesting = process.env.LOCAL_HTTPS === '1'
 const pagesBuild = process.env.PAGES_BUILD === '1'
@@ -29,21 +30,29 @@ const routes: Plugin = {
   },
 }
 
-function localSubmissions() {
-  return createSubmissionsHandler({
-    directory: join(tmpdir(), 'steal-my-sunshine-submissions'),
+function mountLocalSubmissions(middlewares: Connect.Server) {
+  const directory = join(tmpdir(), 'steal-my-sunshine-submissions')
+  const localRelay = createLocalRelay({
+    directory,
+    password: process.env.SUNSHINE_ADMIN_PASSWORD,
+    python: process.env.SUNSHINE_OPENCV_PYTHON,
+  })
+  middlewares.use(localRelay.handle)
+  middlewares.use(createSubmissionsHandler({
+    directory,
     deliveryPreviewPath: '/preview-email-response/',
+    onLocalSubmission: localRelay.accept,
     allowedOrigin: (origin: string, request: Parameters<Connect.NextHandleFunction>[0]) => {
       const protocol = phoneTesting ? 'https:' : 'http:'
       return origin === `${protocol}//${request.headers.host}`
     },
-  })
+  }))
 }
 
 const submissions: Plugin = {
   name: 'sunshine-local-submissions',
-  configureServer(server) { server.middlewares.use(localSubmissions()) },
-  configurePreviewServer(server) { if (!pagesBuild) server.middlewares.use(localSubmissions()) },
+  configureServer(server) { mountLocalSubmissions(server.middlewares) },
+  configurePreviewServer(server) { if (!pagesBuild) mountLocalSubmissions(server.middlewares) },
 }
 const input = pagesBuild
   ? { home: 'index.html', relayPreview: 'relay-preview.html', invitation: 'invite/index.html', emailDraft: 'email-draft.html' }

@@ -23,7 +23,7 @@ function matchesContainer(bytes, type) {
   return bytes.length >= 8 && bytes.readUInt32BE(0) === 0x1a45dfa3
 }
 
-export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPreviewPath }) {
+export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPreviewPath, onLocalSubmission }) {
   let activeUploads = 0
   const initialized = mkdir(directory, { recursive: true, mode: 0o700 })
   // Handle startup failure on the request path so the service never reports a receipt for lost data.
@@ -68,8 +68,12 @@ export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPre
     if (contentType !== mp4 && contentType !== webm) {
       return json(response, 415, { error: 'Submit an MP4 or WebM recording.' })
     }
+    const wantsLocalTracking = request.headers['x-submission-mode'] === 'opencv'
+    if (wantsLocalTracking && !onLocalSubmission) {
+      return json(response, 400, { error: 'OpenCV testing is available on the local server.' })
+    }
     const email = request.headers['x-submission-email']?.trim()
-    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)) {
+    if ((!email && !wantsLocalTracking) || (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)))) {
       return json(response, 422, { error: 'Enter an email address for your delivery.' })
     }
     const length = Number(request.headers['content-length'])
@@ -82,13 +86,15 @@ export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPre
     const id = match[1]
     const finalPath = join(directory, id)
     const pendingPath = join(directory, `.${id}.${randomUUID()}.part`)
-    const receipt = { id, status: 'received' }
+    const filename = contentType === mp4 ? 'recording.mp4' : 'recording.webm'
+    const receipt = () => ({ id, status: 'received', ...(wantsLocalTracking && onLocalSubmission(id, filename)) })
     activeUploads++
     try {
       await initialized
+      let alreadyStored = false
       try {
         await access(finalPath)
-        return json(response, 200, receipt)
+        alreadyStored = true
       } catch (error) {
         if (error.code !== 'ENOENT') throw error
       }
@@ -101,8 +107,9 @@ export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPre
           response.setHeader('Connection', 'close')
           return json(response, 413, { error: 'This clip is larger than 32 MB. Try a shorter take.' })
         }
-        chunks.push(chunk)
+        if (!alreadyStored) chunks.push(chunk)
       }
+      if (alreadyStored) return json(response, 200, receipt())
       const video = Buffer.concat(chunks, size)
       if (!matchesContainer(video, contentType)) {
         return json(response, 422, { error: 'This recording could not be read. Try a new take.' })
@@ -113,19 +120,18 @@ export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPre
       }
 
       await mkdir(pendingPath, { mode: 0o700 })
-      const filename = contentType === mp4 ? 'recording.mp4' : 'recording.webm'
       const storageOptions = { flag: 'wx', mode: 0o600, flush: true }
       await writeFile(join(pendingPath, filename), video, storageOptions)
       await writeFile(join(pendingPath, 'submission.json'), JSON.stringify({
-        id, email, filename, receivedAt: new Date().toISOString(),
+        id, email: email ?? null, filename, receivedAt: new Date().toISOString(),
       }), storageOptions)
       try {
         await rename(pendingPath, finalPath)
       } catch (error) {
-        if (error.code === 'EEXIST' || error.code === 'ENOTEMPTY') return json(response, 200, receipt)
+        if (error.code === 'EEXIST' || error.code === 'ENOTEMPTY') return json(response, 200, receipt())
         throw error
       }
-      return json(response, 201, receipt)
+      return json(response, 201, receipt())
     } catch (error) {
       if (!request.destroyed || request.complete) {
         console.error('Submission could not be saved', error.code ?? error.name)
