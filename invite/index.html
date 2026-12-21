@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#1b121c">
   <title>A little sunshine needs a hand</title>
   <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
-  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-naC73DoL.js"></script>
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-IU01UfN1.js"></script>
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/modulepreload-polyfill-BonPLR5H.js">
-  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-C0TQeJas.css">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-BTHXUbMM.css">
 </head>
 <body>
   <main>
@@ -20,8 +20,8 @@
         </video>
         <img id="beach-fallback" data-src="/steal-my-sunshine/test-videos/start-video-teaser-pingpong.gif" alt="" hidden>
       </div>
+      <p class="eyebrow">A Very Seidman Holiday Card</p>
       <div class="hero-copy">
-        <p class="eyebrow">A Very Seidman Holiday Card</p>
         <h1 id="invite-title" tabindex="-1">Help us with a special delivery!</h1>
         <div class="poem">
           <p>We found some sunshine by the sea,</p>
@@ -61,14 +61,27 @@
         <h2 id="camera-title" tabindex="-1">Get everyone in frame.</h2>
         <p>Prop up your phone for a steady view.<br>A tablet can work for a bigger crew.</p>
       </div>
-      <video id="camera-preview" muted playsinline hidden aria-label="Your camera framing preview"></video>
+      <div class="camera-view" id="camera-view" hidden>
+        <video id="camera-preview" muted playsinline aria-label="Your camera framing preview"></video>
+        <video id="recording-preview" controls playsinline hidden aria-label="Your recorded clip"></video>
+        <p class="recording-timer" id="recording-timer" aria-label="Recording timer" hidden>00:00</p>
+        <p class="camera-countdown" id="camera-countdown" role="status" aria-live="assertive" hidden></p>
+        <p class="handoff-cue" id="handoff-cue" role="status" hidden></p>
+      </div>
       <div class="camera-actions">
         <button class="button" id="check-camera" type="button">Check my camera</button>
+        <button class="button" id="start-recording" type="button" hidden>Ready!</button>
+        <button class="shutter" id="stop-recording" type="button" aria-label="Stop recording" hidden></button>
+        <div class="review-actions" id="review-actions" hidden>
+          <button class="back" id="retake" type="button">Retake</button>
+          <a class="button" id="save-recording" download>Save video</a>
+        </div>
         <p id="camera-status" role="status">Check your framing before you record.</p>
       </div>
       <nav class="step-controls" aria-label="Instructions">
         <button class="back" type="button" data-step="how">Back</button>
       </nav>
+      <audio id="recording-music" preload="none" data-src="/steal-my-sunshine/music/recording-steal-my-sunshine.mp3"></audio>
     </section>
   </main>
 </body>
