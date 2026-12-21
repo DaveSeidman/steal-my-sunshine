@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Steal My Sunshine · Email draft</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/emailDraft-CY6CGIL7.js"></script>
+  <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/modulepreload-polyfill-BonPLR5H.js">
+  <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/reveal-sample-CEqE91jS.js">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/emailDraft-Cv4j1Fjo.css">
+</head>
+<body>
+  <main>
+    <header class="page-heading">
+      <h1 id="draft-title">Invitation email</h1>
+      <nav aria-label="Email drafts">
+        <a id="request-draft" href="/steal-my-sunshine/preview-email-request/">Request email</a>
+        <a id="response-draft" href="/steal-my-sunshine/preview-email-response/">Response email</a>
+        <a id="destination" href="/steal-my-sunshine/instructions/">Open the instructions</a>
+      </nav>
+    </header>
+    <details class="editor" open>
+      <summary>Edit the draft</summary>
+      <form id="draft">
+        <label>Subject <input name="subject" type="text"></label>
+        <label>Inbox preview text <input name="previewText" type="text"></label>
+        <div class="wide">
+          <label>Body <textarea name="body" rows="9" aria-describedby="body-tip"></textarea></label>
+          <span id="body-tip">Put [button text] on its own line to add the invite button there.</span>
+        </div>
+        <div class="actions wide">
+          <button type="button" id="copy">Copy formatted email</button>
+          <button type="button" id="download">Download email HTML</button>
+          <output id="feedback" role="status"></output>
+        </div>
+      </form>
+    </details>
+    <div class="previews">
+      <section class="preview desktop" aria-labelledby="desktop-title">
+        <h2 id="desktop-title">Desktop Gmail</h2>
+        <div class="message-header"><p class="preview-subject"></p><p class="preview-sender">The Seidmans <span>to me</span></p><p class="inbox-copy"></p></div>
+        <iframe title="Desktop email preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </section>
+      <section class="preview mobile" aria-labelledby="mobile-title">
+        <h2 id="mobile-title">Mobile Gmail</h2>
+        <div class="message-header"><p class="preview-subject"></p><p class="preview-sender">The Seidmans <span>to me</span></p><p class="inbox-copy"></p></div>
+        <iframe title="Mobile email preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </section>
+    </div>
+    <p class="preview-note">Layout simulations in light mode. <a href="https://developers.google.com/workspace/gmail/design/css">Gmail rendering can vary by app and account.</a></p>
+  </main>
+</body>
+</html>
