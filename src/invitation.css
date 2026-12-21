@@ -15,11 +15,11 @@ body, p, h1, h2 { margin: 0 }
 .hero-media { grid-column: 2; grid-row: 1; position: relative; background: #24161a }
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
-.eyebrow { position: absolute; z-index: 1; top: max(4.5dvh, env(safe-area-inset-top) + 1.5dvh); inset-inline: 6vw; color: #f5c978; font-size: clamp(.68rem, 1.9dvh, .86rem); font-weight: 700; letter-spacing: .08em; text-align: center; text-shadow: 0 1px .35rem #211521 }
+.eyebrow { position: absolute; z-index: 1; top: max(4.5dvh, env(safe-area-inset-top) + 1.5dvh); inset-inline: 6vw; color: #fff; font-size: clamp(.68rem, 1.9dvh, .86rem); font-weight: 700; letter-spacing: .08em; text-align: center; text-transform: uppercase; text-shadow: 0 1px .35rem #211521 }
 h1, h2 { font-family: Georgia, serif; font-weight: 500; line-height: 1.06 }
 h1 { margin: 1.35dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing: -.04em; text-wrap: balance }
-.poem { margin-bottom: 3dvh; font: clamp(1rem, 2.35dvh, 1.4rem)/1.45 Georgia, serif }
-.poem p { margin: .25em 0 }
+.poem { margin-bottom: 3dvh; container-type: inline-size; font: 1rem/1.45 Georgia, serif }
+.poem p { margin: .25em 0; font-size: min(2.05dvh, 5.15cqw, 1.25rem) }
 .poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
 .poem p { transition: opacity 420ms ease, transform 420ms ease }
 .button { display: inline-flex; align-items: center; gap: .65em; min-height: 2.75rem; padding: .75em 1.35em; border: 1px solid #ffdb95; border-radius: 5dvh; background: #ffcc74; color: #2d1921; font: 700 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer }
@@ -40,17 +40,23 @@ h1 { margin: 1.35dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-s
 .setup-heading { align-self: center }
 h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 .setup p { color: #ead8c9; font-size: clamp(.78rem, 2.35dvh, 1.1rem); line-height: 1.3 }
-.guide { align-content: center; grid-template-rows: auto min(52vw, 45dvh) auto auto }
-.demo { display: grid; place-items: center; position: relative; min-height: 0; isolation: isolate }
+.guide {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 65dvh);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.35fr) auto auto;
+  padding-inline: clamp(.7rem, 4vw, 2rem);
+}
+.demo { position: absolute; inset: 0; z-index: -1; display: grid; place-items: center; min-height: 0 }
 .demo video, .demo img {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
   min-height: 0;
   object-fit: contain;
-  border-radius: .75rem;
 }
-.guide-copy { display: grid; gap: .8dvh; align-content: center }
+.guide-copy { grid-row: 3; display: grid; gap: .8dvh; align-content: center }
+.guide .step-controls { grid-row: 4 }
 .step-controls { display: flex; justify-content: center; align-items: center; gap: 1rem }
 .back { min-height: 2.75rem; padding: .35rem .8rem; border: 0; background: transparent; color: #ffdfa0; font: inherit; cursor: pointer }
 .back:focus-visible { outline: .15rem solid #fff2dc; outline-offset: .15rem }
@@ -108,11 +114,13 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 @media (orientation: landscape) and (max-height: 550px) {
   .hero-copy { padding-block: 1dvh }
   h1 { font-size: clamp(1.5rem, 6dvh, 2.65rem) }
-  .poem { font-size: clamp(.82rem, 3.5dvh, 1.15rem) }
-  .guide { align-content: stretch; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto }
+  .poem p { font-size: min(3.2dvh, 5.15cqw, 1.1rem) }
+  .guide { width: min(100%, 53rem); grid-template-columns: 1fr 1.25fr; grid-template-rows: auto minmax(0, 1fr) auto }
   .guide .setup-heading { grid-column: 2 }
-  .demo { grid-area: 1 / 1 / 4 / 2 }
+  .demo { position: relative; grid-area: 1 / 1 / 4 / 2 }
   .guide-copy, .guide .step-controls { grid-column: 2 }
+  .guide-copy { grid-row: 2 }
+  .guide .step-controls { grid-row: 3 }
 }
 
 @media (prefers-reduced-motion: reduce) {
