@@ -10,6 +10,7 @@ a { color: #ffcf7c }
 summary { cursor: pointer; font-weight: 650 }
 form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; padding-top: .9rem }
 label { display: grid; gap: .3rem; font-size: .92rem }
+#body-tip { color: #dfc7ce; font-size: .84rem }
 .wide { grid-column: 1 / -1 }
 input, textarea { width: 100%; padding: .65rem .75rem; border: 1px solid #785d6e; border-radius: .4rem; background: #160f18; color: inherit; font: inherit }
 textarea { resize: vertical }

@@ -1,8 +1,10 @@
 import './email-draft.css'
 
 const origin = 'https://daveseidman.github.io/steal-my-sunshine/'
+const inviteUrl = origin + 'invite/'
 const teaser = 'test-videos/relay-email-teaser.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
+const buttonLine = /^\[([^[\]\r\n]+)\]$/
 const defaults = {
   subject: 'Hey, can you help us this weekend?',
   previewText: 'We have a little delivery that needs a hand.',
@@ -10,10 +12,9 @@ const defaults = {
     'Hi [first name],',
     'Could you help us with a little delivery this weekend? We brought something back from vacation and could use a hand getting it home.',
     'Round up whoever’s around and give us about 10 seconds on camera. We’ll show you what to do.',
+    '[Help us with the delivery]',
     'Thanks! The Seidmans',
   ].join('\n\n'),
-  buttonText: 'Help us with the delivery',
-  link: origin + 'invite/',
 }
 type Draft = typeof defaults
 const draftKey = 'sunshine-invitation-draft-v1'
@@ -23,7 +24,11 @@ const feedback = document.querySelector<HTMLOutputElement>('#feedback')!
 
 function restoreDraft(): Draft {
   try {
-    const saved = JSON.parse(localStorage.getItem(draftKey) ?? '{}') as Partial<Draft> & { message?: string; signature?: string }
+    const saved = JSON.parse(localStorage.getItem(draftKey) ?? '{}') as Partial<Draft> & {
+      message?: string
+      signature?: string
+      buttonText?: string
+    }
     const draft = Object.fromEntries(fields.map(field => [
       field, typeof saved?.[field] === 'string' ? saved[field] : defaults[field],
     ])) as Draft
@@ -33,6 +38,10 @@ function restoreDraft(): Draft {
       if (signOff && !draft.body.endsWith(signOff)) {
         draft.body = [draft.body, signOff].filter(Boolean).join('\n\n')
       }
+    }
+    if (typeof saved?.buttonText === 'string' && !draft.body.split(/\r?\n/).some(line => buttonLine.test(line.trim()))) {
+      const label = saved.buttonText.replace(/[\[\]\r\n]/g, ' ').trim()
+      if (label) draft.body = [draft.body.trimEnd(), '[' + label + ']'].filter(Boolean).join('\n\n')
     }
     return draft
   } catch {
@@ -51,34 +60,50 @@ function escapeHtml(value: string) {
   })[character]!)
 }
 
-function safeUrl(value: string, fallback: string) {
-  try {
-    const url = new URL(value)
-    if (url.protocol === 'https:' || url.protocol === 'http:') return escapeHtml(url.href)
-  } catch { /* A URL can be incomplete while being edited. */ }
-  return fallback
+function bodyParts(body: string) {
+  const parts: { kind: 'text' | 'button'; value: string }[] = []
+  let paragraph: string[] = []
+
+  function finishParagraph() {
+    if (paragraph.length) parts.push({ kind: 'text', value: paragraph.join('\n') })
+    paragraph = []
+  }
+
+  for (const line of body.split(/\r?\n/)) {
+    const label = line.trim().match(buttonLine)?.[1].trim()
+    if (label) {
+      finishParagraph()
+      parts.push({ kind: 'button', value: label })
+    } else if (!line.trim()) {
+      finishParagraph()
+    } else {
+      paragraph.push(line)
+    }
+  }
+  finishParagraph()
+  return parts
 }
 
 function emailBody(draft: Draft, preview = false) {
-  const action = safeUrl(draft.link, defaults.link)
   const gif = new URL(teaser, preview ? location.origin + '/' : origin).href
-  const text = draft.body.split(/\n\s*\n/).filter(part => part.trim()).map(part =>
-    '<p style="margin:0 0 14px">' + escapeHtml(part).replace(/\n/g, '<br>') + '</p>'
-  ).join('')
-  const image = '<a href="' + action + '" target="_blank" style="display:block"><img src="' + gif +
+  const text = bodyParts(draft.body).map(({ kind, value }) => {
+    if (kind === 'button') {
+      return '<p style="margin:18px 0"><a href="' + inviteUrl + '" target="_blank" style="display:inline-block;' +
+        'padding:12px 19px;border-radius:25px;background-color:#ffd17e;color:#2d1921;font-weight:bold;' +
+        'text-decoration:none">' + escapeHtml(value) + '</a></p>'
+    }
+    return '<p style="margin:0 0 14px">' + escapeHtml(value).replace(/\n/g, '<br>') + '</p>'
+  }).join('')
+  const image = '<a href="' + inviteUrl + '" target="_blank" style="display:block"><img src="' + gif +
     '" width="600" alt="' + teaserAlt +
     '" style="display:block;width:100%;height:auto;border:0;border-radius:10px"></a>'
-  const button = '<a href="' + action + '" target="_blank" style="display:inline-block;padding:12px 19px;' +
-    'border-radius:25px;background-color:#ffd17e;color:#2d1921;font-weight:bold;text-decoration:none">' +
-    escapeHtml(draft.buttonText) + '</a>'
 
   return [
     '<div style="display:none;opacity:0;max-height:0;overflow:hidden">' + escapeHtml(draft.previewText) + '</div>',
     '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" ' +
       'style="max-width:600px;margin:0 auto;color:#272228;font-family:Arial,sans-serif;font-size:16px;line-height:1.5">',
     '<tr><td style="padding:8px 0 0">' + image + '</td></tr>',
-    '<tr><td style="padding:20px 4px 10px">' + text,
-    '<p style="margin:18px 0">' + button + '</p></td></tr></table>',
+    '<tr><td style="padding:20px 4px 10px">' + text + '</td></tr></table>',
   ].join('\n')
 }
 
@@ -114,7 +139,9 @@ form.addEventListener('input', () => {
 
 document.querySelector('#copy')!.addEventListener('click', async () => {
   const draft = readDraft()
-  const plain = [draft.body, draft.buttonText + ': ' + draft.link].join('\n\n')
+  const plain = bodyParts(draft.body).map(({ kind, value }) =>
+    kind === 'button' ? value + ': ' + inviteUrl : value
+  ).join('\n\n')
   try {
     await navigator.clipboard.write([new ClipboardItem({
       'text/html': new Blob([emailBody(draft)], { type: 'text/html' }),
