@@ -4,7 +4,7 @@ import { clips } from '../src/relay-timeline.mjs'
 
 const relayAssets = [
   'favicon.png',
-  'music/recording-steal-my-sunshine.mp3',
+  'music/recording-steal-my-sunshine-25s.mp3',
   'test-videos/start-video-teaser-pingpong.mp4',
   'test-videos/start-video-teaser-pingpong.gif',
   'test-videos/relay-email-sequential.gif',
