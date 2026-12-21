@@ -163,11 +163,12 @@
     .ending-poem {
       position: absolute;
       z-index: 11;
-      inset: 0 auto auto 50%;
+      inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 16.5dvh) 50%;
       width: var(--tile-width);
-      padding: calc(env(safe-area-inset-top, 0px) + 16.5dvh) 3dvh 7dvh;
+      padding: 2dvh 2dvh 1.2dvh;
+      container-type: inline-size;
       transform: translateX(-50%);
-      background: linear-gradient(180deg, rgb(8 7 10 / 70%), rgb(8 7 10 / 46%) 72%, transparent);
+      background: linear-gradient(180deg, transparent, rgb(8 7 10 / 65%) 32%, rgb(8 7 10 / 75%));
       text-align: center;
       text-shadow: 0 .25dvh 1dvh #08070a;
       opacity: 0;
@@ -176,6 +177,7 @@
       transition: opacity 850ms ease;
     }
     .ending-poem.is-visible { opacity: 1; visibility: visible }
+    .ending-poem .poem-line { font-size: min(2dvh, 4.5cqw) }
     .ending-poem .poem-line:nth-child(2) { transition-delay: 600ms }
     .ending-poem .poem-line:nth-child(3) { transition-delay: 1200ms }
     .ending-poem .poem-line:nth-child(4) { transition-delay: 1800ms }
