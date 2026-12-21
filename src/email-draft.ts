@@ -6,7 +6,7 @@ const isResponse = /\/preview-email-response\/?$/.test(location.pathname)
 const routeBase = new URL(import.meta.env.BASE_URL, location.origin)
 const destination = isResponse ? 'final/?hash=' + sampleRevealHash : 'instructions/'
 const inviteUrl = new URL(destination, origin).href
-const teaser = 'test-videos/relay-email-sequential-20fps.gif'
+const teaser = 'test-videos/relay-email-sequential-fades.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
 const requestDraft = {

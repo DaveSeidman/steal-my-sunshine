@@ -366,13 +366,58 @@ function initializeRelay(highlightIndex) {
   const firstVideo = mobileVideo ?? loadClip(sequenceIndex)
   if (!mobileVideo) preloadNext()
   positionRail(false)
-  if (!__PAGES_BUILD__) {
-    backingTrack.src = asset('music/steal-my-sunshine.mp3')
-    backingTrack.volume = 0.2
-    backingTrack.currentTime = 20
-    opening.addEventListener('click', () => {
+
+  backingTrack.src = asset('music/relay-steal-my-sunshine-24_5s.mp3')
+
+  function syncOpeningMusic() {
+    const sync = new AbortController()
+    const { signal } = sync
+    const onVideo = (event, handler) => firstVideo.addEventListener(event, handler, { signal })
+
+    function stopSync() {
+      sync.abort()
+      backingTrack.playbackRate = 1
+    }
+
+    function alignMusic() {
+      if (firstVideo.currentTime >= clips[0].duration || firstVideo.ended) {
+        stopSync()
+        return
+      }
+      if (backingTrack.readyState < HTMLMediaElement.HAVE_METADATA || backingTrack.seeking) return
+      const drift = backingTrack.currentTime - firstVideo.currentTime
+      if (Math.abs(drift) > .08) {
+        backingTrack.currentTime = firstVideo.currentTime
+        backingTrack.playbackRate = 1
+      } else {
+        backingTrack.playbackRate = 1 - Math.max(-.05, Math.min(.05, drift * 2))
+      }
+    }
+
+    onVideo('waiting', () => backingTrack.pause())
+    onVideo('playing', () => {
+      alignMusic()
       if (backingTrack.paused) backingTrack.play().catch(() => {})
-    }, { capture: true })
+    })
+    onVideo('ended', stopSync)
+    backingTrack.addEventListener('playing', alignMusic, { signal })
+    if ('requestVideoFrameCallback' in firstVideo) {
+      const followFrame = () => {
+        if (signal.aborted) return
+        alignMusic()
+        if (!signal.aborted) firstVideo.requestVideoFrameCallback(followFrame)
+      }
+      firstVideo.requestVideoFrameCallback(followFrame)
+    } else {
+      onVideo('timeupdate', alignMusic)
+    }
+
+    backingTrack.play().catch(() => {})
+    return () => {
+      stopSync()
+      backingTrack.pause()
+      if (backingTrack.readyState >= HTMLMediaElement.HAVE_METADATA) backingTrack.currentTime = 0
+    }
   }
   if (!mobileVideo) watchCurrentClip(firstVideo)
   const startLabel = startButton.textContent
@@ -380,9 +425,11 @@ function initializeRelay(highlightIndex) {
     startButton.disabled = true
     startButton.textContent = 'STARTING…'
     openingTeaser.pause()
+    const resetMusic = syncOpeningMusic()
     try {
       await playClip(firstVideo)
     } catch {
+      resetMusic()
       startButton.textContent = startLabel
       startButton.disabled = false
       return
