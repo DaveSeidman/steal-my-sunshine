@@ -1,11 +1,15 @@
 import './email-draft.css'
+import { sampleRevealHash } from './reveal-sample.ts'
 
 const origin = 'https://daveseidman.github.io/steal-my-sunshine/'
-const inviteUrl = origin + 'invite/'
+const isResponse = /\/preview-email-response\/?$/.test(location.pathname)
+const routeBase = new URL(import.meta.env.BASE_URL, location.origin)
+const destination = isResponse ? 'final/?hash=' + sampleRevealHash : 'instructions/'
+const inviteUrl = new URL(destination, origin).href
 const teaser = 'test-videos/relay-email-teaser.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
-const defaults = {
+const requestDraft = {
   subject: 'Are you guys around?',
   previewText: 'We have a special delivery that needs a hand.',
   body: [
@@ -16,8 +20,20 @@ const defaults = {
     'Thanks!\nThe Seidmans 🫶',
   ].join('\n\n'),
 }
-type Draft = typeof defaults
-const draftKey = 'sunshine-invitation-draft-v1'
+const responseDraft: typeof requestDraft = {
+  subject: 'It worked! The delivery arrived!',
+  previewText: 'Your family’s in the sunshine line.',
+  body: [
+    'Hi [first name],',
+    'It worked! The delivery made it through,\nAnd there’s a little sunshine waiting for you.',
+    'Your clip is in the sunshine line,\nAnd now it’s your turn to shine!',
+    '[Watch your family shine]',
+    'Happy holidays,\nThe Seidmans 🫶',
+  ].join('\n\n'),
+}
+const defaults = isResponse ? responseDraft : requestDraft
+type Draft = typeof requestDraft
+const draftKey = isResponse ? 'sunshine-response-draft-v1' : 'sunshine-invitation-draft-v1'
 const fields = Object.keys(defaults) as (keyof Draft)[]
 const form = document.querySelector<HTMLFormElement>('#draft')!
 const feedback = document.querySelector<HTMLOutputElement>('#feedback')!
@@ -85,7 +101,7 @@ function bodyParts(body: string) {
 }
 
 function emailBody(draft: Draft, preview = false) {
-  const gif = new URL(teaser, preview ? location.origin + '/' : origin).href
+  const gif = new URL(teaser, preview ? routeBase : origin).href
   const text = bodyParts(draft.body).map(({ kind, value }) => {
     if (kind === 'button') {
       return '<p style="margin:18px 0"><a href="' + inviteUrl + '" target="_blank" style="display:inline-block;' +
@@ -102,7 +118,7 @@ function emailBody(draft: Draft, preview = false) {
     '<div style="display:none;opacity:0;max-height:0;overflow:hidden">' + escapeHtml(draft.previewText) + '</div>',
     '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" ' +
       'style="max-width:600px;margin:0 auto;color:#272228;font-family:Arial,sans-serif;font-size:16px;line-height:1.5">',
-    '<tr><td style="padding:8px 0 0">' + image + '</td></tr>',
+    isResponse ? '' : '<tr><td style="padding:8px 0 0">' + image + '</td></tr>',
     '<tr><td style="padding:20px 4px 10px">' + text + '</td></tr></table>',
   ].join('\n')
 }
@@ -121,6 +137,14 @@ function render() {
   const html = emailDocument(draft, true)
   document.querySelectorAll('iframe').forEach(frame => { frame.srcdoc = html })
 }
+
+const heading = document.querySelector('#draft-title')!
+heading.textContent = isResponse ? 'Delivery response email' : 'Invitation email'
+document.title = 'Steal My Sunshine · ' + heading.textContent
+document.querySelector(isResponse ? '#response-draft' : '#request-draft')!.setAttribute('aria-current', 'page')
+const destinationLink = document.querySelector<HTMLAnchorElement>('#destination')!
+destinationLink.href = new URL(destination, routeBase).href
+destinationLink.textContent = isResponse ? 'Open the sample reveal' : 'Open the instructions'
 
 const saved = restoreDraft()
 for (const field of fields) {

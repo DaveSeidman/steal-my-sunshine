@@ -6,6 +6,8 @@ h1, h2, p { margin: 0 }
 a { color: #ffcf7c }
 .page-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1.2rem }
 .page-heading h1 { font: 500 clamp(2rem, 4.5vw, 3.2rem)/1.05 Georgia, serif }
+.page-heading nav { display: flex; flex-wrap: wrap; gap: .45rem 1rem }
+.page-heading [aria-current="page"] { font-weight: 700; color: #fff3df }
 .editor { background: #231925; border: 1px solid #524051; border-radius: .75rem; padding: .8rem 1rem; margin-bottom: 1.5rem }
 summary { cursor: pointer; font-weight: 650 }
 form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; padding-top: .9rem }

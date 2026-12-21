@@ -40,7 +40,9 @@ The email links to a private reveal page. It should not include a thumbnail or t
 
 `relay-preview.html` is a development preview of the complete chain. The visitor-facing landing and recording flow should not link to this preview before submission; the delayed email should open the finished reveal instead.
 
-Work on the invitation at [the local email editor](http://127.0.0.1:8080/email-draft). The [visitor preview](https://daveseidman.github.io/steal-my-sunshine/invite/) shows the poem, handoff guide, and camera framing check. Recording, upload, and reveal emails are still planned.
+Use [the request preview](http://127.0.0.1:8080/preview-email-request) and [the response preview](http://127.0.0.1:8080/preview-email-response) to edit the two emails independently. The [instructions page](https://daveseidman.github.io/steal-my-sunshine/instructions/) shows the poem, handoff guide, and camera framing check. The [sample reveal](https://daveseidman.github.io/steal-my-sunshine/final/?hash=sun-4dc77f2a69b3) marks the Smith family’s clip with “IT’S YOUR TURN TO SHINE!” during playback.
+
+The example hash only identifies the staging clip. The final service will issue a private link after the participant’s clip is included in a published chain. Recording, uploads, automatic email delivery, and production access control are still planned.
 
 ## Details to decide during implementation
 

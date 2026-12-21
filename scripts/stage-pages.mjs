@@ -4,22 +4,13 @@ import { clips } from '../src/relay-timeline.mjs'
 
 const relayAssets = [
   'favicon.png',
-  clips[0].src,
   'test-videos/start-video-teaser-pingpong.mp4',
   'test-videos/start-video-teaser-pingpong.gif',
   'test-videos/relay-email-teaser.gif',
   'test-videos/relay-posters/start-teaser.jpg',
-  'test-videos/relay-posters/start.jpg',
-  'test-videos/relay-posters/clip-1-revised.jpg',
-  'test-videos/relay-posters/clip-2-revised.jpg',
-  'test-videos/relay-posters/clip-3.jpg',
-  'test-videos/relay-posters/coconut.jpg',
-  'test-videos/relay-audio/clip-1-kling-clip3-style-with-audio.mp4',
-  'test-videos/relay-audio/clip-2-kling-clip3-style-with-audio.mp4',
-  'test-videos/relay-audio/clip-3-kling-full-with-audio.mp4',
-  'test-videos/coconut-the-cat-final-portrait.mp4',
   'test-videos/coconut-ending-pingpong.mp4',
   'test-videos/mobile-relay/rail.mp4',
+  ...clips.flatMap(clip => [clip.src, clip.poster]),
   ...clips.map((_, index) => `test-videos/mobile-relay/last-${index}.jpg`),
 ]
 
@@ -29,5 +20,15 @@ for (const asset of relayAssets) {
   await copyFile(join('public', asset), destination)
 }
 
+async function stageRoute(route, source) {
+  const directory = join('dist', route)
+  await mkdir(directory, { recursive: true })
+  await copyFile(source, join(directory, 'index.html'))
+}
+
+await stageRoute('instructions', 'dist/invite/index.html')
+await stageRoute('preview-email-request', 'dist/email-draft.html')
+await stageRoute('preview-email-response', 'dist/email-draft.html')
+await stageRoute('final', 'dist/relay-preview.html')
 await rename('dist/relay-preview.html', 'dist/index.html')
 await writeFile('dist/.nojekyll', '')
