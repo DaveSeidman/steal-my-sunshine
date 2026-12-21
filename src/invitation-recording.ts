@@ -1,6 +1,10 @@
 const countdownSeconds = 3
+const catchSeconds = 2
 const handoffSeconds = 10
 const recordingSeconds = handoffSeconds + 2
+const catchCue = '← catch the sun from here'
+const passCue = 'hot potato that sun!'
+const tossCue = 'toss it that way! →'
 
 export function setupRecording() {
   const panel = document.querySelector<HTMLElement>('#camera-setup')!
@@ -38,13 +42,7 @@ export function setupRecording() {
     countdown.hidden = timer.hidden = cue.hidden = true
   }
 
-  function reset() {
-    request++
-    const activeRecorder = recorder
-    recorder = undefined
-    if (activeRecorder?.state === 'recording') activeRecorder.stop()
-    stopMusicAndTimer()
-    releaseCamera()
+  function clearTake() {
     if (recordingUrl) {
       review.pause()
       review.removeAttribute('src')
@@ -53,9 +51,20 @@ export function setupRecording() {
       URL.revokeObjectURL(recordingUrl)
       recordingUrl = undefined
     }
+    review.hidden = reviewActions.hidden = true
+  }
+
+  function reset() {
+    request++
+    const activeRecorder = recorder
+    recorder = undefined
+    if (activeRecorder?.state === 'recording') activeRecorder.stop()
+    stopMusicAndTimer()
+    releaseCamera()
+    clearTake()
     panel.removeAttribute('data-phase')
     preview.hidden = false
-    view.hidden = review.hidden = reviewActions.hidden = ready.hidden = stop.hidden = true
+    view.hidden = ready.hidden = stop.hidden = true
     check.hidden = check.disabled = false
     status.textContent = 'Check your framing before you record.'
   }
@@ -64,6 +73,11 @@ export function setupRecording() {
     reset()
     status.textContent = message
     check.focus({ preventScroll: true })
+  }
+
+  function hasLiveCamera() {
+    return stream?.getVideoTracks().some(track => track.readyState === 'live')
+      && stream.getAudioTracks().some(track => track.readyState === 'live')
   }
 
   async function openCamera() {
@@ -77,19 +91,22 @@ export function setupRecording() {
       music.src = music.dataset.src!
     }
     check.disabled = true
-    status.textContent = 'Opening your camera and microphone…'
     try {
-      const camera = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 30, max: 30 } },
-        audio: true,
-      })
-      if (current !== request) {
-        camera.getTracks().forEach(track => track.stop())
-        return
+      if (!hasLiveCamera()) {
+        releaseCamera()
+        status.textContent = 'Opening your camera and microphone…'
+        const camera = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 30, max: 30 } },
+          audio: true,
+        })
+        if (current !== request) {
+          camera.getTracks().forEach(track => track.stop())
+          return
+        }
+        stream = camera
+        preview.srcObject = camera
       }
-      stream = camera
-      preview.srcObject = camera
-      view.hidden = false
+      view.hidden = preview.hidden = false
       await preview.play()
       if (current !== request) return
       check.hidden = true
@@ -110,7 +127,7 @@ export function setupRecording() {
   }
 
   function startRecording() {
-    if (!stream?.active || !stream.getVideoTracks().some(track => track.readyState === 'live')) {
+    if (!stream || !hasLiveCamera()) {
       showError('The camera disconnected. Open it again to record.')
       return
     }
@@ -133,7 +150,7 @@ export function setupRecording() {
           return
         }
         stopMusicAndTimer()
-        releaseCamera()
+        preview.pause()
         const recording = new Blob(chunks, { type: activeRecorder.mimeType || chunks[0].type })
         recordingUrl = URL.createObjectURL(recording)
         review.src = recordingUrl
@@ -157,17 +174,15 @@ export function setupRecording() {
     timer.hidden = stop.hidden = false
     status.textContent = ''
     cue.hidden = false
-    cue.textContent = 'Catch from the left!'
+    cue.textContent = catchCue
     stop.focus({ preventScroll: true })
     const startedAt = performance.now()
     interval = window.setInterval(() => {
       const elapsed = Math.floor((performance.now() - startedAt) / 1000)
       const seconds = Math.min(elapsed, recordingSeconds)
       timer.textContent = `00:${String(seconds).padStart(2, '0')}`
-      cue.hidden = seconds >= 2 && seconds < handoffSeconds
-      if (seconds >= handoffSeconds && cue.textContent !== 'Pass it out to the right!') {
-        cue.textContent = 'Pass it out to the right!'
-      }
+      const prompt = seconds < catchSeconds ? catchCue : seconds < handoffSeconds ? passCue : tossCue
+      if (cue.textContent !== prompt) cue.textContent = prompt
       if (seconds >= recordingSeconds) finishRecording()
     }, 100)
   }
@@ -199,7 +214,8 @@ export function setupRecording() {
   ready.addEventListener('click', startCountdown)
   stop.addEventListener('click', finishRecording)
   retake.addEventListener('click', () => {
-    reset()
+    clearTake()
+    panel.removeAttribute('data-phase')
     void openCamera()
   })
   window.addEventListener('pagehide', reset)
