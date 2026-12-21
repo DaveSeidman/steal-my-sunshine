@@ -6,8 +6,41 @@ const catchCue = '← catch the sun from here'
 const passCue = 'hot potato that sun!'
 const tossCue = 'toss it that way! →'
 
+function mirrorForRecording(preview: HTMLVideoElement, source: MediaStream) {
+  const canvas = document.createElement('canvas')
+  canvas.width = preview.videoWidth
+  canvas.height = preview.videoHeight
+  if (!canvas.width || !canvas.height) throw new Error('Camera frame unavailable.')
+  const context = canvas.getContext('2d')!
+  context.setTransform(-1, 0, 0, 1, canvas.width, 0)
+  function draw() {
+    context.drawImage(preview, 0, 0, canvas.width, canvas.height)
+  }
+  draw()
+  const [track] = canvas.captureStream(30).getVideoTracks()
+  const hasFrameCallback = typeof preview.requestVideoFrameCallback === 'function'
+  let next: number
+  function update() {
+    draw()
+    next = hasFrameCallback ? preview.requestVideoFrameCallback(update) : requestAnimationFrame(update)
+  }
+  update()
+  return {
+    stream: new MediaStream([track, ...source.getAudioTracks()]),
+    stop() {
+      if (hasFrameCallback) preview.cancelVideoFrameCallback(next)
+      else cancelAnimationFrame(next)
+      track.stop()
+    },
+  }
+}
+
 export function setupRecording() {
   const panel = document.querySelector<HTMLElement>('#camera-setup')!
+  const heading = document.querySelector<HTMLElement>('#camera-heading')!
+  const actions = document.querySelector<HTMLElement>('#camera-actions')!
+  const thanks = document.querySelector<HTMLElement>('#camera-thanks')!
+  const thanksTitle = document.querySelector<HTMLElement>('#thanks-title')!
   const view = document.querySelector<HTMLElement>('#camera-view')!
   const preview = document.querySelector<HTMLVideoElement>('#camera-preview')!
   const review = document.querySelector<HTMLVideoElement>('#recording-preview')!
@@ -15,16 +48,21 @@ export function setupRecording() {
   const ready = document.querySelector<HTMLButtonElement>('#start-recording')!
   const stop = document.querySelector<HTMLButtonElement>('#stop-recording')!
   const retake = document.querySelector<HTMLButtonElement>('#retake')!
-  const reviewActions = document.querySelector<HTMLElement>('#review-actions')!
+  const reviewActions = document.querySelector<HTMLFormElement>('#review-actions')!
+  const emailField = document.querySelector<HTMLElement>('#review-email-field')!
+  const email = document.querySelector<HTMLInputElement>('#review-email')!
   const submit = document.querySelector<HTMLButtonElement>('#submit-recording')!
   const music = document.querySelector<HTMLAudioElement>('#recording-music')!
   const countdown = document.querySelector<HTMLElement>('#camera-countdown')!
   const timer = document.querySelector<HTMLElement>('#recording-timer')!
   const cue = document.querySelector<HTMLElement>('#handoff-cue')!
   const status = document.querySelector<HTMLElement>('#camera-status')!
+  const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
+  const uploadsAvailable = !import.meta.env.PROD || location.hostname !== 'daveseidman.github.io' || Boolean(apiOrigin)
 
   let stream: MediaStream | undefined
   let recorder: MediaRecorder | undefined
+  let stopMirror: (() => void) | undefined
   let interval: number | undefined
   let recordingUrl: string | undefined
   let take: { video: Blob; id: string } | undefined
@@ -65,11 +103,16 @@ export function setupRecording() {
     const activeRecorder = recorder
     recorder = undefined
     if (activeRecorder?.state === 'recording') activeRecorder.stop()
+    stopMirror?.()
+    stopMirror = undefined
     stopMusicAndTimer()
     releaseCamera()
     clearTake()
     panel.removeAttribute('data-phase')
-    preview.hidden = false
+    panel.setAttribute('aria-labelledby', 'camera-title')
+    heading.hidden = actions.hidden = preview.hidden = false
+    thanks.hidden = true
+    email.value = ''
     view.hidden = ready.hidden = stop.hidden = true
     check.hidden = check.disabled = false
     status.textContent = 'Check your framing before you record.'
@@ -87,7 +130,7 @@ export function setupRecording() {
   }
 
   async function openCamera() {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
       showError('Recording needs camera access in a supported browser over a secure connection.')
       return
     }
@@ -139,7 +182,9 @@ export function setupRecording() {
     }
 
     try {
-      const activeRecorder = new MediaRecorder(stream, { videoBitsPerSecond: 2_500_000 })
+      const mirrored = mirrorForRecording(preview, stream)
+      stopMirror = mirrored.stop
+      const activeRecorder = new MediaRecorder(mirrored.stream, { videoBitsPerSecond: 2_500_000 })
       const chunks: Blob[] = []
       recorder = activeRecorder
       activeRecorder.ondataavailable = event => {
@@ -151,6 +196,8 @@ export function setupRecording() {
       activeRecorder.onstop = () => {
         if (recorder !== activeRecorder) return
         recorder = undefined
+        stopMirror?.()
+        stopMirror = undefined
         if (!chunks.length) {
           showError('No video was captured. Please try again.')
           return
@@ -164,8 +211,12 @@ export function setupRecording() {
         panel.dataset.phase = 'review'
         stop.hidden = preview.hidden = true
         review.hidden = reviewActions.hidden = false
-        status.textContent = 'Submit your take to share it with the Seidmans for their holiday card.'
-        submit.focus({ preventScroll: true })
+        emailField.hidden = email.disabled = submit.disabled = !uploadsAvailable
+        status.textContent = uploadsAvailable
+          ? 'Submit your take to share it with the Seidmans for their holiday card.'
+          : 'Uploads aren’t available on this preview yet.'
+        const nextControl = uploadsAvailable ? email : retake
+        nextControl.focus({ preventScroll: true })
       }
       activeRecorder.start()
     } catch {
@@ -216,12 +267,7 @@ export function setupRecording() {
   }
 
   async function submitRecording() {
-    if (!take || upload) return
-    const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
-    if (import.meta.env.PROD && !apiOrigin && location.hostname === 'daveseidman.github.io') {
-      status.textContent = 'The upload service is unavailable. Keep this page open and try again later.'
-      return
-    }
+    if (!take || upload || !uploadsAvailable) return
     const controller = new AbortController()
     upload = controller
     submit.disabled = retake.disabled = true
@@ -230,17 +276,25 @@ export function setupRecording() {
     const timeout = window.setTimeout(() => controller.abort(), 120_000)
     try {
       const endpoint = new URL(`/api/submissions/${take.id}`, apiOrigin || location.origin)
-      const response = await fetch(endpoint, { method: 'PUT', body: take.video, signal: controller.signal })
+      const response = await fetch(endpoint, {
+        method: 'PUT',
+        headers: { 'X-Submission-Email': email.value.trim() },
+        body: take.video,
+        signal: controller.signal,
+      })
       const receipt = await response.json().catch(() => null)
       if (upload !== controller) return
       if (!response.ok || receipt?.id !== take.id || receipt?.status !== 'received') {
         throw new Error(receipt?.error || 'Upload didn’t finish. Try Submit again.')
       }
+      upload = undefined
       releaseCamera()
-      reviewActions.hidden = true
-      status.tabIndex = -1
-      status.textContent = 'Your video was submitted to the Seidmans!'
-      status.focus({ preventScroll: true })
+      clearTake()
+      panel.dataset.phase = 'submitted'
+      panel.setAttribute('aria-labelledby', 'thanks-title')
+      heading.hidden = actions.hidden = view.hidden = true
+      thanks.hidden = false
+      thanksTitle.focus({ preventScroll: true })
     } catch (error) {
       if (upload !== controller) return
       status.textContent = controller.signal.aborted
@@ -261,7 +315,10 @@ export function setupRecording() {
   check.addEventListener('click', openCamera)
   ready.addEventListener('click', startCountdown)
   stop.addEventListener('click', finishRecording)
-  submit.addEventListener('click', submitRecording)
+  reviewActions.addEventListener('submit', event => {
+    event.preventDefault()
+    void submitRecording()
+  })
   retake.addEventListener('click', () => {
     clearTake()
     panel.removeAttribute('data-phase')

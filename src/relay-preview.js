@@ -108,6 +108,13 @@ function initializeRelay(highlightIndex) {
     video.preload = 'auto'
     video.setAttribute('aria-hidden', 'true')
     video.src = asset(clips[clipIndex].src)
+    if (clipIndex === highlightIndex) {
+      video.addEventListener('loadedmetadata', () => {
+        if (video.videoWidth && video.videoHeight) {
+          tile.style.setProperty('--highlight-media-ratio', String(video.videoWidth / video.videoHeight))
+        }
+      })
+    }
     video.addEventListener('timeupdate', () => {
       const fraction = video.duration > 0 ? video.currentTime / video.duration : 0
       tile.progressFill.style.setProperty('--progress', String(Math.max(0, Math.min(1, fraction))))

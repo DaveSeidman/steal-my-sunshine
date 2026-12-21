@@ -4,7 +4,7 @@ The backend takes a short family recording, prepares a sun enhanced clip for rev
 
 ## Upload intake
 
-[The Render Blueprint](render.yaml) defines the first upload service. It runs on port 8080 and keeps the original recordings on a private persistent disk under `/var/data/submissions`. The API accepts MP4 and WebM recordings up to 32 MB and returns a receipt only after the original bytes are saved. Retries reuse the take's submission ID. The API accepts browser requests from the configured Pages origin and exposes no route to read recordings. The full invite, processing, and email flow is described below.
+[The Render Blueprint](render.yaml) defines the first upload service. It runs on port 8080 and keeps the original recordings and reply email addresses on a private persistent disk under `/var/data/submissions`. The API accepts MP4 and WebM recordings up to 32 MB and returns a receipt only after both the recording and reply address are saved. Retries reuse the take's submission ID. The API accepts browser requests from the configured Pages origin and exposes no route to read recordings. The full invite, processing, and email flow is described below.
 
 Run `npm run dev` to test the recording and submission flow on port 8080. Vite saves local test uploads in `steal-my-sunshine-submissions` under the system temporary directory, outside the web root. For GitHub Pages, set `VITE_UPLOAD_API_ORIGIN` to the deployed Render service origin when running `npm run build:pages`. The Blueprint uses a paid Starter instance with a 1 GB disk.
 

@@ -1,5 +1,5 @@
 import { constants } from 'node:fs'
-import { access, link, mkdir, statfs, unlink, writeFile } from 'node:fs/promises'
+import { access, mkdir, rename, rm, statfs, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
@@ -53,7 +53,7 @@ export function createSubmissionsHandler({ directory, allowedOrigin }) {
     if (match && request.method === 'OPTIONS') {
       response.writeHead(204, {
         'Access-Control-Allow-Methods': 'PUT, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Submission-Email',
       })
       return response.end()
     }
@@ -62,6 +62,10 @@ export function createSubmissionsHandler({ directory, allowedOrigin }) {
     const contentType = request.headers['content-type']?.split(';')[0].trim().toLowerCase()
     if (contentType !== mp4 && contentType !== webm) {
       return json(response, 415, { error: 'Submit an MP4 or WebM recording.' })
+    }
+    const email = request.headers['x-submission-email']?.trim()
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)) {
+      return json(response, 422, { error: 'Enter an email address for your delivery.' })
     }
     const length = Number(request.headers['content-length'])
     if (length > uploadLimit) return json(response, 413, { error: 'This clip is larger than 32 MB. Try a shorter take.' })
@@ -103,11 +107,17 @@ export function createSubmissionsHandler({ directory, allowedOrigin }) {
         return json(response, 507, { error: 'Video storage is full. Please try again later.' })
       }
 
-      await writeFile(pendingPath, video, { flag: 'wx', mode: 0o600, flush: true })
+      await mkdir(pendingPath, { mode: 0o700 })
+      const filename = contentType === mp4 ? 'recording.mp4' : 'recording.webm'
+      const storageOptions = { flag: 'wx', mode: 0o600, flush: true }
+      await writeFile(join(pendingPath, filename), video, storageOptions)
+      await writeFile(join(pendingPath, 'submission.json'), JSON.stringify({
+        id, email, filename, receivedAt: new Date().toISOString(),
+      }), storageOptions)
       try {
-        await link(pendingPath, finalPath)
+        await rename(pendingPath, finalPath)
       } catch (error) {
-        if (error.code === 'EEXIST') return json(response, 200, receipt)
+        if (error.code === 'EEXIST' || error.code === 'ENOTEMPTY') return json(response, 200, receipt)
         throw error
       }
       return json(response, 201, receipt)
@@ -118,7 +128,7 @@ export function createSubmissionsHandler({ directory, allowedOrigin }) {
       }
     } finally {
       activeUploads--
-      await unlink(pendingPath).catch(() => {})
+      await rm(pendingPath, { recursive: true, force: true }).catch(() => {})
     }
   }
 }
