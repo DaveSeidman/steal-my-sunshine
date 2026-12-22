@@ -4,9 +4,11 @@ The backend takes a short family recording, prepares a sun enhanced clip for rev
 
 ## Upload intake
 
-[The Render Blueprint](render.yaml) defines the first upload service. It runs on port 8080 and keeps the original recordings and reply email addresses on a private persistent disk under `/var/data/submissions`. The API accepts MP4 and WebM recordings up to 32 MB and returns a receipt only after both the recording and reply address are saved. Retries reuse the take's submission ID. The API accepts browser requests from the configured Pages origin and exposes no route to read recordings. The full invite, processing, and email flow is described below.
+[The Render Blueprint](render.yaml) starts the service on the Free plan in preview mode. It listens on port 8080 and serves `/healthz` while durable storage is being set up. GitHub Pages continues to use its built-in preview flow.
 
-Run `npm run dev` to test the recording and submission flow on port 8080. Vite saves local test uploads in `steal-my-sunshine-submissions` under the system temporary directory, outside the web root. For GitHub Pages, set `VITE_UPLOAD_API_ORIGIN` to the deployed Render service origin when running `npm run build:pages`. The Blueprint uses a paid Starter instance with a 1 GB disk.
+The upload API supports MP4 and WebM up to 32 MB. With `SUNSHINE_PREVIEW_ONLY` disabled and `UPLOAD_DIR` on a private persistent volume, it returns a receipt after saving the recording and reply address. Retries reuse the submission ID. To enable real uploads from GitHub Pages, first configure durable storage and then set `VITE_UPLOAD_API_ORIGIN` when running `npm run build:pages`.
+
+Run `npm run dev` to test locally on port 8080. Vite saves local test uploads in `steal-my-sunshine-submissions` under the system temporary directory, outside the web root.
 
 Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.
 
