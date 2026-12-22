@@ -18,7 +18,13 @@ With FFmpeg installed, create a local Python environment using `python3 -m venv 
 
 Open [the OpenCV recording flow](http://localhost:8080/instructions/?processing=opencv) and submit a shot with a moving yellow prop. The local queue tracks one prop and adds the rendered clip before Coconut. The thank-you screen links to the delivery email preview when the render finishes. That email opens a local relay with the test clip highlighted. This flow uses no fal credits and sends no email.
 
-Open [the local admin page](http://localhost:8080/admin/) with username `admin`. The dev server generates a password in `steal-my-sunshine-submissions/admin-password` under the system temporary directory. Set `SUNSHINE_ADMIN_PASSWORD` before starting Vite to use your own password. Admin moves and removals persist in the local SQLite file. Removal takes the clip out of the relay and revokes its reveal link while keeping the private recording on disk. The OpenCV queue, admin page, and processed clips are served by the local backend.
+Open [the local admin page](http://localhost:8080/admin/) with username `admin`. The dev server generates a password in `steal-my-sunshine-submissions/admin-password` under the system temporary directory. Set `SUNSHINE_ADMIN_PASSWORD` before starting Vite to use your own password. Moves, removals, and restorations persist in local SQLite. Removed clips appear dimmed in admin and can still be previewed there. Restoring a clip returns it to its saved position and reactivates its reveal link. The OpenCV queue, admin page, and processed clips are served by the local backend.
+
+## First mailing
+
+- Import a list of roughly 100 invited recipients, deduplicate it, and create a different opaque invitation link for each address. Keep the address in the database. Send yourself a proof, then try a batch of about ten before sending the rest. Use the existing two email templates and a verified sender domain. [Resend email API](https://resend.com/features/email-api)
+- Use separate media and email queues backed by the same Postgres database. Start with one active video job. Keep the rendering provider's request ID and reconcile that job before any paid resubmission. Keep finished clips in a review state until the host approves and publishes the relay. [pg-boss](https://pgboss.io/introduction), [fal queue API](https://fal.ai/docs/documentation/model-apis/inference/queue)
+- On publish, enqueue one delivery email per approved household using a unique outbox record. Track provider message IDs, use the same idempotency key on retries, and stop automatic retries for bounced addresses. Resend Free allows 100 sends per day, so stagger the send dates if invitations and deliveries could push the same day over the cap. [Resend pricing](https://resend.com/pricing?product=transactional)
 
 ## Planned production services
 
