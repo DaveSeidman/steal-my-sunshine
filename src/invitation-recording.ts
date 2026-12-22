@@ -3,6 +3,7 @@ import { readInvitationEmail } from './invitation-link'
 const countdownSeconds = 3
 const catchSeconds = 2
 const handoffSeconds = 10
+const minimumRecordingSeconds = 6
 const recordingSeconds = handoffSeconds + 2
 const catchCue = '← catch the sun from here'
 const passCue = 'hot potato that sun!'
@@ -81,6 +82,8 @@ export function setupRecording() {
   let recorder: MediaRecorder | undefined
   let stopMirror: (() => void) | undefined
   let interval: number | undefined
+  let startedAt = 0
+  let stoppedAfter = 0
   let recordingUrl: string | undefined
   let take: { video: Blob; id: string } | undefined
   let upload: AbortController | undefined
@@ -184,6 +187,7 @@ export function setupRecording() {
 
   function finishRecording() {
     if (recorder?.state !== 'recording') return
+    stoppedAfter = performance.now() - startedAt
     clearRecordingTimer()
     stop.hidden = true
     status.textContent = 'Getting your video ready…'
@@ -200,6 +204,7 @@ export function setupRecording() {
     countdown.hidden = true
     timer.textContent = '00:00'
     timer.hidden = stop.hidden = false
+    stop.disabled = true
     status.textContent = ''
     cue.hidden = false
     cue.textContent = catchCue
@@ -221,6 +226,10 @@ export function setupRecording() {
         recorder = undefined
         stopMirror?.()
         stopMirror = undefined
+        if (stoppedAfter < minimumRecordingSeconds * 1000) {
+          showError('The recording ended before six seconds. Please try again.')
+          return
+        }
         if (!chunks.length) {
           showError('No video was captured. Please try again.')
           return
@@ -239,17 +248,18 @@ export function setupRecording() {
         const nextControl = submit.disabled ? retake : submit
         nextControl.focus({ preventScroll: true })
       }
+      stoppedAfter = 0
       activeRecorder.start()
     } catch {
       showError('Couldn’t start recording. Please try again.')
       return
     }
 
-    stop.focus({ preventScroll: true })
-    const startedAt = performance.now()
+    startedAt = performance.now()
     interval = window.setInterval(() => {
       const elapsed = Math.floor((performance.now() - startedAt) / 1000)
       const seconds = Math.min(elapsed, recordingSeconds)
+      stop.disabled = seconds < minimumRecordingSeconds
       timer.textContent = `00:${String(seconds).padStart(2, '0')}`
       const prompt = seconds < catchSeconds ? catchCue : seconds < handoffSeconds ? passCue : tossCue
       if (cue.textContent !== prompt) cue.textContent = prompt

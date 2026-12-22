@@ -1,6 +1,6 @@
 # Visitor Journey — Surprise First
 
-The invitation leads with the chance to contribute. The experience builds toward a delayed reveal: first the real-world package-delivery setup, then the unexpected family activity, then the finished chain and its recipient. Visitors can also follow the secondary watch link and see the card without contributing.
+The invitation leads with the chance to contribute. The experience builds toward a delayed reveal: first the real-world package-delivery setup, then the unexpected family activity, then the finished chain and its recipient.
 
 ## 1. The invitation email
 
@@ -18,6 +18,7 @@ The invitation leads with the chance to contribute. The experience builds toward
 ## 3. Record a handoff
 
 - Give only the instructions needed to participate: get everyone in frame, catch the sunshine, and pass it along.
+- Below the handoff guide, offer a secondary link to watch the finished card without contributing.
 - Ask for camera access when the visitor chooses to begin.
 - Record a short handoff, then let the visitor review or retry before submitting.
 - Confirm submission with a restrained message such as: **We have your handoff. Watch your email for the delivery update.** Do not show the other families or the final recipient.
@@ -38,7 +39,7 @@ The email links to a private reveal page. It should not include a thumbnail or t
 
 ## Current prototype versus visitor flow
 
-`relay-preview.html` is a development preview of the complete chain. The visitor-facing landing and recording flow should not link to this preview before submission; the delayed email should open the finished reveal instead.
+`relay-preview.html` is a development preview of the complete chain. The handoff guide links to the guest view, and the delayed email opens the personalized reveal.
 
 Use [the request preview](http://127.0.0.1:8080/preview-email-request) and [the response preview](http://127.0.0.1:8080/preview-email-response) to edit the two emails independently. The [instructions page](https://daveseidman.github.io/steal-my-sunshine/instructions/) shows the poem, handoff guide, and camera framing check. The [sample reveal](https://daveseidman.github.io/steal-my-sunshine/final/?hash=sun-4dc77f2a69b3) marks the Smith family’s clip with “IT’S YOUR TURN TO SHINE!” during playback.
 
