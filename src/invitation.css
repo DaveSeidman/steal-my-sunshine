@@ -129,6 +129,8 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 .shutter:disabled { cursor: default; opacity: .45 }
 .shutter:focus-visible { outline: .15rem solid #ffdfa0; outline-offset: .17rem }
 .review-actions { display: flex; align-items: center; gap: .65rem }
+.review-actions:has(.pilot-consent:not([hidden])) { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center }
+.pilot-consent { grid-column: 1 / -1; justify-self: center; max-width: min(80vw, 43dvh); margin-inline: min(-1vw, -.25rem); font-size: .85rem; line-height: 1.3 }
 .camera-setup[data-phase="submitted"] { grid-template-rows: 1fr; place-items: center }
 .camera-thanks { max-width: min(100%, 62dvh) }
 .thanks-preview { display: grid; justify-items: center; gap: 1.4dvh; margin-top: 3dvh }

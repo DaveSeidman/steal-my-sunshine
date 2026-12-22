@@ -62,6 +62,8 @@ export function setupRecording() {
   const stop = document.querySelector<HTMLButtonElement>('#stop-recording')!
   const retake = document.querySelector<HTMLButtonElement>('#retake')!
   const reviewActions = document.querySelector<HTMLFormElement>('#review-actions')!
+  const pilotConsent = document.querySelector<HTMLLabelElement>('#pilot-consent')!
+  const consentInput = pilotConsent.querySelector('input')!
   const submit = document.querySelector<HTMLButtonElement>('#submit-recording')!
   const music = document.querySelector<HTMLAudioElement>('#recording-music')!
   const countdown = document.querySelector<HTMLElement>('#camera-countdown')!
@@ -69,12 +71,17 @@ export function setupRecording() {
   const cue = document.querySelector<HTMLElement>('#handoff-cue')!
   const status = document.querySelector<HTMLElement>('#camera-status')!
   const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
+  const pilotOrigin = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
+  const pilotToken = new URLSearchParams(location.hash.slice(1)).get('pilot')
+  const pilotUpload = Boolean(pilotOrigin && pilotToken && /^[A-Za-z0-9_-]{43}$/.test(pilotToken))
+  pilotConsent.hidden = !pilotUpload
+  consentInput.required = pilotUpload
   const uploadsAvailable = !import.meta.env.PROD || location.hostname !== 'daveseidman.github.io' || Boolean(apiOrigin)
   const replyEmail = readInvitationEmail(location.search)
   const query = new URLSearchParams(location.search)
   const localBackend = import.meta.env.BASE_URL === '/'
   const opencvSubmission = localBackend && query.get('processing') === 'opencv' && query.get('preview') !== '1'
-  const previewSubmission = !opencvSubmission && (
+  const previewSubmission = !pilotUpload && !opencvSubmission && (
     !uploadsAvailable || query.get('preview') === '1' || (localBackend && !replyEmail)
   )
 
@@ -104,6 +111,7 @@ export function setupRecording() {
     upload?.abort()
     upload = undefined
     take = undefined
+    consentInput.checked = false
     submit.disabled = retake.disabled = false
     submit.textContent = 'Submit'
     if (recordingUrl) {
@@ -243,7 +251,7 @@ export function setupRecording() {
         panel.dataset.phase = 'review'
         stop.hidden = preview.hidden = true
         review.hidden = reviewActions.hidden = false
-        submit.disabled = !previewSubmission && !opencvSubmission && !replyEmail
+        submit.disabled = !pilotUpload && !previewSubmission && !opencvSubmission && !replyEmail
         status.textContent = submit.disabled ? 'Open the personalized link from your invitation email to submit.' : ''
         const nextControl = submit.disabled ? retake : submit
         nextControl.focus({ preventScroll: true })
@@ -334,7 +342,7 @@ export function setupRecording() {
       showThanks()
       return
     }
-    if (!previewSubmission && !opencvSubmission && !replyEmail) return
+    if (pilotUpload ? !consentInput.checked : !previewSubmission && !opencvSubmission && !replyEmail) return
     const { id, video } = take
     const controller = new AbortController()
     upload = controller
@@ -343,7 +351,14 @@ export function setupRecording() {
     status.textContent = previewSubmission ? 'Preparing your delivery preview…' : 'Uploading your recording…'
     const timeout = window.setTimeout(() => controller.abort(), 120_000)
     try {
-      const response = previewSubmission
+      const response = pilotUpload
+        ? await fetch(new URL('/api/pilot', pilotOrigin), {
+            method: 'PUT',
+            headers: { Authorization: `Bearer ${pilotToken}`, 'X-Submission-ID': id },
+            body: video,
+            signal: controller.signal,
+          })
+        : previewSubmission
         ? await fetch('/api/preview-submissions', { method: 'POST', signal: controller.signal })
         : await fetch(new URL(`/api/submissions/${id}`, opencvSubmission ? location.origin : apiOrigin || location.origin), {
             method: 'PUT',

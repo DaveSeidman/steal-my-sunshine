@@ -10,6 +10,8 @@ The upload API supports MP4 and WebM up to 32 MB. With `SUNSHINE_PREVIEW_ONLY` d
 
 Run `npm run dev` to test locally on port 8080. Vite saves local test uploads in `steal-my-sunshine-submissions` under the system temporary directory, outside the web root.
 
+The two-household HappyWan pilot uses `SUNSHINE_HAPPYWAN_PILOT=1` with `DATABASE_URL`, `FAL_KEY`, `SUNSHINE_PILOT_INVITES` and `SUNSHINE_PILOT_ADMIN_HASH`. The service stores original and rendered clips in private Postgres, with one edit per invitation. Only pilot links from a Pages build with `VITE_PILOT_API_ORIGIN` use this path. Review the status and export each clip before the Free Render Postgres instance expires after 30 days. The pilot uses 480p, restores the recording's original audio, and requests a one-day lifetime for media hosted by fal. Review and delivery are manual.
+
 Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.
 
 On the local dev server, Submit in preview mode calls `POST /api/preview-submissions`. The mock receipt links to the local response email preview, whose button opens the sample payoff. This request carries no recording or email address.

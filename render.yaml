@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     branch: main
-    buildCommand: node --check server/index.mjs && node --check server/submissions.mjs
+    buildCommand: npm ci --omit=dev && node --check server/index.mjs && node --check server/happywan-pilot.mjs
     startCommand: node server/index.mjs
     healthCheckPath: /healthz
     envVars:

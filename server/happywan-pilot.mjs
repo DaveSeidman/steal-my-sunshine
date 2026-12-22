@@ -1,0 +1,238 @@
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { createFalClient } from '@fal-ai/client'
+import ffmpeg from '@ffmpeg-installer/ffmpeg'
+import ffprobe from '@ffprobe-installer/ffprobe'
+import pg from 'pg'
+
+const execute = promisify(execFile)
+const model = 'alibaba/happy-wan/edit-video'
+const maxUpload = 32 * 1024 * 1024
+const maxOutput = 48 * 1024 * 1024
+const appOrigin = 'https://daveseidman.github.io'
+const digest = token => createHash('sha256').update(token).digest('hex')
+const ff = (file, args) => execute(file, args, { timeout: 60_000, maxBuffer: 64 * 1024 })
+const json = (response, status, body) => response.writeHead(status, {
+  'Content-Type': 'application/json', 'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+}).end(JSON.stringify(body))
+
+export function createHappyWanPilot(env) {
+  const invites = new Map(Object.entries(JSON.parse(env.SUNSHINE_PILOT_INVITES ?? '{}')))
+  if (!invites.size || !env.FAL_KEY || !env.DATABASE_URL || !env.SUNSHINE_PILOT_ADMIN_HASH) {
+    throw new Error('HappyWan pilot requires invites, admin access, Postgres, and fal credentials.')
+  }
+  const pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 4, connectionTimeoutMillis: 5000 })
+  pool.on('error', error => console.error('Pilot storage connection:', error.code ?? error.name))
+  const fal = createFalClient({ credentials: env.FAL_KEY, retry: { maxRetries: 0 } })
+  const initialized = pool.query(`CREATE TABLE IF NOT EXISTS pilot_recordings (
+    invite_hash text PRIMARY KEY,
+    submission_id uuid NOT NULL,
+    source bytea NOT NULL,
+    state text NOT NULL DEFAULT 'received',
+    request_id text,
+    result bytea,
+    error text,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`)
+  initialized.catch(error => console.error('Pilot storage initialization:', error.code ?? error.name))
+
+  async function update(hash, state, error = null) {
+    await pool.query('UPDATE pilot_recordings SET state=$2, error=$3, updated_at=now() WHERE invite_hash=$1',
+      [hash, state, error])
+  }
+
+  async function queueEdit(job, folder) {
+    const input = join(folder, 'original')
+    const normalized = join(folder, 'input.mp4')
+    await writeFile(input, job.source)
+    try {
+      await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', input,
+        '-t', '12', '-map', '0:v:0', '-an', '-vf',
+        "scale='trunc(iw*min(1,854/max(iw,ih))/2)*2':'trunc(ih*min(1,854/max(iw,ih))/2)*2'",
+        '-r', '24', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-movflags', '+faststart', normalized])
+      const { stdout } = await ff(ffprobe.path, ['-v', 'error', '-show_entries', 'format=duration',
+        '-of', 'default=noprint_wrappers=1:nokey=1', normalized])
+      if (!Number.isFinite(Number(stdout)) || Number(stdout) < 5.9) throw new Error('Recording outside pilot duration')
+    } catch {
+      await update(job.invite_hash, 'failed', 'The clip could not be normalized. Contact Dave for another take.')
+      return
+    }
+    const referenceImage = await readFile(new URL('./sun-reference.png', import.meta.url))
+    const relighting = await readFile(new URL('../prompts/happy-wan-relighting.txt', import.meta.url), 'utf8')
+    const sizing = await readFile(new URL('../prompts/sun-size-continuity.txt', import.meta.url), 'utf8')
+    const lifecycle = { lifecycle: { expiresIn: '1d' } }
+    const videoUrl = await fal.storage.upload(new File([await readFile(normalized)], 'handoff.mp4', { type: 'video/mp4' }), lifecycle)
+    const referenceUrl = await fal.storage.upload(new File([referenceImage], 'sun-reference.png', { type: 'image/png' }), lifecycle)
+    await update(job.invite_hash, 'submitting')
+    // Never automatically retry a request if fal may have accepted a paid edit.
+    const submission = await fetch(`https://queue.fal.run/${model}`, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45_000),
+      headers: {
+        Authorization: `Key ${env.FAL_KEY}`,
+        'Content-Type': 'application/json',
+        'X-Fal-Object-Lifecycle-Preference': '{"expiration_duration_seconds":86400}',
+      },
+      body: JSON.stringify({
+        video_url: videoUrl,
+        resolution: '480p',
+        audio: false,
+        reference_image_urls: [referenceUrl],
+        prompt: `Replace only the tossed yellow prop with a single realistic amber sun in every frame where the prop is visible. There is at most one sun in the shot. Follow the original movement, including drops and pickups, frame for frame. Keep hands, faces, and foreground objects correctly in front of the sun whenever they occlude the prop. Keep the original people, timing, scene, and framing. Use Image 1 for the sun's surface and color. ${sizing}\n${relighting}`,
+      }),
+    })
+    if (!submission.ok) throw new Error(`fal queue rejected the request (${submission.status})`)
+    const queued = await submission.json()
+    if (typeof queued.request_id !== 'string' || !queued.request_id) throw new Error('fal queue returned no request ID')
+    await pool.query("UPDATE pilot_recordings SET state='queued', request_id=$2, updated_at=now() WHERE invite_hash=$1",
+      [job.invite_hash, queued.request_id])
+  }
+
+  async function fetchOutput(job, folder) {
+    const { status } = await fal.queue.status(model, { requestId: job.request_id })
+    if (status !== 'COMPLETED') return
+    const result = await fal.queue.result(model, { requestId: job.request_id })
+    const url = new URL(result.data.video.url)
+    if (url.protocol !== 'https:' || !['fal.media', 'fal.run'].some(host => url.hostname === host || url.hostname.endsWith('.' + host))) {
+      throw new Error('Unexpected fal output host')
+    }
+    const output = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(30_000) })
+    if (!output.ok) throw new Error('Output unavailable')
+    const chunks = []
+    let length = 0
+    for await (const chunk of output.body) {
+      length += chunk.length
+      if (length > maxOutput) throw new Error('Output too large')
+      chunks.push(chunk)
+    }
+    const input = join(folder, 'original')
+    const edit = join(folder, 'edit.mp4')
+    const final = join(folder, 'final.mp4')
+    await Promise.all([writeFile(input, job.source), writeFile(edit, Buffer.concat(chunks))])
+    await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', edit,
+      '-protocol_whitelist', 'file,pipe', '-i', input, '-map', '0:v:0', '-map', '1:a:0?',
+      '-c:v', 'copy', '-c:a', 'aac', '-movflags', '+faststart', '-t', '12', final])
+    await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, updated_at=now() WHERE invite_hash=$1",
+      [job.invite_hash, await readFile(final)])
+  }
+
+  let running = false
+  async function processQueue() {
+    if (running) return
+    running = true
+    try {
+      await initialized
+      // Only interrupted preparation can automatically retry. A submitting job needs manual reconciliation.
+      const { rows } = await pool.query(`UPDATE pilot_recordings SET state='preparing', updated_at=now()
+        WHERE invite_hash=(SELECT invite_hash FROM pilot_recordings WHERE state='received'
+          OR (state='preparing' AND updated_at < now() - interval '10 minutes')
+          ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+        RETURNING invite_hash, source`)
+      const queued = await pool.query("SELECT invite_hash, request_id, source FROM pilot_recordings WHERE state='queued'")
+      for (const job of [...rows, ...queued.rows]) {
+        const folder = await mkdtemp(join(tmpdir(), 'sunshine-pilot-'))
+        try {
+          if (job.request_id) await fetchOutput(job, folder)
+          else await queueEdit(job, folder)
+        } catch (error) {
+          console.error('Pilot media job:', error.status ?? error.code ?? error.name)
+          if (job.request_id && [401, 403, 404, 422].includes(error.status)) {
+            await update(job.invite_hash, 'failed', 'The provider could not complete this edit.')
+          } else if (!job.request_id) {
+            await pool.query(`UPDATE pilot_recordings SET
+              state=CASE WHEN state='submitting' THEN 'needs_review' ELSE 'failed' END,
+              error='Dave needs to review this edit before retrying.', updated_at=now()
+              WHERE invite_hash=$1 AND state IN ('preparing','submitting')`, [job.invite_hash])
+          }
+        } finally {
+          await rm(folder, { recursive: true, force: true })
+        }
+      }
+    } catch (error) {
+      console.error('Pilot queue:', error.code ?? error.name)
+    } finally {
+      running = false
+    }
+  }
+  setInterval(() => void processQueue(), 20_000).unref()
+
+  let receiving = 0
+  return async function handlePilot(request, response) {
+    const url = new URL(request.url ?? '/', 'http://localhost')
+    if (request.method === 'GET' && url.pathname === '/healthz') {
+      let healthy = false
+      try {
+        await initialized
+        await pool.query('SELECT 1')
+        healthy = true
+      } catch { /* Deployment should remain unhealthy if durable storage is unavailable. */ }
+      return json(response, healthy ? 200 : 503, { status: healthy ? 'ok' : 'unavailable', mode: 'happywan-pilot' })
+    }
+    if (url.pathname !== '/api/pilot' && url.pathname !== '/api/pilot/result') return response.writeHead(404).end()
+    const origin = request.headers.origin
+    if (origin && origin !== appOrigin) return json(response, 403, { error: 'This site cannot submit recordings.' })
+    if (origin) response.setHeader('Access-Control-Allow-Origin', origin)
+    response.setHeader('Vary', 'Origin')
+    if (request.method === 'OPTIONS') return response.writeHead(204, {
+      'Access-Control-Allow-Methods': 'PUT',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID',
+    }).end()
+
+    const authorization = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')
+    const hash = authorization && digest(authorization[1])
+    const invite = hash && invites.get(hash)
+    if (request.method === 'GET' && hash === env.SUNSHINE_PILOT_ADMIN_HASH) {
+      await initialized
+      if (url.pathname === '/api/pilot/result') {
+        const entry = [...invites].find(([, name]) => name === url.searchParams.get('invite'))
+        const result = entry && (await pool.query('SELECT result FROM pilot_recordings WHERE invite_hash=$1', [entry[0]])).rows[0]?.result
+        if (!result) return json(response, 404, { error: 'The edit is not available.' })
+        return response.writeHead(200, { 'Content-Type': 'video/mp4', 'Cache-Control': 'private, no-store',
+          'Content-Length': result.length, 'X-Content-Type-Options': 'nosniff' }).end(result)
+      }
+      const { rows } = await pool.query('SELECT invite_hash, state, request_id, error FROM pilot_recordings')
+      return json(response, 200, { entries: rows.map(({ invite_hash, ...row }) => ({ invite: invites.get(invite_hash), ...row })) })
+    }
+    if (!invite || request.method !== 'PUT' || url.pathname !== '/api/pilot') {
+      return json(response, 403, { error: 'This invitation is unavailable.' })
+    }
+    const id = request.headers['x-submission-id']
+    if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
+      return json(response, 400, { error: 'Invalid recording ID.' })
+    }
+    const type = request.headers['content-type']?.split(';')[0]
+    if (type !== 'video/mp4' && type !== 'video/webm') return json(response, 415, { error: 'Record in MP4 or WebM.' })
+    if (Number(request.headers['content-length']) > maxUpload) return json(response, 413, { error: 'This recording is larger than 32 MB.' })
+    if (receiving >= 2) return json(response, 503, { error: 'Uploads are busy. Try Submit again.' })
+    receiving++
+    try {
+      const chunks = []
+      let size = 0
+      for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+        size += chunk.length
+        if (size > maxUpload) {
+          response.setHeader('Connection', 'close')
+          return json(response, 413, { error: 'This recording is larger than 32 MB.' })
+        }
+        chunks.push(chunk)
+      }
+      const video = Buffer.concat(chunks)
+      const readable = type === 'video/mp4' ? size >= 12 && video.toString('ascii', 4, 8) === 'ftyp'
+        : size >= 8 && video.readUInt32BE(0) === 0x1a45dfa3
+      if (!readable) return json(response, 422, { error: 'Could not read this recording. Try a new take.' })
+      await initialized
+      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source) VALUES ($1,$2,$3)
+        ON CONFLICT (invite_hash) DO NOTHING`, [hash, id, video])
+      const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [hash])
+      if (row.submission_id !== id) return json(response, 409, { error: 'This invitation already has a recording.' })
+      json(response, 202, { id, status: 'received' })
+      void processQueue()
+    } finally {
+      receiving--
+    }
+  }
+}

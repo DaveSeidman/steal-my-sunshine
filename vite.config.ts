@@ -69,7 +69,12 @@ const input = pagesBuild
 export default defineConfig({
   base: pagesBuild ? '/steal-my-sunshine/' : '/',
   publicDir: pagesBuild ? false : 'public',
-  define: { __PAGES_BUILD__: JSON.stringify(pagesBuild) },
+  define: {
+    __PAGES_BUILD__: JSON.stringify(pagesBuild),
+    ...(pagesBuild && { 'import.meta.env.VITE_PILOT_API_ORIGIN': JSON.stringify(
+      process.env.VITE_PILOT_API_ORIGIN ?? 'https://steal-my-sunshine-uploads.onrender.com',
+    ) }),
+  },
   plugins: phoneTesting ? [routes, submissions, basicSsl()] : [routes, submissions],
   build: { rollupOptions: { input } },
   server: localServer,
