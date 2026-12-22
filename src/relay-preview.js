@@ -3,7 +3,9 @@ import { sampleRevealHash, sampleRevealClipIndex } from './reveal-sample.ts'
 
 const asset = path => path.startsWith('/') ? path : import.meta.env.BASE_URL + path
 const isReveal = /\/final\/?$/.test(location.pathname)
-const hash = new URLSearchParams(location.search).get('hash')
+const params = new URLSearchParams(location.search)
+const hash = params.get('hash')
+const watchOnly = !hash && params.get('watch') === '1'
 
 function showMissingReveal() {
   document.getElementById('stage').hidden = true
@@ -13,8 +15,8 @@ function showMissingReveal() {
 }
 
 async function openRelay() {
-  if (!isReveal || hash === sampleRevealHash) {
-    initializeRelay(isReveal ? sampleRevealClipIndex : undefined, sampleClips, true)
+  if (!isReveal || watchOnly || hash === sampleRevealHash) {
+    initializeRelay(isReveal && hash === sampleRevealHash ? sampleRevealClipIndex : undefined, sampleClips, true)
     return
   }
   if (import.meta.env.BASE_URL === '/' && /^sun-[0-9a-f]{48}$/.test(hash ?? '')) {

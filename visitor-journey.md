@@ -1,6 +1,6 @@
 # Visitor Journey — Surprise First
 
-The visitor should not see the finished relay before they contribute. The experience builds toward a delayed reveal: first the real-world package-delivery setup, then the unexpected family activity, then the finished chain and its recipient.
+The invitation leads with the chance to contribute. The experience builds toward a delayed reveal: first the real-world package-delivery setup, then the unexpected family activity, then the finished chain and its recipient. Visitors can also follow the secondary watch link and see the card without contributing.
 
 ## 1. The invitation email
 

@@ -23,9 +23,9 @@ if (reducedMotion) {
     line.classList.add('is-waiting')
     window.setTimeout(() => line.classList.remove('is-waiting'), 350 + index * 650)
   })
-  const guideLink = document.getElementById('show-guide')!
-  guideLink.classList.add('is-waiting')
-  window.setTimeout(() => guideLink.classList.remove('is-waiting'), 2600)
+  const introActions = document.querySelector('.intro-actions')!
+  introActions.classList.add('is-waiting')
+  window.setTimeout(() => introActions.classList.remove('is-waiting'), 2600)
 }
 
 const { reset: stopCamera, openCamera } = setupRecording()

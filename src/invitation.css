@@ -26,8 +26,10 @@ h1 { margin: 1.35dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-s
 .button:focus-visible { outline: .2rem solid #fff2dc; outline-offset: .24rem }
 .button:disabled { opacity: .65; cursor: wait }
 .button-secondary { border-color: #ffdfa076; background: #1b121c; color: #ffdfa0 }
-#show-guide { transition: opacity 420ms ease }
-#show-guide.is-waiting { opacity: 0; visibility: hidden }
+.intro-actions { display: grid; justify-items: start; gap: 1.25dvh; transition: opacity 420ms ease }
+.intro-actions.is-waiting { opacity: 0; visibility: hidden }
+.watch-card { display: inline-block; color: #ffdfa0; font-size: clamp(.75rem, min(1.85dvh, 4vw), .95rem); line-height: 1.35; text-underline-offset: .2em }
+.watch-card:focus-visible { outline: .15rem solid #fff2dc; outline-offset: .2rem }
 .setup {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -132,6 +134,7 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 @media (max-width: 750px) {
   .hero { grid-template-columns: 1fr }
   .hero-copy { padding: max(2dvh, env(safe-area-inset-top)) 6vw max(2dvh, env(safe-area-inset-bottom)); text-align: center }
+  .intro-actions { justify-items: center }
   .hero-media { grid-column: 1; grid-row: 1 }
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
 }
