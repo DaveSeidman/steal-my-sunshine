@@ -232,7 +232,7 @@ function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch) {
 
   function offerSound(video) {
     if (!video.muted || video !== (mobileVideo ?? tiles[sequenceIndex].video)) return
-    showPlaybackAction('Turn on sound', () => {
+    showPlaybackAction('Sound On!', () => {
       video.muted = false
       video.play().catch(() => {
         video.muted = true
