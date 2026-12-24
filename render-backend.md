@@ -12,6 +12,14 @@ Run `npm run dev` to test locally on port 8080. Vite saves local test uploads in
 
 The two-household HappyWan pilot uses `SUNSHINE_HAPPYWAN_PILOT=1` with `DATABASE_URL`, `FAL_KEY`, `SUNSHINE_PILOT_INVITES` and `SUNSHINE_PILOT_ADMIN_HASH`. The service stores original and rendered clips in private Postgres, with one edit per invitation. Only pilot links from a Pages build with `VITE_PILOT_API_ORIGIN` use this path. Review the status and export each clip before the Free Render Postgres instance expires after 30 days. The pilot uses 480p, restores the recording's original audio, and requests a one-day lifetime for media hosted by fal. Review and delivery are manual.
 
+## Live staging
+
+Render serves the staging admin at `/admin/`. Sign in as `admin` with the existing local `SUNSHINE_PILOT_ADMIN_TOKEN` as the password. Set a separate `SUNSHINE_STAGING_LINK_SECRET` on Render and keep it stable so issued links remain valid.
+
+To refresh recipients, read the latest `Recipients` tab and pipe the range's JSON `{ "values": [...] }` to `node --env-file=.env scripts/sync-staging.mjs`. A sync matches normalized primary email addresses. It updates names and sort order, adds new recipients, and archives rows removed from the sheet. It preserves existing links, sent dates, engagement timestamps, submissions, and review decisions. A changed email becomes a new active record and archives the old record with its history. An optional `sentByEmail` dictionary can seed message times verified in Gmail. The sheet's Sent date and the admin's Mark sent action also populate the initial-email timestamp.
+
+The invite tracks the first link open, completion of the handoff instructions, and when a valid video reaches storage. The watch-only link records the choice to skip, and starting the payoff records the playback separately. Approval makes the edited video eligible for the live relay and provides the household's payoff link for a manually sent email.
+
 Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.
 
 On the local dev server, Submit in preview mode calls `POST /api/preview-submissions`. The mock receipt links to the local response email preview, whose button opens the sample payoff. This request carries no recording or email address.

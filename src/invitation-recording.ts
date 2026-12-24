@@ -1,4 +1,5 @@
 import { readInvitationEmail } from './invitation-link'
+import { stagingToken } from './staging-link'
 
 const countdownSeconds = 3
 const catchSeconds = 2
@@ -72,8 +73,8 @@ export function setupRecording() {
   const status = document.querySelector<HTMLElement>('#camera-status')!
   const apiOrigin = import.meta.env.VITE_UPLOAD_API_ORIGIN?.trim()
   const pilotOrigin = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
-  const pilotToken = new URLSearchParams(location.hash.slice(1)).get('pilot')
-  const pilotUpload = Boolean(pilotOrigin && pilotToken && /^[A-Za-z0-9_-]{43}$/.test(pilotToken))
+  const pilotToken = stagingToken('pilot')
+  const pilotUpload = Boolean(pilotToken)
   pilotConsent.hidden = !pilotUpload
   consentInput.required = pilotUpload
   const uploadsAvailable = !import.meta.env.PROD || location.hostname !== 'daveseidman.github.io' || Boolean(apiOrigin)

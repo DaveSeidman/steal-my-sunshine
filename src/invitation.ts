@@ -1,5 +1,17 @@
 import './invitation.css'
 import { setupRecording } from './invitation-recording'
+import { recordStagingEvent, stagingToken } from './staging-link'
+
+const pilotToken = stagingToken('pilot')
+if (pilotToken) {
+  recordStagingEvent(pilotToken, 'clicked')
+  const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
+  const payoff = new URL(watch.href)
+  payoff.search = ''
+  payoff.hash = new URLSearchParams({ skip: pilotToken }).toString()
+  watch.href = payoff.href
+  watch.addEventListener('click', () => recordStagingEvent(pilotToken, 'skipped'))
+}
 
 const beach = document.querySelector<HTMLVideoElement>('#beach')!
 const beachFallback = document.querySelector<HTMLImageElement>('#beach-fallback')!
@@ -58,6 +70,7 @@ const steps = document.querySelectorAll<HTMLElement>('main > section')
 for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]')) {
   control.addEventListener('click', () => {
     const target = document.getElementById(control.dataset.step!)!
+    if (target.id === 'camera-setup' && pilotToken) recordStagingEvent(pilotToken, 'onboarded')
     for (const step of steps) step.hidden = step !== target
     target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
 

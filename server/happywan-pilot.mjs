@@ -8,6 +8,7 @@ import { createFalClient } from '@fal-ai/client'
 import ffmpeg from '@ffmpeg-installer/ffmpeg'
 import ffprobe from '@ffprobe-installer/ffprobe'
 import pg from 'pg'
+import { createStagingAdmin } from './staging-admin.mjs'
 
 const execute = promisify(execFile)
 const model = 'alibaba/happy-wan/edit-video'
@@ -40,6 +41,7 @@ export function createHappyWanPilot(env) {
     updated_at timestamptz NOT NULL DEFAULT now()
   )`)
   initialized.catch(error => console.error('Pilot storage initialization:', error.code ?? error.name))
+  const staging = createStagingAdmin(pool, env, invites, initialized)
 
   async function update(hash, state, error = null) {
     await pool.query('UPDATE pilot_recordings SET state=$2, error=$3, updated_at=now() WHERE invite_hash=$1',
@@ -116,8 +118,17 @@ export function createHappyWanPilot(env) {
     await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', edit,
       '-protocol_whitelist', 'file,pipe', '-i', input, '-map', '0:v:0', '-map', '1:a:0?',
       '-c:v', 'copy', '-c:a', 'aac', '-movflags', '+faststart', '-t', '12', final])
-    await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, updated_at=now() WHERE invite_hash=$1",
-      [job.invite_hash, await readFile(final)])
+    if (staging) {
+      const poster = join(folder, 'poster.jpg')
+      const { stdout } = await ff(ffprobe.path, ['-v', 'error', '-show_entries', 'format=duration',
+        '-of', 'default=noprint_wrappers=1:nokey=1', final])
+      await ff(ffmpeg.path, ['-v', 'error', '-i', final, '-ss', '1', '-frames:v', '1', poster])
+      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, duration=$3, poster=$4, updated_at=now() WHERE invite_hash=$1",
+        [job.invite_hash, await readFile(final), Number(stdout), await readFile(poster)])
+    } else {
+      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, updated_at=now() WHERE invite_hash=$1",
+        [job.invite_hash, await readFile(final)])
+    }
   }
 
   let running = false
@@ -126,13 +137,14 @@ export function createHappyWanPilot(env) {
     running = true
     try {
       await initialized
+      await staging?.initialized
       // Only interrupted preparation can automatically retry. A submitting job needs manual reconciliation.
       const { rows } = await pool.query(`UPDATE pilot_recordings SET state='preparing', updated_at=now()
         WHERE invite_hash=(SELECT invite_hash FROM pilot_recordings WHERE state='received'
           OR (state='preparing' AND updated_at < now() - interval '10 minutes')
           ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING invite_hash, source`)
-      const queued = await pool.query("SELECT invite_hash, request_id, source FROM pilot_recordings WHERE state='queued'")
+      const queued = await pool.query("SELECT invite_hash, request_id, source FROM pilot_recordings WHERE state='queued' ORDER BY updated_at LIMIT 2")
       for (const job of [...rows, ...queued.rows]) {
         const folder = await mkdtemp(join(tmpdir(), 'sunshine-pilot-'))
         try {
@@ -163,15 +175,19 @@ export function createHappyWanPilot(env) {
   let receiving = 0
   return async function handlePilot(request, response) {
     const url = new URL(request.url ?? '/', 'http://localhost')
+    const authorization = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')
+    const hash = authorization && digest(authorization[1])
     if (request.method === 'GET' && url.pathname === '/healthz') {
       let healthy = false
       try {
         await initialized
+        await staging?.initialized
         await pool.query('SELECT 1')
         healthy = true
       } catch { /* Deployment should remain unhealthy if durable storage is unavailable. */ }
       return json(response, healthy ? 200 : 503, { status: healthy ? 'ok' : 'unavailable', mode: 'happywan-pilot' })
     }
+    if (await staging?.handle(request, response, url, hash)) return
     if (url.pathname !== '/api/pilot' && url.pathname !== '/api/pilot/result') return response.writeHead(404).end()
     const origin = request.headers.origin
     if (origin && origin !== appOrigin) return json(response, 403, { error: 'This site cannot submit recordings.' })
@@ -182,9 +198,6 @@ export function createHappyWanPilot(env) {
       'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID',
     }).end()
 
-    const authorization = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')
-    const hash = authorization && digest(authorization[1])
-    const invite = hash && invites.get(hash)
     if (request.method === 'GET' && hash === env.SUNSHINE_PILOT_ADMIN_HASH) {
       await initialized
       if (url.pathname === '/api/pilot/result') {
@@ -197,7 +210,12 @@ export function createHappyWanPilot(env) {
       const { rows } = await pool.query('SELECT invite_hash, state, request_id, error FROM pilot_recordings')
       return json(response, 200, { entries: rows.map(({ invite_hash, ...row }) => ({ invite: invites.get(invite_hash), ...row })) })
     }
-    if (!invite || request.method !== 'PUT' || url.pathname !== '/api/pilot') {
+    if (request.method !== 'PUT' || url.pathname !== '/api/pilot') {
+      return json(response, 403, { error: 'This invitation is unavailable.' })
+    }
+    const recipient = await staging?.lookup(hash)
+    const storageHash = recipient ? recipient.legacy_hash ?? recipient.access_hash : invites.has(hash) ? hash : null
+    if (!storageHash) {
       return json(response, 403, { error: 'This invitation is unavailable.' })
     }
     const id = request.headers['x-submission-id']
@@ -226,8 +244,8 @@ export function createHappyWanPilot(env) {
       if (!readable) return json(response, 422, { error: 'Could not read this recording. Try a new take.' })
       await initialized
       await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source) VALUES ($1,$2,$3)
-        ON CONFLICT (invite_hash) DO NOTHING`, [hash, id, video])
-      const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [hash])
+        ON CONFLICT (invite_hash) DO NOTHING`, [storageHash, id, video])
+      const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [storageHash])
       if (row.submission_id !== id) return json(response, 409, { error: 'This invitation already has a recording.' })
       json(response, 202, { id, status: 'received' })
       void processQueue()

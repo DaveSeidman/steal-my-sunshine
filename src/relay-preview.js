@@ -1,7 +1,8 @@
 import { clips as sampleClips, endingLoopSource, mobileRelaySource, relayMusicSource } from './relay-timeline.mjs'
 import { sampleRevealHash, sampleRevealClipIndex } from './reveal-sample.ts'
+import { recordStagingEvent, stagingRequest, stagingToken } from './staging-link.ts'
 
-const asset = path => path.startsWith('/') ? path : import.meta.env.BASE_URL + path
+const asset = path => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
 const isReveal = /\/final\/?$/.test(location.pathname)
 const params = new URLSearchParams(location.search)
 const hash = params.get('hash')
@@ -15,6 +16,25 @@ function showMissingReveal() {
 }
 
 async function openRelay() {
+  const delivery = stagingToken('delivery')
+  const skip = stagingToken('skip')
+  const token = delivery || skip
+  if (isReveal && token) {
+    try {
+      const response = await stagingRequest(`reveal?mode=${delivery ? 'delivery' : 'guest'}`, token)
+      if (response.ok) {
+        const manifest = await response.json()
+        const clips = [...sampleClips.slice(0,-1), ...manifest.clips, sampleClips.at(-1)]
+        initializeRelay(clips.findIndex(clip => clip.id === manifest.highlightId), clips, !manifest.clips.length,
+          () => recordStagingEvent(token, 'watched', !delivery))
+        return
+      }
+    } catch {
+      // Use the existing unavailable-link screen while staging is unreachable.
+    }
+    showMissingReveal()
+    return
+  }
   if (!isReveal || watchOnly || hash === sampleRevealHash) {
     initializeRelay(isReveal && hash === sampleRevealHash ? sampleRevealClipIndex : undefined, sampleClips, true)
     return
@@ -37,7 +57,7 @@ async function openRelay() {
 
 void openRelay()
 
-function initializeRelay(highlightIndex, clips, hasMobileRail) {
+function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch) {
   const rail = document.getElementById('rail')
   const stage = document.getElementById('stage')
   const tiles = clips.map((clip, index) => {
@@ -471,6 +491,7 @@ function initializeRelay(highlightIndex, clips, hasMobileRail) {
       return
     }
     firstVideo.classList.add('is-playing')
+    onWatch?.()
     opening.classList.add('is-dismissed')
     window.setTimeout(() => { opening.hidden = true }, 340)
     offerSound(firstVideo)
