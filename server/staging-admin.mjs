@@ -33,12 +33,12 @@ function timestamp(value) {
   }))}</time>`
 }
 
-function table(rows, tokenFor, syncedAt) {
+function table(rows, tokenFor, formToken, syncedAt) {
   const body = rows.map(row => {
     const token = tokenFor(row.id)
     const invite = row.invite_code ? `${pages}/instructions/?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
     const payoff = `${pages}/final/#delivery=${token}`
-    const form = (action, label) => `<form method="post" action="/admin/"><input type="hidden" name="id" value="${row.id}"><button name="action" value="${action}">${label}</button></form>`
+    const form = (action, label) => `<form method="post" action="/admin/"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="formToken" value="${formToken(row.id, action)}"><button name="action" value="${action}">${label}</button></form>`
     return `<tr>
       <td><strong>${e(row.name)}</strong><small>${e(row.email)}</small>${row.active ? '' : '<small>Removed from sheet</small>'}</td>
       <td>${timestamp(row.sent_at)}${row.sent_at ? '' : form('sent', 'Mark sent')}
@@ -84,6 +84,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
   if (!secret) return null
   const tokenFor = id => createHmac('sha256', secret).update(id).digest('base64url')
   const mediaToken = id => tokenFor('media:' + id)
+  const formToken = (id, action) => tokenFor(`admin-form:${id}:${action}`)
   const initialized = mediaReady.then(async () => {
     await pool.query(`CREATE TABLE IF NOT EXISTS staging_recipients (
       id uuid PRIMARY KEY, email text UNIQUE NOT NULL, name text NOT NULL, access_hash text UNIQUE NOT NULL,
@@ -271,7 +272,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       return true
     }
 
-    if (req.method === 'POST' && req.headers.origin && req.headers.origin !== backend) {
+    if (req.method === 'POST' && req.headers.origin && ![backend, 'null'].includes(req.headers.origin)) {
       json(res, 403, { error: 'Request origin not allowed.' }); return true
     }
     if (path === '/admin/sync' && req.method === 'POST' && req.headers.authorization?.startsWith('Bearer ')) {
@@ -291,11 +292,15 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     } else if (item && ['GET','HEAD'].includes(req.method)) {
       await media(req,res,item[1],item[2],false)
     } else if (['/admin','/admin/'].includes(path) && req.method === 'POST') {
-      if (req.headers.origin !== backend) { json(res,403,{error:'Open the admin page to change a status.'}); return true }
       const fields = new URLSearchParams(await readBody(req,4096) ?? '')
       const id = fields.get('id') ?? ''
       const action = fields.get('action')
       if (!uuid.test(id) || !['sent','approved','denied'].includes(action)) { json(res,422,{error:'Invalid action.'}); return true }
+      const submittedToken = fields.get('formToken') ?? ''
+      if (!/^[A-Za-z0-9_-]{43}$/.test(submittedToken)
+        || !timingSafeEqual(Buffer.from(submittedToken), Buffer.from(formToken(id, action)))) {
+        json(res,403,{error:'Refresh the admin page and try again.'}); return true
+      }
       if (action === 'sent') await pool.query('UPDATE staging_recipients SET sent_at=coalesce(sent_at,now()) WHERE id=$1',[id])
       else await pool.query(`UPDATE staging_recipients s SET review=$2 FROM pilot_recordings p
         WHERE s.id=$1 AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash) AND ($2='denied' OR p.state='ready')`,[id,action])
@@ -308,7 +313,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       const syncedAt = rows.map(row => row.synced_at).sort((a,b) => b-a)[0]
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
-        .end(table(rows,tokenFor,syncedAt))
+        .end(table(rows,tokenFor,formToken,syncedAt))
     } else { json(res,404,{error:'Route unavailable.'}) }
     return true
   }
