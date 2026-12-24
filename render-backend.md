@@ -20,6 +20,8 @@ To refresh recipients, read the latest `Recipients` tab and pipe the range's JSO
 
 The invite tracks the first link open, completion of the handoff instructions, and when a valid video reaches storage. The watch-only link records the choice to skip, and starting the payoff records the playback separately. Approval makes the edited video eligible for the live relay and provides the household's payoff link for a manually sent email.
 
+Use **Copy invite link** on a recipient row to copy their seven-character invitation URL. Each code is issued once and survives sheet refreshes. Earlier links still resolve to the same recipient, and personalized payoff links retain their separate delivery tokens.
+
 Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.
 
 On the local dev server, Submit in preview mode calls `POST /api/preview-submissions`. The mock receipt links to the local response email preview, whose button opens the sample payoff. This request carries no recording or email address.

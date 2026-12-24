@@ -177,6 +177,7 @@ export function createHappyWanPilot(env) {
     const url = new URL(request.url ?? '/', 'http://localhost')
     const authorization = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')
     const hash = authorization && digest(authorization[1])
+    const inviteCode = /^Bearer ([A-Za-z0-9]{7})$/.exec(request.headers.authorization ?? '')?.[1]
     if (request.method === 'GET' && url.pathname === '/healthz') {
       let healthy = false
       try {
@@ -187,7 +188,7 @@ export function createHappyWanPilot(env) {
       } catch { /* Deployment should remain unhealthy if durable storage is unavailable. */ }
       return json(response, healthy ? 200 : 503, { status: healthy ? 'ok' : 'unavailable', mode: 'happywan-pilot' })
     }
-    if (await staging?.handle(request, response, url, hash)) return
+    if (await staging?.handle(request, response, url, hash, inviteCode)) return
     if (url.pathname !== '/api/pilot' && url.pathname !== '/api/pilot/result') return response.writeHead(404).end()
     const origin = request.headers.origin
     if (origin && origin !== appOrigin) return json(response, 403, { error: 'This site cannot submit recordings.' })
@@ -213,7 +214,7 @@ export function createHappyWanPilot(env) {
     if (request.method !== 'PUT' || url.pathname !== '/api/pilot') {
       return json(response, 403, { error: 'This invitation is unavailable.' })
     }
-    const recipient = await staging?.lookup(hash)
+    const recipient = await staging?.lookup(hash, inviteCode)
     const storageHash = recipient ? recipient.legacy_hash ?? recipient.access_hash : invites.has(hash) ? hash : null
     if (!storageHash) {
       return json(response, 403, { error: 'This invitation is unavailable.' })

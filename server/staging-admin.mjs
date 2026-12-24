@@ -1,5 +1,7 @@
-import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
+const copyScript = readFileSync(new URL('./staging-copy.js', import.meta.url))
 const digest = value => createHash('sha256').update(value).digest('hex')
 const e = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -12,6 +14,16 @@ const headers = {
 }
 const json = (res, code, body) => res.writeHead(code, { ...headers, 'Content-Type': 'application/json' }).end(JSON.stringify(body))
 const stages = new Map([['clicked', 'clicked_at'], ['onboarded', 'onboarded_at'], ['skipped', 'skipped_at'], ['watched', 'watched_at']])
+const inviteAlphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+
+function allocateCode(used) {
+  let code
+  do {
+    code = Array.from({ length: 7 }, () => inviteAlphabet[randomInt(inviteAlphabet.length)]).join('')
+  } while (used.has(code))
+  used.add(code)
+  return code
+}
 
 function timestamp(value) {
   if (!value) return '<span class="empty">—</span>'
@@ -24,13 +36,14 @@ function timestamp(value) {
 function table(rows, tokenFor, syncedAt) {
   const body = rows.map(row => {
     const token = tokenFor(row.id)
-    const invite = `${pages}/instructions/#pilot=${token}`
+    const invite = row.invite_code ? `${pages}/instructions/?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
     const payoff = `${pages}/final/#delivery=${token}`
     const form = (action, label) => `<form method="post" action="/admin/"><input type="hidden" name="id" value="${row.id}"><button name="action" value="${action}">${label}</button></form>`
     return `<tr>
       <td><strong>${e(row.name)}</strong><small>${e(row.email)}</small>${row.active ? '' : '<small>Removed from sheet</small>'}</td>
       <td>${timestamp(row.sent_at)}${row.sent_at ? '' : form('sent', 'Mark sent')}
-        <details><summary>Invite link</summary><input aria-label="Invitation link" readonly value="${invite}"></details></td>
+        <div class="invite-copy"><button type="button" data-copy-invite>Copy invite link</button><span role="status"></span>
+        <input aria-label="Invitation link" readonly value="${invite}" hidden></div></td>
       <td>${timestamp(row.clicked_at)}</td><td>${timestamp(row.onboarded_at)}</td>
       <td>${timestamp(row.submitted_at)}${row.state ? `<small>${e(row.state.replaceAll('_', ' '))}</small>` : ''}
         ${row.error ? `<small>${e(row.error)}</small>` : ''}${row.submitted_at ? `<a href="/admin/media/${row.id}/source">Original</a>` : ''}
@@ -43,12 +56,13 @@ function table(rows, tokenFor, syncedAt) {
     </tr>`
   }).join('')
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sunshine staging admin</title><style>
+<title>Sunshine staging admin</title><script src="/admin/copy.js" defer></script><style>
 :root{color-scheme:dark;background:#1b121c;color:#fff0dc;font:15px/1.5 system-ui,sans-serif}body{margin:0}main{max-width:95rem;margin:auto;padding:2rem 1rem}
 h1{font:2.5rem/1.1 Georgia,serif;margin:.2rem 0}.meta,.empty,small{color:#d0b8c4}small{display:block}a,summary{color:#ffd182}a+a{margin-left:.6rem}
 .scroll{overflow:auto;border:1px solid #684d60;border-radius:.7rem}table{border-collapse:collapse;width:100%;min-width:64rem;text-align:left}th,td{padding:.75rem;vertical-align:top;border-bottom:1px solid #4a3544}
 th{background:#302230}td:first-child{min-width:13rem}button,input{font:inherit}button{margin-top:.25rem;background:#432e3f;color:#ffdda0;border:1px solid #84697d;border-radius:.3rem;cursor:pointer}
-form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}summary{cursor:pointer}input[readonly]{width:11rem}time{white-space:nowrap}</style></head>
+form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}summary{cursor:pointer}input[readonly]{width:11rem}time{white-space:nowrap}
+.invite-copy [role=status]{margin-left:.35rem;color:#ffd182}</style></head>
 <body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern</p>
 <div class="scroll"><table><thead><tr><th>Recipient</th><th>Initial email</th><th>Clicked</th><th>Onboarded</th><th>Video submitted</th><th>Review</th><th>Skipped recording</th><th>Payoff started</th></tr></thead>
 <tbody>${body || '<tr><td colspan="8">No recipients yet.</td></tr>'}</tbody></table></div></main></body></html>`
@@ -81,11 +95,21 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       slot boolean PRIMARY KEY CHECK (slot), failures integer NOT NULL, window_start timestamptz NOT NULL
     );
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS media_hash text;
+    ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS invite_code text;
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_media ON staging_recipients (media_hash);
+    CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_code ON staging_recipients (invite_code);
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
     ALTER TABLE pilot_recordings ALTER COLUMN submitted_at SET DEFAULT now();
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS duration real;
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS poster bytea;`)
+    const { rows } = await pool.query('SELECT id,invite_code FROM staging_recipients')
+    const used = new Set(rows.map(row => row.invite_code))
+    for (const row of rows) {
+      if (!row.invite_code) {
+        await pool.query('UPDATE staging_recipients SET invite_code=$2 WHERE id=$1 AND invite_code IS NULL',
+          [row.id, allocateCode(used)])
+      }
+    }
   })
   initialized.catch(error => console.error('Staging admin initialization:', error.code ?? error.name))
   const sameHash = (candidate, expected) => {
@@ -113,10 +137,11 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       WHERE staging_admin_attempts.failures < 5 OR staging_admin_attempts.window_start <= now() - interval '15 minutes'`, [increment])
     return rowCount === 0 ? 429 : valid ? 200 : 401
   }
-  async function lookup(hash) {
-    if (!hash) return null
+  async function lookup(hash, code) {
+    if (!hash && !code) return null
     await initialized
-    return (await pool.query('SELECT * FROM staging_recipients WHERE access_hash=$1 OR legacy_hash=$1', [hash])).rows[0]
+    return (await pool.query('SELECT * FROM staging_recipients WHERE access_hash=$1 OR legacy_hash=$1 OR invite_code=$2',
+      [hash ?? null, code ?? null])).rows[0]
   }
   async function sync(rows) {
     const conn = await pool.connect()
@@ -124,6 +149,9 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       await conn.query('BEGIN')
       await conn.query('LOCK TABLE staging_recipients IN SHARE ROW EXCLUSIVE MODE')
       await conn.query('UPDATE staging_recipients SET active=false WHERE active')
+      const existing = await conn.query('SELECT email,invite_code FROM staging_recipients')
+      const codes = new Map(existing.rows.map(row => [row.email, row.invite_code]))
+      const used = new Set(codes.values())
       for (const [position, row] of rows.entries()) {
         const id = randomUUID()
         const old = [...legacy].find(([, name]) => (
@@ -131,11 +159,13 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         ))
         const sent = typeof row.sentAt === 'string' && Number.isFinite(Date.parse(row.sentAt))
           ? new Date(row.sentAt).toISOString() : null
-        await conn.query(`INSERT INTO staging_recipients (id,email,name,access_hash,legacy_hash,position,sent_at,media_hash)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+        await conn.query(`INSERT INTO staging_recipients (id,email,name,access_hash,legacy_hash,position,sent_at,media_hash,invite_code)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
           ON CONFLICT (email) DO UPDATE SET name=EXCLUDED.name, active=true, position=EXCLUDED.position,
-            sent_at=coalesce(staging_recipients.sent_at,EXCLUDED.sent_at), synced_at=now()`,
-        [id, row.email, row.name, digest(tokenFor(id)), old?.[0] ?? null, position, sent, digest(mediaToken(id))])
+            sent_at=coalesce(staging_recipients.sent_at,EXCLUDED.sent_at),
+            invite_code=coalesce(staging_recipients.invite_code,EXCLUDED.invite_code), synced_at=now()`,
+        [id, row.email, row.name, digest(tokenFor(id)), old?.[0] ?? null, position, sent, digest(mediaToken(id)),
+          codes.get(row.email) || allocateCode(used)])
       }
       await conn.query('COMMIT')
     } catch (error) {
@@ -178,7 +208,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     return res.writeHead(range ? 206 : 200, contentHeaders).end(record.bytes)
   }
 
-  async function handle(req, res, url, hash) {
+  async function handle(req, res, url, hash, inviteCode) {
     const path = url.pathname
     const admin = /^\/admin(?:\/|$)/.test(path)
     const event = /^\/api\/staging\/event\/(clicked|onboarded|skipped|watched)$/.exec(path)
@@ -212,9 +242,9 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       const viewer = item
         ? capability && /^[A-Za-z0-9_-]{43}$/.test(capability)
           && (await pool.query('SELECT * FROM staging_recipients WHERE media_hash=$1', [digest(capability)])).rows[0]
-        : await lookup(hash)
+        : await lookup(hash, inviteCode)
       if (!viewer) { json(res, 403, { error: 'Invitation unavailable.' }); return true }
-      const canWatch = view === 'guest' ? viewer.skipped_at : viewer.review === 'approved'
+      const canWatch = view === 'guest' ? viewer.skipped_at : !inviteCode && viewer.review === 'approved'
       if (event && req.method === 'POST') {
         const name = event[1]
         if (name === 'watched' && !canWatch) { json(res, 403, { error: 'Payoff is unavailable.' }); return true }
@@ -256,6 +286,8 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       }
       await sync(rows)
       json(res, 200, { active: rows.length })
+    } else if (path === '/admin/copy.js' && req.method === 'GET') {
+      res.writeHead(200, { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' }).end(copyScript)
     } else if (item && ['GET','HEAD'].includes(req.method)) {
       await media(req,res,item[1],item[2],false)
     } else if (['/admin','/admin/'].includes(path) && req.method === 'POST') {
@@ -275,7 +307,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         ORDER BY s.active DESC,s.position,s.id`)
       const syncedAt = rows.map(row => row.synced_at).sort((a,b) => b-a)[0]
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
-        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
+        'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
         .end(table(rows,tokenFor,syncedAt))
     } else { json(res,404,{error:'Route unavailable.'}) }
     return true
