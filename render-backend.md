@@ -14,7 +14,7 @@ The two-household HappyWan pilot uses `SUNSHINE_HAPPYWAN_PILOT=1` with `DATABASE
 
 ## Live staging
 
-Render serves the staging admin at `/admin/`. Sign in as `admin` with the existing local `SUNSHINE_PILOT_ADMIN_TOKEN` as the password. Set a separate `SUNSHINE_STAGING_LINK_SECRET` on Render and keep it stable so issued links remain valid.
+Render serves the staging admin at `/admin/`. The browser login uses `admin` and the password set in Render's `SUNSHINE_STAGING_ADMIN_PASSWORD`. Five failed sign-ins trigger a cooldown. The existing local `SUNSHINE_PILOT_ADMIN_TOKEN` authorizes sheet syncs and status checks. Keep `SUNSHINE_STAGING_LINK_SECRET` stable so issued links remain valid.
 
 To refresh recipients, read the latest `Recipients` tab and pipe the range's JSON `{ "values": [...] }` to `node --env-file=.env scripts/sync-staging.mjs`. A sync matches normalized primary email addresses. It updates names and sort order, adds new recipients, and archives rows removed from the sheet. It preserves existing links, sent dates, engagement timestamps, submissions, and review decisions. A changed email becomes a new active record and archives the old record with its history. An optional `sentByEmail` dictionary can seed message times verified in Gmail. The sheet's Sent date and the admin's Mark sent action also populate the initial-email timestamp.
 

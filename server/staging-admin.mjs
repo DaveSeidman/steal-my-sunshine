@@ -77,6 +77,9 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       sent_at timestamptz, clicked_at timestamptz, onboarded_at timestamptz,
       skipped_at timestamptz, watched_at timestamptz, review text, synced_at timestamptz NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS staging_admin_attempts (
+      slot boolean PRIMARY KEY CHECK (slot), failures integer NOT NULL, window_start timestamptz NOT NULL
+    );
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS media_hash text;
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_media ON staging_recipients (media_hash);
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
@@ -85,18 +88,30 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS poster bytea;`)
   })
   initialized.catch(error => console.error('Staging admin initialization:', error.code ?? error.name))
-  const sameHash = candidate => {
-    const stored = Buffer.from(env.SUNSHINE_PILOT_ADMIN_HASH, 'hex')
+  const sameHash = (candidate, expected) => {
+    const stored = Buffer.from(expected, 'hex')
     const supplied = Buffer.from(digest(candidate), 'hex')
     return stored.length === supplied.length && timingSafeEqual(stored, supplied)
   }
-  function authorized(req) {
+  const passwordHash = env.SUNSHINE_STAGING_ADMIN_PASSWORD
+    ? digest(env.SUNSHINE_STAGING_ADMIN_PASSWORD) : env.SUNSHINE_PILOT_ADMIN_HASH
+  async function adminStatus(req) {
     const header = req.headers.authorization ?? ''
-    if (header.length > 250) return false
-    if (header.startsWith('Bearer ')) return sameHash(header.slice(7))
-    if (!header.startsWith('Basic ')) return false
+    if (header.length > 250) return 401
+    if (header.startsWith('Bearer ')) return sameHash(header.slice(7), env.SUNSHINE_PILOT_ADMIN_HASH) ? 200 : 401
+    if (!header.startsWith('Basic ')) return 401
     const value = Buffer.from(header.slice(6), 'base64').toString()
-    return value.startsWith('admin:') && sameHash(value.slice(6))
+    const valid = value.startsWith('admin:') && sameHash(value.slice(6), passwordHash)
+    const increment = valid ? 0 : 1
+    const { rowCount } = await pool.query(`INSERT INTO staging_admin_attempts (slot,failures,window_start)
+      VALUES (true,$1,now())
+      ON CONFLICT (slot) DO UPDATE SET
+        failures = CASE WHEN $1=0 OR staging_admin_attempts.window_start <= now() - interval '15 minutes'
+          THEN $1 ELSE staging_admin_attempts.failures + $1 END,
+        window_start = CASE WHEN $1=0 OR staging_admin_attempts.window_start <= now() - interval '15 minutes'
+          THEN now() ELSE staging_admin_attempts.window_start END
+      WHERE staging_admin_attempts.failures < 5 OR staging_admin_attempts.window_start <= now() - interval '15 minutes'`, [increment])
+    return rowCount === 0 ? 429 : valid ? 200 : 401
   }
   async function lookup(hash) {
     if (!hash) return null
@@ -172,9 +187,16 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     if (!admin && !event && !manifest && !item) return false
 
     await initialized
-    if (admin && !authorized(req)) {
-      res.writeHead(401, { ...headers, 'WWW-Authenticate': 'Basic realm="Sunshine staging", charset="UTF-8"' }).end('Use your Sunshine admin credentials.')
-      return true
+    if (admin) {
+      const status = await adminStatus(req)
+      if (status === 429) {
+        res.writeHead(429, { ...headers, 'Retry-After': '900' }).end('Too many sign-in attempts. Try again in 15 minutes.')
+        return true
+      }
+      if (status === 401) {
+        res.writeHead(401, { ...headers, 'WWW-Authenticate': 'Basic realm="Sunshine staging", charset="UTF-8"' }).end('Use your Sunshine admin credentials.')
+        return true
+      }
     }
     if (!admin) {
       const origin = req.headers.origin
