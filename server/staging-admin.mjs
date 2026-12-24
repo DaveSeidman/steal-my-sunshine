@@ -42,7 +42,7 @@ function table(rows, tokenFor, formToken, syncedAt) {
     const form = (action, label) => `<form method="post" action="/admin/"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="formToken" value="${formToken(row.id, action)}"><button name="action" value="${action}">${label}</button></form>`
     return `<tr>
       <td><strong>${e(row.name)}</strong><small>${e(row.email)}</small>${row.active ? '' : '<small>Removed from sheet</small>'}</td>
-      <td>${timestamp(sent)}${sent ? form('undo-sent', 'Undo Mark Sent') : form('sent', 'Mark sent')}
+      <td><div class="sent-status">${timestamp(sent)}${sent ? form('undo-sent', 'Undo Mark Sent') : form('sent', 'Mark sent')}</div>
         <div class="invite-copy"><button type="button" data-copy-invite>Copy invite link</button><span role="status"></span>
         <input aria-label="Invitation link" readonly value="${invite}" hidden></div></td>
       <td>${timestamp(row.clicked_at)}</td><td>${timestamp(row.onboarded_at)}</td>
@@ -63,6 +63,7 @@ h1{font:2.5rem/1.1 Georgia,serif;margin:.2rem 0}.meta,.empty,small{color:#d0b8c4
 .scroll{overflow:auto;border:1px solid #684d60;border-radius:.7rem}table{border-collapse:collapse;width:100%;min-width:64rem;text-align:left}th,td{padding:.75rem;vertical-align:top;border-bottom:1px solid #4a3544}
 th{background:#302230}td:first-child{min-width:13rem}button,input{font:inherit}button{margin-top:.25rem;background:#432e3f;color:#ffdda0;border:1px solid #84697d;border-radius:.3rem;cursor:pointer}
 form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}summary{cursor:pointer}input[readonly]{width:11rem}time{white-space:nowrap}
+.sent-status{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.sent-status button{margin-top:0}
 .invite-copy [role=status]{margin-left:.35rem;color:#ffd182}</style></head>
 <body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern</p>
 <div class="scroll"><table><thead><tr><th>Recipient</th><th>Initial email</th><th>Clicked</th><th>Onboarded</th><th>Video submitted</th><th>Review</th><th>Skipped recording</th><th>Payoff started</th></tr></thead>
