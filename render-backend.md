@@ -18,6 +18,8 @@ Render serves the staging admin at `/admin/`. The browser login uses `admin` and
 
 To refresh recipients, read the latest `Recipients` tab and pipe the range's JSON `{ "values": [...] }` to `node --env-file=.env scripts/sync-staging.mjs`. A sync matches normalized primary email addresses. It updates names and sort order, adds new recipients, and archives rows removed from the sheet. It preserves existing links, sent dates, engagement timestamps, submissions, and review decisions. A changed email becomes a new active record and archives the old record with its history. An optional `sentByEmail` dictionary can seed message times verified in Gmail. The sheet's Sent date and the admin's Mark sent action also populate the initial-email timestamp.
 
+**Undo Mark Sent** clears the visible email status in staging. A sheet refresh preserves that correction until the recipient is marked sent again. Staging status changes do not write back to Google Sheets or change messages in Gmail.
+
 The invite tracks the first link open, completion of the handoff instructions, and when a valid video reaches storage. The watch-only link records the choice to skip, and starting the payoff records the playback separately. Approval makes the edited video eligible for the live relay and provides the household's payoff link for a manually sent email.
 
 Use **Copy invite link** on a recipient row to copy their seven-character invitation URL. Each code is issued once and survives sheet refreshes. Earlier links still resolve to the same recipient, and personalized payoff links retain their separate delivery tokens.

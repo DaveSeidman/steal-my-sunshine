@@ -38,10 +38,11 @@ function table(rows, tokenFor, formToken, syncedAt) {
     const token = tokenFor(row.id)
     const invite = row.invite_code ? `${pages}/instructions/?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
     const payoff = `${pages}/final/#delivery=${token}`
+    const sent = row.sent_undone_at ? null : row.sent_at
     const form = (action, label) => `<form method="post" action="/admin/"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="formToken" value="${formToken(row.id, action)}"><button name="action" value="${action}">${label}</button></form>`
     return `<tr>
       <td><strong>${e(row.name)}</strong><small>${e(row.email)}</small>${row.active ? '' : '<small>Removed from sheet</small>'}</td>
-      <td>${timestamp(row.sent_at)}${row.sent_at ? '' : form('sent', 'Mark sent')}
+      <td>${timestamp(sent)}${sent ? form('undo-sent', 'Undo Mark Sent') : form('sent', 'Mark sent')}
         <div class="invite-copy"><button type="button" data-copy-invite>Copy invite link</button><span role="status"></span>
         <input aria-label="Invitation link" readonly value="${invite}" hidden></div></td>
       <td>${timestamp(row.clicked_at)}</td><td>${timestamp(row.onboarded_at)}</td>
@@ -97,6 +98,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     );
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS media_hash text;
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS invite_code text;
+    ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS sent_undone_at timestamptz;
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_media ON staging_recipients (media_hash);
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_code ON staging_recipients (invite_code);
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
@@ -295,14 +297,19 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       const fields = new URLSearchParams(await readBody(req,4096) ?? '')
       const id = fields.get('id') ?? ''
       const action = fields.get('action')
-      if (!uuid.test(id) || !['sent','approved','denied'].includes(action)) { json(res,422,{error:'Invalid action.'}); return true }
+      if (!uuid.test(id) || !['sent','undo-sent','approved','denied'].includes(action)) { json(res,422,{error:'Invalid action.'}); return true }
       const submittedToken = fields.get('formToken') ?? ''
       if (!/^[A-Za-z0-9_-]{43}$/.test(submittedToken)
         || !timingSafeEqual(Buffer.from(submittedToken), Buffer.from(formToken(id, action)))) {
         json(res,403,{error:'Refresh the admin page and try again.'}); return true
       }
-      if (action === 'sent') await pool.query('UPDATE staging_recipients SET sent_at=coalesce(sent_at,now()) WHERE id=$1',[id])
-      else await pool.query(`UPDATE staging_recipients s SET review=$2 FROM pilot_recordings p
+      if (action === 'sent') {
+        await pool.query(`UPDATE staging_recipients SET sent_at=now(),sent_undone_at=NULL
+          WHERE id=$1 AND (sent_at IS NULL OR sent_undone_at IS NOT NULL)`, [id])
+      } else if (action === 'undo-sent') {
+        await pool.query(`UPDATE staging_recipients SET sent_undone_at=now()
+          WHERE id=$1 AND sent_at IS NOT NULL AND sent_undone_at IS NULL`, [id])
+      } else await pool.query(`UPDATE staging_recipients s SET review=$2 FROM pilot_recordings p
         WHERE s.id=$1 AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash) AND ($2='denied' OR p.state='ready')`,[id,action])
       res.writeHead(303,{...headers,Location:'/admin/'}).end()
     } else if (['/admin','/admin/'].includes(path) && req.method === 'GET') {
