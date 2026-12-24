@@ -17,6 +17,13 @@ const handle = previewOnly || pilot ? null : createSubmissionsHandler({
 
 const port = Number(process.env.PORT ?? 8080)
 createServer({ requestTimeout: 120_000 }, (request, response) => {
+  if ((request.method === 'GET' || request.method === 'HEAD') && request.url?.split('?', 1)[0] === '/') {
+    response.writeHead(302, {
+      Location: 'https://daveseidman.github.io/steal-my-sunshine/instructions/',
+      'Cache-Control': 'no-store',
+    }).end()
+    return
+  }
   if (pilot) {
     void pilot(request, response).catch(error => {
       console.error('Pilot request:', error.code ?? error.name)
