@@ -2,13 +2,9 @@ import { readInvitationEmail } from './invitation-link'
 import { stagingToken } from './staging-link'
 
 const countdownSeconds = 3
-const catchSeconds = 2
-const handoffSeconds = 10
 const minimumRecordingSeconds = 6
-const recordingSeconds = handoffSeconds + 2
-const catchCue = '← catch the sun from here'
-const passCue = 'hot potato that sun!'
-const tossCue = 'toss it that way! →'
+const recordingSeconds = 12
+const playCue = 'Play hot potato or keepie uppie'
 
 function mirrorForRecording(preview: HTMLVideoElement, source: MediaStream) {
   const canvas = document.createElement('canvas')
@@ -187,7 +183,7 @@ export function setupRecording() {
       await preview.play()
       if (current !== request) return
       ready.hidden = false
-      status.textContent = 'Hold your phone upright. Leave space for the sunshine on both sides.'
+      status.textContent = 'Hold your phone upright and leave room to play.'
       ready.focus({ preventScroll: true })
     } catch {
       if (current === request) showError('Couldn’t open the camera or microphone. Check your browser permissions and try again.')
@@ -216,7 +212,7 @@ export function setupRecording() {
     stop.disabled = true
     status.textContent = ''
     cue.hidden = false
-    cue.textContent = catchCue
+    cue.textContent = playCue
 
     try {
       const mirrored = mirrorForRecording(preview, stream)
@@ -270,8 +266,6 @@ export function setupRecording() {
       const seconds = Math.min(elapsed, recordingSeconds)
       stop.disabled = seconds < minimumRecordingSeconds
       timer.textContent = `00:${String(seconds).padStart(2, '0')}`
-      const prompt = seconds < catchSeconds ? catchCue : seconds < handoffSeconds ? passCue : tossCue
-      if (cue.textContent !== prompt) cue.textContent = prompt
       if (seconds >= recordingSeconds) finishRecording()
     }, 100)
   }

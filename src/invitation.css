@@ -115,6 +115,7 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 }
 .recording-timer { bottom: 2dvh; background: #af192b }
 .handoff-cue { top: 2dvh; background: #171319e0 }
+.camera-view .handoff-cue { width: max-content; max-width: 95%; white-space: normal; text-wrap: balance }
 .shutter {
   display: grid;
   place-items: center;
