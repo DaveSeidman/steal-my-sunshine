@@ -8,10 +8,10 @@
   <meta name="theme-color" content="#1b121c">
   <title>A little sunshine needs a hand</title>
   <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
-  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-CwvYTuOm.js"></script>
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-XW7FRRS7.js"></script>
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/invitation-link-DPMABNgn.js">
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/staging-link-Dd4ow8WJ.js">
-  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-CSZ5p9JP.css">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-BaLxoCLI.css">
 </head>
 <body>
   <main>
@@ -43,10 +43,10 @@
       </div>
       <div class="demo">
         <video id="handoff-demo" muted loop playsinline preload="none"
-          poster="/steal-my-sunshine/test-videos/instructions/hot-potato-silhouettes.jpg"
-          data-src="/steal-my-sunshine/test-videos/instructions/hot-potato-silhouettes.mp4"
+          poster="/steal-my-sunshine/test-videos/instructions/hot-potato-shadows.jpg"
+          data-src="/steal-my-sunshine/test-videos/instructions/hot-potato-shadows.mp4"
           aria-label="Four people pass the sunshine back and forth."></video>
-        <img id="handoff-fallback" data-src="/steal-my-sunshine/test-videos/instructions/hot-potato-silhouettes.gif"
+        <img id="handoff-fallback" data-src="/steal-my-sunshine/test-videos/instructions/hot-potato-shadows.gif"
           alt="Four people pass the sunshine back and forth." hidden>
       </div>
       <ol class="guide-copy">
@@ -78,12 +78,20 @@
       <div class="camera-actions" id="camera-actions">
         <button class="button button-secondary camera-back" type="button" data-step="how">Back</button>
         <button class="button camera-advance" id="check-camera" type="button">Next</button>
-        <button class="button camera-advance" id="start-recording" type="button" hidden>Ready!</button>
+        <button class="shutter shutter-record camera-advance" id="start-recording" type="button" aria-label="Record" title="Record" hidden></button>
         <button class="shutter" id="stop-recording" type="button" aria-label="Stop recording" hidden></button>
         <form class="review-actions" id="review-actions" hidden>
+          <div class="review-fields">
+            <label>Name
+              <input type="text" id="clip-name" name="displayName" autocomplete="name" placeholder="Family or individual" maxlength="80" required>
+            </label>
+            <label>City (optional)
+              <input type="text" id="clip-city" name="city" autocomplete="address-level2" maxlength="80">
+            </label>
+          </div>
           <label class="pilot-consent" id="pilot-consent" hidden>
             <input type="checkbox">
-            I agree to share this video with the Seidmans and have fal.ai edit it for the holiday card.
+            I agree to share my clip and caption in the holiday card and have fal.ai edit the video.
           </label>
           <button class="button button-secondary" id="retake" type="button">Retake</button>
           <button class="button" id="submit-recording" type="submit">Submit</button>
@@ -93,10 +101,7 @@
       <div class="camera-thanks" id="camera-thanks" hidden>
         <h2 id="thanks-title" tabindex="-1">Thanks for helping with our special delivery…</h2>
         <p>Watch your email to see when it arrives!</p>
-        <div class="thanks-preview" id="thanks-preview" hidden>
-          <p id="delivery-preview-status" role="status">Preview only. This recording stays on this device.</p>
-          <a class="button button-secondary" href="/steal-my-sunshine/preview-email-response/">Preview the delivery email</a>
-        </div>
+        <p id="delivery-preview-status" role="status" hidden></p>
       </div>
       <audio id="recording-music" preload="none" loop data-src="/steal-my-sunshine/music/recording-steal-my-sunshine-full-25s.mp3"></audio>
     </section>
