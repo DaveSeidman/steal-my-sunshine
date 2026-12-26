@@ -4,6 +4,8 @@ import { stagingToken } from './staging-link'
 const countdownSeconds = 3
 const minimumRecordingSeconds = 6
 const recordingSeconds = 10
+// The recording track starts 25 seconds into the original song.
+const recordingMusicCue = 29 - 25
 const playCue = 'Play hot potato or keepie uppie'
 
 function mirrorForRecording(preview: HTMLVideoElement, source: MediaStream) {
@@ -280,6 +282,7 @@ export function setupRecording() {
     status.textContent = ''
     countdown.textContent = String(countdownSeconds)
     countdown.hidden = false
+    music.currentTime = recordingMusicCue
     void music.play().catch(() => {
       if (panel.dataset.phase === 'countdown') status.textContent = 'Music is unavailable. The countdown will continue.'
     })
