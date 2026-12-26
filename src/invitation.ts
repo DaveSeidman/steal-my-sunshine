@@ -20,6 +20,13 @@ const beach = document.querySelector<HTMLVideoElement>('#beach')!
 const beachFallback = document.querySelector<HTMLImageElement>('#beach-fallback')!
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const userAgent = navigator.userAgent
+const isTablet = /iPad|Tablet|Kindle|Silk/i.test(userAgent)
+  || (/Android/i.test(userAgent) && !/Mobile/i.test(userAgent))
+  || (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
+const isPhone = /iPhone|iPod|Android|Mobile/i.test(userAgent)
+document.getElementById('camera-device')!.textContent = isTablet ? 'tablet' : isPhone ? 'phone' : 'computer'
+
 function showBeachGif() {
   beachFallback.src ||= beachFallback.dataset.src!
   beachFallback.hidden = false

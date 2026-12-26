@@ -3,7 +3,7 @@ import { stagingToken } from './staging-link'
 
 const countdownSeconds = 3
 const minimumRecordingSeconds = 6
-const recordingSeconds = 12
+const recordingSeconds = 10
 const playCue = 'Play hot potato or keepie uppie'
 
 function mirrorForRecording(preview: HTMLVideoElement, source: MediaStream) {
