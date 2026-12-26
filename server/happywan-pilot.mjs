@@ -9,6 +9,7 @@ import ffmpeg from '@ffmpeg-installer/ffmpeg'
 import ffprobe from '@ffprobe-installer/ffprobe'
 import pg from 'pg'
 import { createStagingAdmin } from './staging-admin.mjs'
+import { readSubmissionCaption } from './submissions.mjs'
 
 const execute = promisify(execFile)
 const model = 'alibaba/happy-wan/edit-video'
@@ -39,7 +40,9 @@ export function createHappyWanPilot(env) {
     result bytea,
     error text,
     updated_at timestamptz NOT NULL DEFAULT now()
-  )`)
+  );
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS display_name text;
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS city text;`)
   initialized.catch(error => console.error('Pilot storage initialization:', error.code ?? error.name))
   const staging = createStagingAdmin(pool, env, invites, initialized)
 
@@ -208,7 +211,7 @@ ${sizing}\n${relighting}`,
     response.setHeader('Vary', 'Origin')
     if (request.method === 'OPTIONS') return response.writeHead(204, {
       'Access-Control-Allow-Methods': 'PUT',
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID, X-Submission-Name, X-Submission-City',
     }).end()
 
     if (request.method === 'GET' && hash === env.SUNSHINE_PILOT_ADMIN_HASH) {
@@ -237,6 +240,8 @@ ${sizing}\n${relighting}`,
     }
     const type = request.headers['content-type']?.split(';')[0]
     if (type !== 'video/mp4' && type !== 'video/webm') return json(response, 415, { error: 'Record in MP4 or WebM.' })
+    const caption = readSubmissionCaption(request.headers)
+    if (!caption) return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
     if (Number(request.headers['content-length']) > maxUpload) return json(response, 413, { error: 'This recording is larger than 32 MB.' })
     if (receiving >= 2) return json(response, 503, { error: 'Uploads are busy. Try Submit again.' })
     receiving++
@@ -256,8 +261,9 @@ ${sizing}\n${relighting}`,
         : size >= 8 && video.readUInt32BE(0) === 0x1a45dfa3
       if (!readable) return json(response, 422, { error: 'Could not read this recording. Try a new take.' })
       await initialized
-      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source) VALUES ($1,$2,$3)
-        ON CONFLICT (invite_hash) DO NOTHING`, [storageHash, id, video])
+      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city)
+        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (invite_hash) DO NOTHING`,
+      [storageHash, id, video, caption.displayName, caption.city])
       const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [storageHash])
       if (row.submission_id !== id) return json(response, 409, { error: 'This invitation already has a recording.' })
       json(response, 202, { id, status: 'received' })

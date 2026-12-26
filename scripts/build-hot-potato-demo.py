@@ -1,4 +1,4 @@
-"""Key a green-screen clip into the silent dotted hot-potato guide."""
+"""Key a green-screen clip into the silent, ping-pong hot-potato guide."""
 
 import argparse
 import math
@@ -10,10 +10,9 @@ import numpy as np
 
 WIDTH, HEIGHT = 480, 420
 BACKGROUND = np.array((28, 18, 27))  # BGR for the guide's #1b121c.
-INK = np.array((216, 226, 252))
 KEY = (0, 200, 0)
 OUTPUT = Path("public/test-videos/instructions")
-STEM = "hot-potato-silhouettes"
+STEM = "hot-potato-shadows"
 
 
 def fit_frame(source):
@@ -97,40 +96,19 @@ def track_ball(candidates_by_frame):
     return result
 
 
-def sample_contour(contour, count):
-    points = contour[:, 0].astype(float)
-    points = sum(np.roll(points, offset, axis=0) for offset in range(-3, 4)) / 7
-    closed = np.vstack((points, points[0]))
-    arclength = np.r_[0, np.cumsum(np.linalg.norm(np.diff(closed, axis=0), axis=1))]
-    offsets = np.linspace(0, arclength[-1], count, endpoint=False)
-    return np.column_stack([np.interp(offsets, arclength, component) for component in closed.T])
-
-
-def draw_outlines(frame, matte, previous):
-    contours, _ = cv2.findContours(matte, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    current = []
-    available = list(previous)
-    for contour in sorted(contours, key=cv2.contourArea, reverse=True):
-        if cv2.contourArea(contour) < 190:
-            continue
-        x, y, width, height = cv2.boundingRect(contour)
-        center = np.array((x + width / 2, y + height / 2))
-        length = cv2.arcLength(contour, True)
-        candidate = min(available, key=lambda track: np.linalg.norm(track[0] - center), default=None)
-        if candidate is not None and np.linalg.norm(candidate[0] - center) < 45 and 0.65 < length / candidate[1] < 1.5:
-            available = [track for track in available if track is not candidate]
-            last_center, _, last_dots = candidate
-            dots = sample_contour(contour, len(last_dots))
-            predicted = last_dots + center - last_center
-            shifts = [np.roll(dots, i, axis=0) for i in range(len(dots))]
-            closest = min(shifts, key=lambda candidate_dots: np.mean((candidate_dots - predicted)**2))
-            dots = 0.88 * closest + 0.12 * predicted
-        else:
-            dots = sample_contour(contour, max(10, round(length / 6.2)))
-        current.append((center, length, dots))
-        for point in dots:
-            cv2.circle(frame, tuple(np.round(point * 16).astype(int)), 26, INK.tolist(), -1, cv2.LINE_AA, shift=4)
-    return current
+def draw_shadows(matte, prop):
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(matte, connectivity=8)
+    areas = stats[:, cv2.CC_STAT_AREA]
+    people = areas >= 190
+    people[0] = False
+    if prop is not None:
+        center, radius = prop
+        x, y = np.round(center).astype(int)
+        label = labels[y, x]
+        if label and areas[label] <= 3 * math.pi * radius**2:
+            people[label] = False
+    edges = cv2.GaussianBlur(people[labels].astype(np.float32), (3, 3), 0)
+    return np.rint(BACKGROUND * (1 - 0.5 * edges[..., None])).astype(np.uint8)
 
 
 def draw_sun(frame, center):
@@ -169,27 +147,19 @@ def render(source):
     video = OUTPUT / f"{STEM}.mp4"
     process = subprocess.Popen([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
-        "-video_size", f"{WIDTH}x{HEIGHT}", "-framerate", str(fps), "-i", "-", "-an",
+        "-video_size", f"{WIDTH}x{HEIGHT}", "-framerate", str(fps * 2), "-i", "-", "-an",
         "-c:v", "libx264", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(video),
     ], stdin=subprocess.PIPE)
-    tracks = []
+    # Reverse the sequence without repeating either turn-around frame.
+    ping_pong = [*range(len(mattes)), *range(len(mattes) - 2, 0, -1)]
     with process.stdin as pipe:
-        for index, matte in enumerate(mattes):
-            if ball[index] is not None:
-                center, size = ball[index]
-                cv2.circle(matte, tuple(np.round(center).astype(int)), math.ceil(size + 1), 0, -1)
-                matte = cv2.morphologyEx(matte, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-            frame = np.empty((HEIGHT, WIDTH, 3), dtype=np.uint8)
-            frame[:] = BACKGROUND
-            tracks = draw_outlines(frame, matte, tracks)
-            if ball[index] is not None:
-                draw_sun(frame, center)
-            if index == len(mattes) // 4:
+        for frame_number, index in enumerate(ping_pong):
+            prop = ball[index]
+            frame = draw_shadows(mattes[index], prop)
+            if prop is not None:
+                draw_sun(frame, prop[0])
+            if frame_number == len(mattes) // 3:
                 cv2.imwrite(str(OUTPUT / f"{STEM}.jpg"), frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
-            # A short fade at the loop seam avoids a hard jump between different poses.
-            opacity = min(1, (index + 1) / 5, (len(mattes) - index) / 5)
-            if opacity < 1:
-                frame = np.rint(frame * opacity + BACKGROUND * (1 - opacity)).astype(np.uint8)
             pipe.write(frame.tobytes())
     if process.wait() != 0:
         raise RuntimeError("FFmpeg could not encode the guide.")

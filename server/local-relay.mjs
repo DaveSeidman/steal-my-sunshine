@@ -83,6 +83,10 @@ export function createLocalRelay({ directory, password, python }) {
     );
     UPDATE entries SET status = 'queued' WHERE status = 'processing';
   `)
+  const columns = database.prepare('PRAGMA table_info(entries)').all()
+  for (const column of ['displayName', 'city']) {
+    if (!columns.some(info => info.name === column)) database.exec(`ALTER TABLE entries ADD COLUMN ${column} TEXT`)
+  }
   const seed = database.prepare(`INSERT OR IGNORE INTO entries (id, token, filename, position, status, duration)
     VALUES (?, ?, ?, ?, 'ready', ?)`)
   for (const [name, clip] of samples) {
@@ -141,9 +145,15 @@ export function createLocalRelay({ directory, password, python }) {
   }
 
   function accept(id, filename) {
-    database.prepare(`INSERT OR IGNORE INTO entries (id, token, filename, position)
-      VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM entries))`)
-      .run(id, 'sun-' + randomBytes(24).toString('hex'), filename)
+    let caption = {}
+    try {
+      caption = JSON.parse(readFileSync(join(directory, id, 'submission.json'), 'utf8'))
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    database.prepare(`INSERT OR IGNORE INTO entries (id, token, filename, displayName, city, position)
+      VALUES (?, ?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM entries))`)
+      .run(id, 'sun-' + randomBytes(24).toString('hex'), filename, caption.displayName ?? null, caption.city ?? null)
     const entry = find.get(id)
     schedule()
     return { statusUrl: `/api/local-relay/status?hash=${entry.token}` }
@@ -168,7 +178,7 @@ export function createLocalRelay({ directory, password, python }) {
         ...noStore, 'Content-Type': 'text/html; charset=utf-8',
         'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
       }).end(adminPage(adminEntries.all().map(entry => ({
-        ...entry, name: samples.get(entry.filename)?.familyName || 'Guest family',
+        ...entry, name: samples.get(entry.filename)?.familyName || entry.displayName || 'Guest family',
       })), csrf))
       return
     }
@@ -248,7 +258,7 @@ export function createLocalRelay({ directory, password, python }) {
         if (sample) return sample
         const base = `/api/local-relay/media/${entry.id}`
         return {
-          id: entry.id, duration: entry.duration, familyName: 'Guest family', audioGain: 0.5,
+          id: entry.id, duration: entry.duration, familyName: entry.displayName || 'Guest family', city: entry.city, audioGain: 0.5,
           src: `${base}/video?hash=${token}`, poster: `${base}/poster?hash=${token}`,
         }
       })

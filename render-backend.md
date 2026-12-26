@@ -26,6 +26,8 @@ The live AI workflow asks guests to play hot potato or keepie uppie with a tenni
 
 The ending checks participation using the same invitation code that opened the watch-only relay. It offers the recording link when there is no submission and shows a status message when a clip is processing or awaiting review.
 
+The review screen collects a display name and an optional city. Uploads store these details beside the original recording and use them as the caption after approval.
+
 Use **Copy invite link** on a recipient row to copy their seven-character invitation URL. Each code is issued once and survives sheet refreshes. Earlier links still resolve to the same recipient, and personalized payoff links retain their separate delivery tokens.
 
 Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.

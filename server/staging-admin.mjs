@@ -47,6 +47,7 @@ function table(rows, tokenFor, formToken, syncedAt) {
         <input aria-label="Invitation link" readonly value="${invite}" hidden></div></td>
       <td>${timestamp(row.clicked_at)}</td><td>${timestamp(row.onboarded_at)}</td>
       <td>${timestamp(row.submitted_at)}${row.state ? `<small>${e(row.state.replaceAll('_', ' '))}</small>` : ''}
+        ${row.display_name ? `<small>${e([row.display_name, row.city].filter(Boolean).join(' · '))}</small>` : ''}
         ${row.error ? `<small>${e(row.error)}</small>` : ''}${row.submitted_at ? `<a href="/admin/media/${row.id}/source">Original</a>` : ''}
         ${row.state === 'ready' ? `<a href="/admin/media/${row.id}/result">Edit</a>` : ''}</td>
       <td>${row.review ? `<strong>${e(row.review)}</strong>` : '<span class="empty">—</span>'}
@@ -271,14 +272,14 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         if (view === 'guest') {
           await pool.query('UPDATE staging_recipients SET skipped_at=coalesce(skipped_at,now()) WHERE id=$1', [viewer.id])
         } else if (!canWatch) { json(res, 403, { error: 'Payoff is unavailable.' }); return true }
-        const { rows } = await pool.query(`SELECT s.id,p.duration,p.poster IS NOT NULL AS has_poster
+        const { rows } = await pool.query(`SELECT s.id,p.duration,p.display_name,p.city,p.poster IS NOT NULL AS has_poster
           FROM staging_recipients s JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
           WHERE s.review='approved' AND p.state='ready' AND p.result IS NOT NULL ORDER BY s.position,s.id`)
         const viewToken = mediaToken(viewer.id)
         const mediaUrl = (id, kind) => `${backend}/api/staging/media/${id}/${kind}?${new URLSearchParams({view:viewToken,mode:view === 'guest' ? 'guest' : 'delivery'})}`
         json(res, 200, {
           highlightId: view === 'guest' ? null : viewer.id,
-          clips: rows.map(row => ({ id: row.id, duration: row.duration || 12, familyName: 'Guest family', audioGain: 0.5,
+          clips: rows.map(row => ({ id: row.id, duration: row.duration || 12, familyName: row.display_name || 'Guest family', city: row.city, audioGain: 0.5,
             src: mediaUrl(row.id,'result'), poster: row.has_poster ? mediaUrl(row.id,'poster') : 'test-videos/relay-posters/start-teaser.jpg' })),
         })
       } else if (item && item[2] !== 'source' && canWatch && ['GET','HEAD'].includes(req.method)) {
@@ -326,7 +327,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         WHERE s.id=$1 AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash) AND ($2='denied' OR p.state='ready')`,[id,action])
       res.writeHead(303,{...headers,Location:'/admin/'}).end()
     } else if (['/admin','/admin/'].includes(path) && req.method === 'GET') {
-      const { rows } = await pool.query(`SELECT s.*,p.state,p.error,
+      const { rows } = await pool.query(`SELECT s.*,p.state,p.error,p.display_name,p.city,
         CASE WHEN p.submission_id IS NOT NULL THEN coalesce(p.submitted_at,p.updated_at) END AS submitted_at
         FROM staging_recipients s LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
         ORDER BY s.active DESC,s.position,s.id`)

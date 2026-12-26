@@ -48,9 +48,7 @@ export function setupRecording() {
   const actions = document.querySelector<HTMLElement>('#camera-actions')!
   const thanks = document.querySelector<HTMLElement>('#camera-thanks')!
   const thanksTitle = document.querySelector<HTMLElement>('#thanks-title')!
-  const thanksPreview = document.querySelector<HTMLElement>('#thanks-preview')!
   const deliveryStatus = document.querySelector<HTMLElement>('#delivery-preview-status')!
-  const deliveryPreview = thanksPreview.querySelector<HTMLAnchorElement>('a')!
   const view = document.querySelector<HTMLElement>('#camera-view')!
   const preview = document.querySelector<HTMLVideoElement>('#camera-preview')!
   const review = document.querySelector<HTMLVideoElement>('#recording-preview')!
@@ -59,6 +57,8 @@ export function setupRecording() {
   const stop = document.querySelector<HTMLButtonElement>('#stop-recording')!
   const retake = document.querySelector<HTMLButtonElement>('#retake')!
   const reviewActions = document.querySelector<HTMLFormElement>('#review-actions')!
+  const clipName = document.querySelector<HTMLInputElement>('#clip-name')!
+  const clipCity = document.querySelector<HTMLInputElement>('#clip-city')!
   const pilotConsent = document.querySelector<HTMLLabelElement>('#pilot-consent')!
   const consentInput = pilotConsent.querySelector('input')!
   const submit = document.querySelector<HTMLButtonElement>('#submit-recording')!
@@ -110,6 +110,7 @@ export function setupRecording() {
     take = undefined
     consentInput.checked = false
     submit.disabled = retake.disabled = false
+    clipName.disabled = clipCity.disabled = false
     submit.textContent = 'Submit'
     if (recordingUrl) {
       review.pause()
@@ -133,6 +134,8 @@ export function setupRecording() {
     if (music.readyState > HTMLMediaElement.HAVE_NOTHING) music.currentTime = 0
     releaseCamera()
     clearTake()
+    reviewActions.reset()
+    clipName.setCustomValidity('')
     panel.removeAttribute('data-phase')
     panel.setAttribute('aria-labelledby', 'camera-title')
     heading.hidden = actions.hidden = preview.hidden = false
@@ -295,7 +298,6 @@ export function setupRecording() {
 
   async function followLocalRender(url: string) {
     deliveryStatus.textContent = 'OpenCV is tracking your handoff. This is a local test.'
-    deliveryPreview.hidden = true
     for (let i = 0; i < 180 && !thanks.hidden; i++) {
       try {
         const response = await fetch(url, { cache: 'no-store' })
@@ -303,8 +305,6 @@ export function setupRecording() {
         if (thanks.hidden) return
         if (job.status === 'ready') {
           deliveryStatus.textContent = 'Your OpenCV test clip is in the relay.'
-          deliveryPreview.href = job.deliveryEmailUrl
-          deliveryPreview.hidden = false
           return
         }
         if (job.status === 'failed' || !response.ok) {
@@ -325,7 +325,7 @@ export function setupRecording() {
     panel.dataset.phase = 'submitted'
     panel.setAttribute('aria-labelledby', 'thanks-title')
     heading.hidden = actions.hidden = view.hidden = true
-    thanksPreview.hidden = !previewSubmission && !statusUrl
+    deliveryStatus.hidden = !statusUrl
     thanks.hidden = false
     thanksTitle.focus({ preventScroll: true })
     if (statusUrl) void followLocalRender(statusUrl)
@@ -333,6 +333,16 @@ export function setupRecording() {
 
   async function submitRecording() {
     if (!take || upload) return
+    const displayName = clipName.value.trim()
+    if (!displayName) {
+      clipName.setCustomValidity('Enter a name for your clip.')
+      clipName.reportValidity()
+      return
+    }
+    const caption = {
+      'X-Submission-Name': encodeURIComponent(displayName),
+      'X-Submission-City': encodeURIComponent(clipCity.value.trim()),
+    }
     if (previewSubmission && !localBackend) {
       showThanks()
       return
@@ -342,6 +352,7 @@ export function setupRecording() {
     const controller = new AbortController()
     upload = controller
     submit.disabled = retake.disabled = true
+    clipName.disabled = clipCity.disabled = true
     submit.textContent = 'Submitting…'
     status.textContent = previewSubmission ? 'Preparing your delivery preview…' : 'Uploading your recording…'
     const timeout = window.setTimeout(() => controller.abort(), 120_000)
@@ -349,7 +360,7 @@ export function setupRecording() {
       const response = pilotUpload
         ? await fetch(new URL('/api/pilot', pilotOrigin), {
             method: 'PUT',
-            headers: { Authorization: `Bearer ${pilotToken}`, 'X-Submission-ID': id },
+            headers: { ...caption, Authorization: `Bearer ${pilotToken}`, 'X-Submission-ID': id },
             body: video,
             signal: controller.signal,
           })
@@ -357,7 +368,7 @@ export function setupRecording() {
         ? await fetch('/api/preview-submissions', { method: 'POST', signal: controller.signal })
         : await fetch(new URL(`/api/submissions/${id}`, opencvSubmission ? location.origin : apiOrigin || location.origin), {
             method: 'PUT',
-            headers: opencvSubmission ? { 'X-Submission-Mode': 'opencv' } : { 'X-Submission-Email': replyEmail! },
+            headers: { ...caption, ...(opencvSubmission ? { 'X-Submission-Mode': 'opencv' } : { 'X-Submission-Email': replyEmail! }) },
             body: video,
             signal: controller.signal,
           })
@@ -368,11 +379,6 @@ export function setupRecording() {
         : receipt?.status === 'received' && receipt.id === id
       if (!response.ok || !confirmed) {
         throw new Error(receipt?.error || 'Submission didn’t finish. Try Submit again.')
-      }
-      if (previewSubmission) {
-        const url = new URL(receipt.deliveryEmailUrl, location.origin)
-        if (url.origin !== location.origin) throw new Error('The delivery preview link is unavailable.')
-        deliveryPreview.href = url.href
       }
       upload = undefined
       showThanks(opencvSubmission ? receipt.statusUrl : undefined)
@@ -388,6 +394,7 @@ export function setupRecording() {
       if (upload === controller) {
         upload = undefined
         submit.disabled = retake.disabled = false
+        clipName.disabled = clipCity.disabled = false
         submit.textContent = 'Submit'
       }
     }
@@ -396,6 +403,7 @@ export function setupRecording() {
   check.addEventListener('click', openCamera)
   ready.addEventListener('click', startCountdown)
   stop.addEventListener('click', finishRecording)
+  clipName.addEventListener('input', () => clipName.setCustomValidity(''))
   reviewActions.addEventListener('submit', event => {
     event.preventDefault()
     void submitRecording()

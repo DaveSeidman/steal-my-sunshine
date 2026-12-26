@@ -9,6 +9,18 @@ const idPattern = /^\/api\/submissions\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[8
 const mp4 = 'video/mp4'
 const webm = 'video/webm'
 
+export function readSubmissionCaption(headers) {
+  try {
+    const displayName = decodeURIComponent(headers['x-submission-name'] ?? '').trim()
+    const city = decodeURIComponent(headers['x-submission-city'] ?? '').trim()
+    if (!displayName || displayName.length > 80 || city.length > 80
+      || /[\u0000-\u001f\u007f]/.test(displayName + city)) return null
+    return { displayName, city: city || null }
+  } catch {
+    return null
+  }
+}
+
 function json(response, status, data) {
   response.writeHead(status, {
     'Content-Type': 'application/json',
@@ -58,7 +70,7 @@ export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPre
     if (match && request.method === 'OPTIONS') {
       response.writeHead(204, {
         'Access-Control-Allow-Methods': 'PUT, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, X-Submission-Email',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Submission-Email, X-Submission-Name, X-Submission-City',
       })
       return response.end()
     }
@@ -76,6 +88,8 @@ export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPre
     if ((!email && !wantsLocalTracking) || (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email)))) {
       return json(response, 422, { error: 'Enter an email address for your delivery.' })
     }
+    const caption = request.headers['x-submission-name'] === undefined ? {} : readSubmissionCaption(request.headers)
+    if (!caption) return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
     const length = Number(request.headers['content-length'])
     if (length > uploadLimit) return json(response, 413, { error: 'This clip is larger than 32 MB. Try a shorter take.' })
     if (activeUploads >= concurrentLimit) {
@@ -123,7 +137,7 @@ export function createSubmissionsHandler({ directory, allowedOrigin, deliveryPre
       const storageOptions = { flag: 'wx', mode: 0o600, flush: true }
       await writeFile(join(pendingPath, filename), video, storageOptions)
       await writeFile(join(pendingPath, 'submission.json'), JSON.stringify({
-        id, email: email ?? null, filename, receivedAt: new Date().toISOString(),
+        id, email: email ?? null, filename, receivedAt: new Date().toISOString(), ...caption,
       }), storageOptions)
       try {
         await rename(pendingPath, finalPath)
