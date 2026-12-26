@@ -57,3 +57,39 @@ test('admin can mark an email sent and undo it using authenticated form actions'
   assert.match(restored.body, /Mark sent/)
   assert.deepEqual(applied, [['sent', id], ['undo-sent', id]])
 })
+
+test('payoff participation status requires an invitation and reflects the stored recording', async () => {
+  let state
+  const pool = {
+    async query(sql, params) {
+      if (sql.includes('OR invite_code=')) {
+        return { rows: params[1] === 'AbC123x' ? [{ access_hash: 'test-invite', review: null }] : [] }
+      }
+      if (sql.startsWith('SELECT state FROM pilot_recordings')) {
+        assert.deepEqual(params, ['test-invite'])
+        return { rows: state ? [{ state }] : [] }
+      }
+      return { rows: [] }
+    },
+  }
+  const stage = createStagingAdmin(pool, {
+    SUNSHINE_STAGING_LINK_SECRET: 'staging test secret',
+    SUNSHINE_PILOT_ADMIN_HASH: createHash('sha256').update('test-admin-token').digest('hex'),
+  }, new Map(), Promise.resolve())
+  async function participation(code) {
+    const req = { method: 'GET', headers: {} }
+    const res = {
+      setHeader() {},
+      writeHead(status) { this.status = status; return this },
+      end(body) { this.body = JSON.parse(body); return this },
+    }
+    await stage.handle(req, res, new URL('http://localhost/api/staging/participation?email=test@example.com'), null, code)
+    return res
+  }
+  assert.equal((await participation()).status, 403)
+  assert.equal((await participation('AbC123x')).body.state, 'eligible')
+  state = 'queued'
+  assert.equal((await participation('AbC123x')).body.state, 'processing')
+  state = 'ready'
+  assert.equal((await participation('AbC123x')).body.state, 'review')
+})

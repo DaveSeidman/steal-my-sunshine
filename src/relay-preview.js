@@ -1,6 +1,7 @@
 import { clips as sampleClips, endingLoopSource, mobileRelaySource, relayMusicSource } from './relay-timeline.mjs'
 import { sampleRevealHash, sampleRevealClipIndex } from './reveal-sample.ts'
 import { recordStagingEvent, stagingRequest, stagingToken } from './staging-link.ts'
+import { readInvitationEmail } from './invitation-link.ts'
 
 const asset = path => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
 const isReveal = /\/final\/?$/.test(location.pathname)
@@ -26,7 +27,7 @@ async function openRelay() {
         const manifest = await response.json()
         const clips = [...sampleClips.slice(0,-1), ...manifest.clips, sampleClips.at(-1)]
         initializeRelay(clips.findIndex(clip => clip.id === manifest.highlightId), clips, !manifest.clips.length,
-          () => recordStagingEvent(token, 'watched', !delivery))
+          () => recordStagingEvent(token, 'watched', !delivery), delivery ? null : skip)
         return
       }
     } catch {
@@ -57,7 +58,7 @@ async function openRelay() {
 
 void openRelay()
 
-function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch) {
+function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch, skipToken) {
   const rail = document.getElementById('rail')
   const stage = document.getElementById('stage')
   const tiles = clips.map((clip, index) => {
@@ -103,12 +104,14 @@ function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch) {
   const poemLines = [...opening.querySelectorAll('.poem-line')]
   const endingPoem = document.querySelector('.ending-poem')
   const endingInvite = document.getElementById('ending-invite')
+  const endingStatus = document.getElementById('ending-status')
   const startButton = document.getElementById('start-chain')
   const playbackAction = document.getElementById('playback-action')
   const narrowViewport = window.matchMedia('(max-aspect-ratio: 3/4)')
   let sequenceIndex = 0
   let transitioning = false
   let mobileVideo = null
+  let endingPromptShown = false
 
   function useGifFallback() {
     if (opening.hidden || opening.classList.contains('is-dismissed')) return
@@ -268,19 +271,43 @@ function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch) {
     endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.add('is-visible'))
   }
 
-  function showEndingInvite() {
-    if (!endingInvite.hidden) return
+  async function showEndingInvite() {
+    if (endingPromptShown) return
+    endingPromptShown = true
     const inviteUrl = __PAGES_BUILD__
       ? new URL(asset('instructions/'), window.location.origin).href
       : 'https://daveseidman.github.io/steal-my-sunshine/instructions/'
     const subject = 'Can you help us pass the sunshine?'
     const body = [
-      'We’d love to add your family to our holiday card!',
+      'We’d love to add you to our holiday card!',
       `See how to join: ${inviteUrl}`,
-      'To join, film a short vertical video of your family catching something yellow from the left and passing it out on the right. Reply to this email with the video, your family name, and your city.',
+      'Film a short vertical video playing hot potato or keepie uppie with a tennis ball or something yellow, then reply with the clip.',
     ].join('\n\n')
     endingInvite.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     endingInvite.hidden = false
+    if (!skipToken) return
+    try {
+      const response = await stagingRequest('participation', skipToken, { cache: 'no-store' })
+      if (!response.ok) return
+      const { state } = await response.json()
+      if (state === 'eligible') {
+        const recordingUrl = new URL(inviteUrl)
+        const email = readInvitationEmail(location.search)
+        if (email) recordingUrl.searchParams.set('email', email)
+        if (skipToken.length === 7) recordingUrl.searchParams.set('i', skipToken)
+        else recordingUrl.hash = new URLSearchParams({ pilot: skipToken }).toString()
+        endingInvite.href = recordingUrl.href
+        endingInvite.textContent = 'Add your clip to the card'
+      } else if (state === 'processing' || state === 'review') {
+        endingInvite.hidden = true
+        endingStatus.textContent = state === 'processing'
+          ? 'Your video is still processing. Come back a little later!'
+          : 'Your video is waiting for review. Come back a little later!'
+        endingStatus.hidden = false
+      }
+    } catch {
+      // Keep the share action available if the status check fails.
+    }
   }
 
   function watchEnding(video) {

@@ -217,8 +217,9 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     const admin = /^\/admin(?:\/|$)/.test(path)
     const event = /^\/api\/staging\/event\/(clicked|onboarded|skipped|watched)$/.exec(path)
     const manifest = path === '/api/staging/reveal'
+    const participation = path === '/api/staging/participation'
     const item = /^\/(?:admin|api\/staging)\/media\/([0-9a-f-]{36})\/(source|result|poster)$/.exec(path)
-    if (!admin && !event && !manifest && !item) return false
+    if (!admin && !event && !manifest && !participation && !item) return false
 
     await initialized
     if (admin) {
@@ -255,6 +256,17 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         const column = stages.get(name)
         await pool.query(`UPDATE staging_recipients SET ${column}=coalesce(${column},now()) WHERE id=$1`, [viewer.id])
         res.writeHead(204, headers).end()
+      } else if (participation && req.method === 'GET') {
+        const { rows: [recording] } = await pool.query('SELECT state FROM pilot_recordings WHERE invite_hash=$1',
+          [viewer.legacy_hash ?? viewer.access_hash])
+        let state = 'eligible'
+        if (recording) {
+          if (viewer.review === 'approved') state = 'approved'
+          else if (viewer.review === 'denied' || recording.state === 'failed') state = 'submitted'
+          else if (recording.state === 'ready' || recording.state === 'needs_review') state = 'review'
+          else state = 'processing'
+        }
+        json(res, 200, { state })
       } else if (manifest && req.method === 'GET') {
         if (view === 'guest') {
           await pool.query('UPDATE staging_recipients SET skipped_at=coalesce(skipped_at,now()) WHERE id=$1', [viewer.id])

@@ -84,13 +84,13 @@ export function createHappyWanPilot(env) {
         resolution: '480p',
         audio: false,
         reference_image_urls: [referenceUrl],
-        prompt: `Find the one ball the people are actively passing, tossing, or tapping up, and replace it with a single realistic amber sun. Keep the original people, camera, and framing. Use Image 1 for the sun's surface and color.
+        prompt: `Find the one prop being actively passed, tossed, juggled, or tapped up, and replace it with a single realistic amber sun. The prop may be a ball, a hacky sack, or a small plush toy. Keep the original people, camera, and framing. Use Image 1 for the sun's surface and color.
 
-Opening: The sun starts just beyond the left edge of the image. During the first second, animate it crossing into frame from the viewer's left and meeting the ball's first visible position or the first player's hands, blending into the first natural movement. Remove the original ball wherever it would otherwise appear as a second object during the entrance.
+Opening: The sun starts just beyond the left edge of the image. During the first second, animate it crossing into frame from the viewer's left and meeting the prop's first visible position, blending into the first natural movement. Remove the original prop wherever it would otherwise appear as a second object during the entrance.
 
-Middle: Use the ball's actual position and movement, including throws, taps, drops, and pickups. Preserve hand and body movement and keep hands, faces, and foreground objects correctly in front of the sun whenever they occlude the ball.
+Middle: Use the prop's actual position and movement, including throws, taps, drops, and pickups. Preserve hand and body movement and keep hands, faces, and foreground objects correctly in front of the sun whenever they occlude the prop.
 
-Ending: During the final second, carry the same sun from its last natural position on a smooth toss arc toward the viewer's right until it leaves the frame completely. Create this motion in the sun itself. The players' gestures stay as recorded. Remove the source ball during the exit. There is only one sun throughout.
+Ending: During the final second, carry the same sun from its last natural position on a smooth toss arc toward the viewer's right until it leaves the frame completely. Create this motion in the sun itself. The players' gestures stay as recorded. Remove the source prop during the exit. There is only one sun throughout.
 
 ${sizing}\n${relighting}`,
       }),

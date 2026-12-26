@@ -206,6 +206,7 @@
       white-space: nowrap;
     }
     .ending-invite:focus-visible { outline: .35dvh solid #fff6e6; outline-offset: .5dvh }
+    .ending-status { margin: 0; width: max-content; max-width: 80vw; white-space: normal; text-align: center; text-wrap: balance }
     .edge-fade { position: absolute; z-index: 10; inset-block: 0; width: 30dvh; pointer-events: none }
     .edge-fade.left { left: 0; background: linear-gradient(90deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
     .edge-fade.right { right: 0; background: linear-gradient(270deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
@@ -248,7 +249,8 @@
       <p class="poem-line">For Coconut to curl up tight.</p>
       <p class="poem-line">Happy holidays from the Seidmans.</p>
     </section>
-    <a class="ending-invite" id="ending-invite" hidden>Invite a family by email</a>
+    <a class="ending-invite" id="ending-invite" hidden>Invite someone by email</a>
+    <p class="ending-invite ending-status" id="ending-status" role="status" hidden></p>
     <button class="playback-action" id="playback-action" type="button" hidden></button>
   </main>
   <audio id="backing-track" preload="auto" loop></audio>

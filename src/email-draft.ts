@@ -27,15 +27,15 @@ const requestDraft = {
     'Thanks!\nThe Seidmans 🫶',
   ].join('\n\n'),
 }
-const responseCouplet = 'You caught the sun and gave it a throw.\nCome see your family steal the show!'
+const responseCouplet = 'You caught the sun and gave it a throw.\nNow it’s your turn to steal the show!'
 const responseDraft: typeof requestDraft = {
   subject: 'It worked! The delivery arrived!',
-  previewText: 'Your family’s in the sunshine line.',
+  previewText: 'Your clip is in the sunshine line.',
   body: [
     'Hi [first name],',
     'It worked! The delivery made it through,\nAnd there’s a little sunshine waiting for you.',
     responseCouplet,
-    '[Watch your family shine]',
+    '[Watch the card]',
     'Happy holidays,\nThe Seidmans 🫶',
   ].join('\n\n'),
 }
@@ -69,6 +69,9 @@ function restoreDraft(): Draft {
     }
     if (isResponse) {
       draft.body = draft.body.replace(/Your clip is in the sunshine line,\r?\nAnd now it’s your turn to shine!/, responseCouplet)
+        .replace('Come see your family steal the show!', 'Now it’s your turn to steal the show!')
+        .replace('[Watch your family shine]', '[Watch the card]')
+      if (draft.previewText === 'Your family’s in the sunshine line.') draft.previewText = responseDraft.previewText
     } else {
       draft.body = draft.body.replace(invitationTimeLine + ':', invitationTimeLine + '.')
     }

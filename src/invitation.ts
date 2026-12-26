@@ -1,6 +1,7 @@
 import './invitation.css'
 import { setupRecording } from './invitation-recording'
 import { recordStagingEvent, stagingToken } from './staging-link'
+import { readInvitationEmail } from './invitation-link'
 
 const pilotToken = stagingToken('pilot')
 if (pilotToken) {
@@ -8,6 +9,8 @@ if (pilotToken) {
   const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
   const payoff = new URL(watch.href)
   payoff.search = ''
+  const replyEmail = readInvitationEmail(location.search)
+  if (replyEmail) payoff.searchParams.set('email', replyEmail)
   payoff.hash = new URLSearchParams({ skip: pilotToken }).toString()
   watch.href = payoff.href
   watch.addEventListener('click', () => recordStagingEvent(pilotToken, 'skipped'))
