@@ -156,6 +156,7 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 @media (max-width: 750px) {
   .hero { grid-template-columns: 1fr }
   .hero-copy { padding: max(2dvh, env(safe-area-inset-top)) 6vw max(2dvh, env(safe-area-inset-bottom)); text-align: center }
+  .intro-actions { justify-content: center }
   .hero-media { grid-column: 1; grid-row: 1 }
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
 }
