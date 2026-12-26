@@ -100,7 +100,7 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 .camera-actions:has(.camera-advance:not([hidden])) .camera-back { grid-area: 2 / 2 }
 .camera-advance { grid-area: 2 / 3 }
 .camera-actions:has(.camera-advance:not([hidden])) #camera-status { grid-area: 1 / 1 / 2 / -1 }
-.camera-view { display: grid; position: relative; justify-self: center; grid-row: 2; width: min(100%, 47dvh); min-height: 0; background: #09070a; border-radius: .8rem; overflow: hidden; color: white }
+.camera-view { --shutter-size: clamp(3.2rem, 8.3dvh, 4.3rem); --shutter-inset: 2dvh; display: grid; position: relative; justify-self: center; grid-row: 2; width: min(100%, 47dvh); min-height: 0; background: #09070a; border-radius: .8rem; overflow: hidden; color: white }
 .camera-view video { width: 100%; height: 100%; min-height: 0; object-fit: cover }
 #camera-preview { transform: scaleX(-1) }
 .camera-setup:is([data-phase="countdown"], [data-phase="recording"], [data-phase="review"]) .setup-heading,
@@ -117,13 +117,17 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.recording-timer { bottom: 2dvh; background: #af192b }
+.recording-timer { bottom: calc(var(--shutter-inset) + var(--shutter-size) + 1dvh); background: #af192b }
 .handoff-cue { top: 2dvh; background: #171319e0 }
 .camera-view .handoff-cue { width: max-content; max-width: 95%; white-space: normal; text-wrap: balance }
 .shutter {
+  position: absolute;
+  bottom: var(--shutter-inset);
+  left: 50%;
+  transform: translateX(-50%);
   display: grid;
   place-items: center;
-  width: clamp(3.2rem, 8.3dvh, 4.3rem);
+  width: var(--shutter-size);
   aspect-ratio: 1;
   border: .18rem solid #fff;
   border-radius: 50%;
