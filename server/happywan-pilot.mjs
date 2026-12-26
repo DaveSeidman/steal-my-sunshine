@@ -84,13 +84,17 @@ export function createHappyWanPilot(env) {
         resolution: '480p',
         audio: false,
         reference_image_urls: [referenceUrl],
-        prompt: `Find the one prop being actively passed, tossed, juggled, or tapped up, and replace it with a single realistic amber sun. The prop may be a ball, a hacky sack, or a small plush toy. Keep the original people, camera, and framing. Use Image 1 for the sun's surface and color.
+        prompt: `Find the one prop being actively passed, tossed, juggled, or tapped up, and replace it with a single realistic amber sun. The prop may be a ball, a hacky sack, or a small plush toy. Keep the original people, fixed camera, and framing. Use Image 1 for the sun's surface and color.
 
-Opening: The sun starts just beyond the left edge of the image. During the first second, animate it crossing into frame from the viewer's left and meeting the prop's first visible position, blending into the first natural movement. Remove the original prop wherever it would otherwise appear as a second object during the entrance.
+RELAY SEAM: The outgoing and incoming shots show opposite halves of one parabolic toss moving from left to right. The apex is at the seam between shots. When the CENTER of the sun crosses either vertical edge, its height is exactly 25% of the frame measured down from the top. At that moment it travels horizontally to the right at roughly 90% of the frame width per second, with zero vertical speed. As a near-edge guide, when the center is 20% of the frame width inside either edge, its height is roughly 27% from the top. Keep the sun at the prop's depth through both handoffs, with the same apparent disk size near the seam. Never send it toward the camera or enlarge it into a foreground wipe.
 
-Middle: Use the prop's actual position and movement, including throws, taps, drops, and pickups. Preserve hand and body movement and keep hands, faces, and foreground objects correctly in front of the sun whenever they occlude the prop.
+OPENING (first second): Everyone visible turns their eyes and head toward screen left just before the sun arrives, then tracks it to the catcher. The first player reaches and catches it naturally where the recorded play begins. The sun enters across the LEFT edge at the apex and descends into the catch. This shot shows only the descending right half of the incoming arc. Hide the source prop during the entrance.
 
-Ending: During the final second, carry the same sun from its last natural position on a smooth toss arc toward the viewer's right until it leaves the frame completely. Create this motion in the sun itself. The players' gestures stay as recorded. Remove the source prop during the exit. There is only one sun throughout.
+PLAY: Follow the prop's actual position and movement, including throws, taps, drops, and pickups. Preserve the recorded gestures, timing, and body motion here, and respect hand, face, and foreground occlusion.
+
+ENDING (final second): The last player makes a small natural release, and everyone follows the sun toward screen right as it leaves. Show only the ascending left half of this toss. The sun rises continuously from the release to its apex at the RIGHT edge, flattening out to a horizontal tangent at the seam. Its center must never descend while it is inside this frame. Let the whole disk clear the right edge before the clip ends. Hide the source prop during the exit. Keep the reactions to small head turns, gaze, and the catch or release gestures. There is only one sun throughout.
+
+LIGHTING: Cast strong moving warm light onto nearby faces, hands, clothing, walls, and floor. Show sun rays where the scene gives them something to catch, and visibly shift cast shadows away from the sun as it moves. Let the spill and shadows fall away as the sun leaves.
 
 ${sizing}\n${relighting}`,
       }),

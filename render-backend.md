@@ -22,7 +22,7 @@ To refresh recipients, read the latest `Recipients` tab and pipe the range's JSO
 
 The invite tracks the first link open, completion of the handoff instructions, and when a valid video reaches storage. The watch-only link records the choice to skip, and starting the payoff records the playback separately. Approval makes the edited video eligible for the live relay and provides the household's payoff link for a manually sent email.
 
-The live AI workflow asks guests to play hot potato or keepie uppie with a tennis ball or yellow prop. Solo guests can juggle or use a hacky sack. HappyWan follows the prop during play and generates the sun's entrance from screen left and exit to screen right at the clip boundaries.
+The live AI workflow asks guests to play hot potato or keepie uppie with a tennis ball or yellow prop. Solo guests can juggle or use a hacky sack. HappyWan follows the prop during play. The prompt places the apex of the left-to-right toss at the seam, one-quarter down the frame. Each outgoing shot rises to that point and each incoming shot descends from it. The prompt also asks the players to track the sun and react at the catch and release.
 
 The ending checks participation using the same invitation code that opened the watch-only relay. It offers the recording link when there is no submission and shows a status message when a clip is processing or awaiting review.
 
