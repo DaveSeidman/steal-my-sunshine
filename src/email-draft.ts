@@ -15,13 +15,14 @@ const inviteUrl = new URL(destination, isLocalReveal ? routeBase : origin).href
 const teaser = 'test-videos/relay-email-sequential-fades.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
+const invitationTimeLine = "Gather up whoever's with you and we'll tell you what to do, it should only take a few minutes"
 const requestDraft = {
   subject: 'Are you guys around?',
   previewText: 'We have a special delivery that needs a hand.',
   body: [
     'Hi [first name],',
     'Could you help us with a special holiday delivery?',
-    "Gather up whoever's with you and we'll tell you what to do, it should only take a few minutes:",
+    invitationTimeLine + '.',
     '[Help with the delivery]',
     'Thanks!\nThe Seidmans 🫶',
   ].join('\n\n'),
@@ -68,6 +69,8 @@ function restoreDraft(): Draft {
     }
     if (isResponse) {
       draft.body = draft.body.replace(/Your clip is in the sunshine line,\r?\nAnd now it’s your turn to shine!/, responseCouplet)
+    } else {
+      draft.body = draft.body.replace(invitationTimeLine + ':', invitationTimeLine + '.')
     }
     return draft
   } catch {
