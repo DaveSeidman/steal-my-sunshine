@@ -28,9 +28,8 @@ h1 { margin: 1.35dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-s
 .button-secondary { border-color: #ffdfa076; background: #1b121c; color: #ffdfa0 }
 .intro-actions { transition: opacity 420ms ease }
 .intro-actions.is-waiting { opacity: 0; visibility: hidden }
-.watch-card { display: inline-block; color: #ffdfa0; font-size: clamp(.75rem, min(1.85dvh, 4vw), .95rem); line-height: 1.35; text-underline-offset: .2em }
+.watch-card { display: inline-block; color: #ffdfa0; font-size: min(clamp(.75rem, 1.85dvh, .95rem), 3.15cqw); line-height: 1.35; text-underline-offset: .2em; white-space: nowrap }
 .watch-card:focus-visible { outline: .15rem solid #fff2dc; outline-offset: .2rem }
-.watch-card { max-width: 30ch; text-wrap: balance }
 .setup {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -45,7 +44,7 @@ h1 { margin: 1.35dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-s
 h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
 .setup p { color: #ead8c9; font-size: clamp(.78rem, 2.35dvh, 1.1rem); line-height: 1.3 }
 .setup-heading, .guide-copy { width: min(100%, 64dvh); justify-self: center; container-type: inline-size }
-.setup-heading p, .guide-copy p { font-size: min(2.3dvh, 4.05cqw, 1.1rem); white-space: nowrap }
+.setup-heading p { font-size: min(2.3dvh, 4.05cqw, 1.1rem); white-space: nowrap }
 #setup-title { font-size: min(5dvh, 11.5cqw, 3.1rem); white-space: nowrap }
 #camera-title { font-size: min(5dvh, 9.5cqw, 3.1rem); white-space: nowrap }
 .guide {
@@ -72,9 +71,9 @@ h2 { font-size: clamp(1.25rem, 5dvh, 3.1rem); margin-bottom: .7dvh }
   object-fit: cover;
   mix-blend-mode: lighten;
 }
-.guide-copy { display: grid; gap: .8dvh; align-content: center }
-.guide-copy p { white-space: normal; text-wrap: balance }
-.guide-actions { display: grid; justify-items: center; gap: 1.25dvh }
+.guide-copy { display: grid; gap: .6dvh; align-content: center; margin: 0; padding-inline-start: 1.3em; text-align: left }
+.guide-copy li { color: #ead8c9; font-size: min(2.3dvh, 4.25cqw, 1.1rem); line-height: 1.3 }
+.guide-actions { display: grid; justify-items: center; gap: 1.25dvh; container-type: inline-size }
 .step-controls { display: flex; justify-content: center; align-items: center; gap: 1rem }
 .back { min-height: 2.75rem; padding: .35rem .8rem; border: 0; background: transparent; color: #ffdfa0; font: inherit; cursor: pointer }
 .back:focus-visible { outline: .15rem solid #fff2dc; outline-offset: .15rem }
