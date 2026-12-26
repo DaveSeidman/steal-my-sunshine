@@ -186,7 +186,7 @@ export function setupRecording() {
       await preview.play()
       if (current !== request) return
       ready.hidden = false
-      status.textContent = 'Hold your phone upright and leave room to play.'
+      status.textContent = ''
       ready.focus({ preventScroll: true })
     } catch {
       if (current === request) showError('Couldn’t open the camera or microphone. Check your browser permissions and try again.')

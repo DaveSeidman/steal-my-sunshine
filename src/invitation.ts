@@ -33,6 +33,37 @@ function showBeachGif() {
   beach.hidden = true
 }
 
+function animateWelcomeHeadline() {
+  document.querySelector('.eyebrow')!.classList.add('is-revealing')
+  const headline = document.querySelector<HTMLElement>('#invite-title')!
+  const title = headline.textContent!.trim()
+  headline.setAttribute('aria-label', title)
+  const letters = document.createElement('span')
+  letters.setAttribute('aria-hidden', 'true')
+  const startDelay = 300
+  const stagger = 27
+  const revealDuration = 330
+  let index = 0
+  for (const word of title.split(' ')) {
+    if (index) letters.append(' ')
+    const group = document.createElement('span')
+    group.className = 'title-word'
+    for (const character of word) {
+      const letter = document.createElement('span')
+      letter.className = 'title-letter'
+      if (index % 5 === 1) letter.classList.add('has-sparkle')
+      letter.textContent = character
+      letter.style.setProperty('--reveal-delay', `${startDelay + index * stagger}ms`)
+      letter.style.setProperty('--reveal-duration', `${revealDuration}ms`)
+      group.append(letter)
+      index++
+    }
+    letters.append(group)
+  }
+  headline.replaceChildren(letters)
+  return startDelay + (index - 1) * stagger + revealDuration
+}
+
 if (reducedMotion) {
   beach.autoplay = false
   beach.pause()
@@ -41,13 +72,16 @@ if (reducedMotion) {
   window.setTimeout(() => {
     if (beach.paused || beach.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) showBeachGif()
   }, 1500)
-  document.querySelectorAll('.poem p').forEach((line, index) => {
+  const poemStart = animateWelcomeHeadline() + 120
+  const poemLines = document.querySelectorAll('.poem p')
+  const lineStagger = 550
+  poemLines.forEach((line, index) => {
     line.classList.add('is-waiting')
-    window.setTimeout(() => line.classList.remove('is-waiting'), 350 + index * 650)
+    window.setTimeout(() => line.classList.remove('is-waiting'), poemStart + index * lineStagger)
   })
   const introActions = document.querySelector('.intro-actions')!
   introActions.classList.add('is-waiting')
-  window.setTimeout(() => introActions.classList.remove('is-waiting'), 2600)
+  window.setTimeout(() => introActions.classList.remove('is-waiting'), poemStart + poemLines.length * lineStagger)
 }
 
 const { reset: stopCamera, openCamera } = setupRecording()
