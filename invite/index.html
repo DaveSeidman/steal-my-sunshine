@@ -6,12 +6,12 @@
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#1b121c">
-  <title>A little sunshine needs a hand</title>
+  <title>Steal My Sunshine!</title>
   <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
-  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-DVt82HyT.js"></script>
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-34caBiqr.js"></script>
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/invitation-link-DPMABNgn.js">
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/staging-link-Dd4ow8WJ.js">
-  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-D24183Y0.css">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-CVm7qcVp.css">
 </head>
 <body>
   <main>
@@ -25,11 +25,12 @@
       <div class="hero-copy">
         <p class="eyebrow"><span>A Very Seidman Holiday Card</span></p>
         <h1 id="invite-title" tabindex="-1">Help us with a Special Delivery!</h1>
+        <p class="delivery-intro">We’re in Florida and need your help sending something back home.</p>
         <div class="poem">
           <p>Oops, Lorence went and snatched the sun!</p>
           <p>At this point, we might as well have some fun.</p>
-          <p>Now it’s your turn to shine …</p>
-          <p>Send us a smile and join the sunshine line.</p>
+          <p>A smile from you would make our day.</p>
+          <p>Snap us a photo to send it on its way.</p>
         </div>
         <div class="intro-actions">
           <button class="button" id="show-guide" type="button" data-step="how">Next <span class="button-arrow" aria-hidden="true">→</span></button>
@@ -43,15 +44,18 @@
         <p>Take or choose one photo with every face in view.</p>
         <p>We’ll turn your group into clay characters in the card.</p>
       </div>
-      <img id="photo-preview" class="photo-preview" alt="Your photo for the holiday card" hidden>
       <form id="photo-form" class="photo-form">
         <input id="photo-file" type="file" accept="image/*" hidden>
-        <input id="photo-capture" type="file" accept="image/*" capture="user" hidden>
-        <nav class="step-controls" aria-label="Instructions">
-          <button class="button button-secondary" type="button" data-step="intro"><span class="button-arrow" aria-hidden="true">←</span> Back</button>
-          <button class="button button-secondary" id="take-photo" type="button">Take a photo</button>
-          <button class="button" id="choose-photo" type="button">Choose a photo</button>
-        </nav>
+        <div id="photo-frame" class="photo-frame">
+          <video id="photo-camera" autoplay muted playsinline aria-label="Live camera preview" hidden></video>
+          <img id="photo-preview" class="photo-preview" alt="Your photo for the holiday card" hidden>
+          <p id="photo-face-count" class="photo-face-count" role="status" hidden></p>
+          <p id="photo-countdown" class="photo-countdown" role="status" hidden></p>
+        </div>
+        <div class="step-controls">
+          <button class="button" id="take-photo" type="button">Take a Photo</button>
+          <button class="button button-secondary" id="choose-photo" type="button">Upload a Photo</button>
+        </div>
         <fieldset class="photo-review" id="photo-review" hidden disabled>
           <div class="review-fields">
             <label>Name
