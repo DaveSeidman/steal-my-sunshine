@@ -28,12 +28,12 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
   position: absolute;
   top: -.1em;
   left: 62%;
-  width: .29em;
+  width: .43em;
   aspect-ratio: 1;
-  background: #ffe0a2;
+  background: radial-gradient(circle, #fffbe7 24%, #ffd480 58%, #ffab55 100%);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   pointer-events: none;
-  animation: title-sparkle 480ms ease-out calc(var(--reveal-delay) + 80ms) both;
+  animation: title-sparkle 1280ms ease-out calc(var(--reveal-delay) + 280ms) both;
 }
 .title-letter.has-sparkle:nth-child(even)::after { top: .45em; left: 75% }
 @keyframes eyebrow-reveal {
@@ -46,18 +46,19 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 }
 @keyframes title-sparkle {
   0% { opacity: 0; transform: translate(-50%, 15%) rotate(-18deg) scale(.2) }
-  35% { opacity: .95 }
-  100% { opacity: 0; transform: translate(-50%, -65%) rotate(26deg) scale(1.25) }
+  28%, 58% { opacity: 1 }
+  100% { opacity: 0; transform: translate(-50%, -85%) rotate(26deg) scale(1.18) }
 }
+.delivery-intro { margin-bottom: 1.6dvh; color: #fbe8d1; font-size: clamp(.9rem, 2.15dvh, 1.2rem); line-height: 1.4 }
+.delivery-intro, .poem p { transition: opacity 420ms ease, transform 420ms ease }
+.delivery-intro.is-waiting, .poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
 .poem { margin-bottom: 3dvh; container-type: inline-size; font: 1rem/1.45 Georgia, serif }
 .poem p { margin: .25em 0; font-size: min(2.05dvh, 4.8cqw, 1.25rem) }
-.poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
-.poem p { transition: opacity 420ms ease, transform 420ms ease }
 .button { display: inline-flex; align-items: center; gap: .65em; min-height: 2.75rem; padding: .75em 1.35em; border: 1px solid #ffdb95; border-radius: 5dvh; background: #ffcc74; color: #2d1921; font: 700 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer }
 .button:focus-visible { outline: .2rem solid #fff2dc; outline-offset: .24rem }
 .button:disabled { opacity: .65; cursor: wait }
 .button-secondary { border-color: #ffdfa076; background: var(--invite-background); color: #ffdfa0 }
-.intro-actions { display: flex; justify-content: flex-end; transition: opacity 420ms ease }
+.intro-actions { display: flex; justify-content: flex-start; transition: opacity 420ms ease }
 .button-arrow { font-size: .9em }
 .intro-actions.is-waiting { opacity: 0; visibility: hidden }
 .watch-card { display: inline-block; color: #ffdfa0; font-size: min(clamp(.75rem, 1.85dvh, .95rem), 3.15cqw); line-height: 1.35; text-underline-offset: .2em; white-space: nowrap }
@@ -75,7 +76,31 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 }
 .setup h2 { font-size: clamp(1.5rem, 5dvh, 3.1rem); margin-bottom: 1.2dvh }
 .setup p { color: #ead8c9; font-size: clamp(.88rem, 2.35dvh, 1.1rem); line-height: 1.45 }
-.photo-preview { display: block; width: 100%; height: min(34dvh, 26rem); object-fit: contain; border-radius: 1dvh }
+.photo-frame { position: relative; display: none; width: min(100%, 62dvh); height: min(45dvh, 28rem); overflow: hidden; border-radius: 1.6dvh; background: #100b12 }
+.photo-frame:has(:is(video, img):not([hidden])) { display: block }
+.photo-frame :is(video, img) { display: block; width: 100%; height: 100%; object-fit: contain }
+#photo-camera { transform: scaleX(-1); object-fit: cover }
+.photo-frame .photo-face-count, .photo-frame .photo-countdown { position: absolute; margin: 0; color: #fff; pointer-events: none }
+.photo-frame .photo-face-count {
+  top: 1.5dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .6dvh 1.5dvh;
+  border-radius: 3dvh;
+  background: #171319d9;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.photo-frame .photo-countdown {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0003;
+  font-size: clamp(3.2rem, 14dvh, 8rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 18px #0009;
+}
 .photo-form, .photo-review { display: grid; gap: 1.2dvh; justify-items: center }
 .photo-review { width: min(100%, 56dvh); padding: 0; margin: 0; border: 0 }
 .step-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .8dvh }
@@ -89,7 +114,8 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 #photo-status:empty { display: none }
 .guide { container-type: inline-size }
 .watch-card { justify-self: center }
-.photo-finish { place-items: center }
+.photo-finish { place-items: center; -webkit-tap-highlight-color: transparent }
+#thanks-title:focus { outline: none }
 .camera-thanks { display: grid; gap: 1.8dvh; max-width: min(100%, 62dvh) }
 .camera-thanks h2 { line-height: 1.24 }
 
@@ -108,5 +134,5 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .poem p { transition: none }
+  .delivery-intro, .poem p { transition: none }
 }

@@ -309,7 +309,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       : 'https://daveseidman.github.io/steal-my-sunshine/instructions/'
     const subject = 'Can you help us pass the sunshine?'
     const body = [
-      'We’d love to add you to our holiday card!',
+      'We’re sending some sunshine home from Florida, and we’d love your help!',
       `See how to join: ${inviteUrl}`,
       'Take one photo with everyone’s face in view, then reply with the photo. We’ll turn you into clay characters in the card.',
     ].join('\n\n')

@@ -22,12 +22,14 @@ const teaserAlt = 'Four claymation scenes from the sunshine relay.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
 const invitationTimeLine = "Gather up whoever's with you and we'll tell you what to do, it should only take a few minutes"
 const photoInvitation = "If you’re with friends or family, gather everyone up. All we need is one photo, and it only takes a minute."
+const floridaInvitation = 'We’re in Florida and need a hand sending something back home for the holidays.'
+const floridaThanks = 'Thanks for helping us bring a little Florida sunshine back home.'
 const requestDraft = {
   subject: 'Are you guys around?',
   previewText: 'We have a special delivery that needs a hand.',
   body: [
     'Hi [first name],',
-    'Could you help us with a special holiday delivery?',
+    floridaInvitation,
     photoInvitation,
     '[Help with the delivery]',
     'Thanks!\nThe Seidmans 🫶',
@@ -40,6 +42,7 @@ const responseDraft: typeof requestDraft = {
   body: [
     'Hi [first name],',
     'It worked! The delivery made it through,\nAnd there’s a little sunshine waiting for you.',
+    floridaThanks,
     responseCouplet,
     '[Watch the card]',
     'Happy holidays,\nThe Seidmans 🫶',
@@ -75,6 +78,7 @@ function restoreDraft(): Draft {
     }
     if (isResponse) {
       draft.body = draft.body.replace(/Your clip is in the sunshine line,\r?\nAnd now it’s your turn to shine!/, responseCouplet)
+        .replace('And there’s a little sunshine waiting for you.\n\n' + responseCouplet, 'And there’s a little sunshine waiting for you.\n\n' + floridaThanks + '\n\n' + responseCouplet)
         .replace('You caught the sun and gave it a throw.', 'Your photo helped the sunshine go.')
         .replace('Come see your family steal the show!', 'Now it’s your turn to steal the show!')
         .replace('[Watch your family shine]', '[Watch the card]')
@@ -82,6 +86,7 @@ function restoreDraft(): Draft {
     } else {
       draft.body = draft.body.replace(invitationTimeLine + ':', photoInvitation)
         .replace(invitationTimeLine + '.', photoInvitation)
+        .replace('Could you help us with a special holiday delivery?', floridaInvitation)
     }
     return draft
   } catch {

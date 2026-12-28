@@ -33,9 +33,9 @@ function animateWelcomeHeadline() {
   headline.setAttribute('aria-label', title)
   const letters = document.createElement('span')
   letters.setAttribute('aria-hidden', 'true')
-  const startDelay = 300
-  const stagger = 27
-  const revealDuration = 330
+  const startDelay = 480
+  const stagger = 58
+  const revealDuration = 690
   let index = 0
   for (const word of title.split(' ')) {
     if (index) letters.append(' ')
@@ -66,7 +66,7 @@ if (reducedMotion) {
     if (beach.paused || beach.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) showBeachGif()
   }, 1500)
   const poemStart = animateWelcomeHeadline() + 120
-  const poemLines = document.querySelectorAll('.poem p')
+  const poemLines = document.querySelectorAll('.delivery-intro, .poem p')
   const lineStagger = 550
   poemLines.forEach((line, index) => {
     line.classList.add('is-waiting')
@@ -84,7 +84,7 @@ function showStep(id: string) {
   target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
 }
 
-setupPhoto(pilotToken, () => {
+const photo = setupPhoto(pilotToken, () => {
   document.getElementById('camera-thanks')!.hidden = false
   showStep('photo-finish')
 })
@@ -94,6 +94,7 @@ for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]'
     const step = control.dataset.step!
     if (step === 'how' && pilotToken) recordStagingEvent(pilotToken, 'onboarded')
     showStep(step)
+    if (step === 'how') void photo.openCamera()
     if (step === 'intro' && !reducedMotion && beachFallback.hidden) {
       beach.play().catch(showBeachGif)
     } else {

@@ -36,14 +36,14 @@ export const clips = [
     familyName: 'The Friends’ Night Out Crew',
   },
   {
-    src: 'test-videos/coconut-clay-sun-landing.mp4',
-    poster: 'test-videos/relay-posters/clay-coconut.jpg',
+    src: 'test-videos/coconut-clay-window-sunrise.mp4',
+    poster: 'test-videos/relay-posters/coconut-clay-window.jpg',
     duration: 15,
-    entryAt: .68,
+    entryAt: .261,
     audioGain: 0,
   },
 ]
 
-export const endingLoopSource = 'test-videos/coconut-clay-ending-pingpong.mp4'
+export const endingLoopSource = 'test-videos/coconut-clay-window-pingpong.mp4'
 export const mobileRelaySource = 'test-videos/mobile-relay/rail-clay-photo-card.mp4'
 export const relayMusicSource = 'music/relay-steal-my-sunshine-24_5s.mp3'
