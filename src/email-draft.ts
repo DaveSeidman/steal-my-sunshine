@@ -12,7 +12,7 @@ const destination = isResponse
   ? 'final/?hash=' + (isLocalReveal ? localHash : sampleRevealHash)
   : 'instructions/' + (recipientEmail ? '?' + new URLSearchParams({ email: recipientEmail }) : '')
 const inviteUrl = new URL(destination, isLocalReveal ? routeBase : origin).href
-const teaser = 'test-videos/relay-email-sequential-fades.gif'
+const teaser = 'test-videos/clay-relay-email-teaser.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
 const invitationTimeLine = "Gather up whoever's with you and we'll tell you what to do, it should only take a few minutes"

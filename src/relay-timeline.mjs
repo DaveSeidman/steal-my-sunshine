@@ -1,10 +1,9 @@
 export const clips = [
   {
-    src: 'test-videos/start-video-relay-silent.mp4',
-    originalSource: 'test-videos/start-video.mp4',
-    inPoint: 3,
-    poster: 'test-videos/relay-posters/start.jpg',
+    src: 'test-videos/lorence-clay-locked-exit.mp4',
+    poster: 'test-videos/relay-posters/clay-start.jpg',
     duration: 10,
+    audioGain: 0,
     familyName: 'The Seidmans',
     city: 'Brooklyn, NY',
   },
@@ -33,12 +32,13 @@ export const clips = [
     city: 'Montclair, NJ',
   },
   {
-    src: 'test-videos/coconut-the-cat-final-portrait.mp4',
-    poster: 'test-videos/relay-posters/coconut.jpg',
+    src: 'test-videos/coconut-clay-sun-landing.mp4',
+    poster: 'test-videos/relay-posters/clay-coconut.jpg',
     duration: 15,
+    audioGain: 0,
   },
 ]
 
-export const endingLoopSource = 'test-videos/coconut-ending-pingpong.mp4'
-export const mobileRelaySource = 'test-videos/mobile-relay/rail-quieter-clips.mp4'
+export const endingLoopSource = 'test-videos/coconut-clay-ending-pingpong.mp4'
+export const mobileRelaySource = 'test-videos/mobile-relay/rail-clay-bookends.mp4'
 export const relayMusicSource = 'music/relay-steal-my-sunshine-24_5s.mp3'
