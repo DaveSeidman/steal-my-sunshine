@@ -99,21 +99,11 @@
       58%, 100% { transform: translateX(105%) }
     }
     .rail-window { position: absolute; inset: 0; overflow: hidden }
-    .rail { position: absolute; inset-block: 0; left: 0; display: flex; width: max-content; height: 100%; will-change: transform; transition: transform 760ms cubic-bezier(.2,.72,.2,1) }
+    .rail { position: absolute; inset-block: 0; left: 0; display: flex; width: max-content; height: 100%; will-change: transform }
     .tile { position: relative; flex: 0 0 var(--tile-width); width: var(--tile-width); height: 100dvh; overflow: hidden; background: #111014 }
     .tile img { display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; transition: filter 700ms ease, transform 700ms ease }
-    .tile video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; opacity: 0; transition: filter 700ms ease, opacity 360ms ease }
+    .tile video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; opacity: 0; transition: filter 700ms ease }
     .tile video.is-playing { opacity: 1 }
-    .mobile-relay-video {
-      position: absolute;
-      z-index: 1;
-      inset: 0 auto 0 calc(var(--clip-index, 0) * var(--tile-width));
-      width: var(--tile-width);
-      height: 100dvh;
-      object-fit: cover;
-      opacity: 0;
-    }
-    .mobile-relay-video.is-playing { opacity: 1 }
     .tile.is-upcoming img { filter: blur(.5dvh) brightness(.72); transform: scale(1.025) }
     .tile.is-past img, .tile.is-past video { filter: brightness(.52) saturate(.76) }
     .progress-track { position: absolute; z-index: 4; left: 12%; bottom: max(8dvh, env(safe-area-inset-bottom, 0px) + 7dvh); width: 76%; height: .36dvh; overflow: hidden; border-radius: .5dvh; background: rgb(255 255 255 / 34%); opacity: 0; pointer-events: none; box-shadow: 0 .12dvh .6dvh rgb(0 0 0 / 55%); transition: opacity 500ms ease }
@@ -221,7 +211,7 @@
     @media (max-aspect-ratio: 3/4) {
       :root { --tile-width: 80vw }
       .edge-fade { display: none }
-      .tile img, .tile video, .mobile-relay-video, .opening-teaser, .opening-teaser-fallback {
+      .tile img, .tile video, .opening-teaser, .opening-teaser-fallback {
         object-fit: contain;
         background: #08070a;
       }
