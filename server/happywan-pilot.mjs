@@ -14,7 +14,8 @@ import { readSubmissionCaption } from './submissions.mjs'
 const execute = promisify(execFile)
 const videoModel = 'alibaba/happy-wan/edit-video'
 const photoModel = 'alibaba/happy-wan/reference-to-video'
-const modelFor = job => job.source_format === 'photo' ? photoModel : videoModel
+const clayStillModel = 'openai/gpt-image-2/edit'
+const modelFor = job => job.request_model ?? (job.source_format === 'photo' ? photoModel : videoModel)
 const maxUpload = 32 * 1024 * 1024
 const maxOutput = 48 * 1024 * 1024
 const appOrigin = 'https://daveseidman.github.io'
@@ -45,7 +46,9 @@ export function createHappyWanPilot(env) {
   );
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS display_name text;
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS city text;
-  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS source_format text NOT NULL DEFAULT 'video';`)
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS source_format text NOT NULL DEFAULT 'video';
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS request_model text;
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS clay_still bytea;`)
   initialized.catch(error => console.error('Pilot storage initialization:', error.code ?? error.name))
   const staging = createStagingAdmin(pool, env, invites, initialized)
 
@@ -97,26 +100,38 @@ ${sizing}\n${relighting}`,
 
   async function queuePhoto(job) {
     const lifecycle = { lifecycle: { expiresIn: '1d' } }
+    if (!job.clay_still) {
+      const imageUrl = await fal.storage.upload(new File([job.source], 'group.jpg', { type: 'image/jpeg' }), lifecycle)
+      await submitJob(job, {
+        image_urls: [imageUrl], image_size: { width: 720, height: 1280 },
+        quality: 'medium', output_format: 'jpeg',
+        prompt: `Create the opening frame of a handmade British clay stop-motion holiday card from Image 1. Rebuild every foreground person as a charming sculpted plasticine puppet with big bead eyes, rounded cheeks and noses, molded hair, soft matte clay, fingerprints and tiny seams. Make expressive original caricatures. Clay puppet styling takes priority over exact facial likeness. Keep the number, general ages, skin tones, hairstyles and distinctive clothes of the intended foreground group. Omit passersby and background faces. Recreate the location from Image 1 using a cozy tabletop miniature set with tactile, painted materials and warm practical light. There must be no photographic skin, hair, or live-action elements.
+
+Frame the group together in a vertical 9:16 frame, far enough back for all faces and empty hands to be in view. Leave clear headroom in the top quarter. Arrange the puppets with room to reach toward each other. Have them look toward the upper left with gently expectant expressions. No Sun, no ball, no captions or drawn motion marks in this still.`,
+      }, clayStillModel)
+      return
+    }
+
     const reference = await readFile(new URL('./clay-motion-reference.mp4', import.meta.url))
     const [imageUrl, motionUrl] = await Promise.all([
-      fal.storage.upload(new File([job.source], 'group.jpg', { type: 'image/jpeg' }), lifecycle),
+      fal.storage.upload(new File([job.clay_still], 'clay-opening.jpg', { type: 'image/jpeg' }), lifecycle),
       fal.storage.upload(new File([reference], 'clay-motion.mp4', { type: 'video/mp4' }), lifecycle),
     ])
     await submitJob(job, {
       reference_image_urls: [imageUrl], reference_video_urls: [motionUrl],
       resolution: '480p', aspect_ratio: '9:16', audio: false, duration: 6,
-      prompt: `Make a charming handmade plasticine stop-motion film. Claymation takes priority over likeness, realism, and fidelity to the photo. Every person is a real-looking hand-sculpted miniature clay puppet, with round cheeks, bold eyes, simple expressive mouths, molded hair and clothes, thumbprints and small surface imperfections. Render the setting as a painted, fabricated miniature set. Clear puppet personalities and a warm tactile look matter more than exact facial traits. No photographic skin, live-action people, realistic hair strands, or inserted photo textures.
+      prompt: `Animate Image 1 as the actual opening stage. Preserve its handmade clay puppets, matte plasticine, big bead eyes, sculpted clothing, and painted miniature setting throughout. Use held poses and lively stop-motion timing. Clay character design takes priority over likeness or realism. No photographic faces, live-action elements, or changes to the puppet designs.
 
-Image 1 supplies the group, distinctive broad traits, familiar clothes, and setting. Keep the number and ages of the people in Image 1, regardless of the count in Video 1. Video 1 supplies the clay style and lively movement. Adapt the choreography to the size of the group. One person can catch, toss the Sun up once, catch again, then throw it out; a group can pass it between them. Keep all faces visible in a locked portrait shot.
+Keep the number and ages of the puppets in Image 1, regardless of the count in Video 1. Use Video 1 for the catch and throw beats and adapt them to the set. One person can juggle and then throw the Sun out. A group can pass it between them. Keep their faces and hands visible in a single locked portrait shot.
 
 One small solid amber clay Sun arcs into the shot from screen left, dropping from its apex 15% down the frame into two waiting hands. Each person looks at the Sun. Show the Sun's surface touching the fingers at every catch. It moves with the hands while being held, never ahead of them. On each throw, the thrower swings their hands while the Sun stays in contact. The Sun separates visibly from the fingertips at release, continues in the direction of the hands, and then travels freely in a parabolic path. No drifting prop, hand sliding, or throw with empty hands. Cast little moving patches of warm light onto the set and nearest puppet faces and hands. For the final toss, show the release clearly, then rise to a horizontal right-edge crossing 15% down from the top. Fully clear the right edge. No extra Sun, marks, arrows or words.`,
     })
   }
 
-  async function submitJob(job, input) {
+  async function submitJob(job, input, model = modelFor(job)) {
     await update(job.invite_hash, 'submitting')
     // An interrupted paid submission is reconciled manually to avoid duplicate renders.
-    const submission = await fetch(`https://queue.fal.run/${modelFor(job)}`, {
+    const submission = await fetch(`https://queue.fal.run/${model}`, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45_000),
       headers: {
         Authorization: `Key ${env.FAL_KEY}`,
@@ -128,15 +143,15 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
     if (!submission.ok) throw new Error(`fal queue rejected the request (${submission.status})`)
     const queued = await submission.json()
     if (typeof queued.request_id !== 'string' || !queued.request_id) throw new Error('fal queue returned no request ID')
-    await pool.query("UPDATE pilot_recordings SET state='queued', request_id=$2, updated_at=now() WHERE invite_hash=$1",
-      [job.invite_hash, queued.request_id])
+    await pool.query("UPDATE pilot_recordings SET state='queued', request_id=$2, request_model=$3, updated_at=now() WHERE invite_hash=$1",
+      [job.invite_hash, queued.request_id, model])
   }
 
-  async function fetchOutput(job, folder) {
-    const { status } = await fal.queue.status(modelFor(job), { requestId: job.request_id })
-    if (status !== 'COMPLETED') return
-    const result = await fal.queue.result(modelFor(job), { requestId: job.request_id })
-    const url = new URL(result.data.video.url)
+  async function downloadMedia(source, limit) {
+    if (typeof source !== 'string') {
+      throw Object.assign(new Error('Missing media URL'), { status: 422 })
+    }
+    const url = new URL(source)
     if (url.protocol !== 'https:' || !['fal.media', 'fal.run'].some(host => url.hostname === host || url.hostname.endsWith('.' + host))) {
       throw new Error('Unexpected fal output host')
     }
@@ -146,13 +161,37 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
     let length = 0
     for await (const chunk of output.body) {
       length += chunk.length
-      if (length > maxOutput) throw new Error('Output too large')
+      if (length > limit) throw new Error('Output too large')
       chunks.push(chunk)
     }
+    return Buffer.concat(chunks)
+  }
+
+  async function fetchOutput(job, folder) {
+    const model = modelFor(job)
+    const { status } = await fal.queue.status(model, { requestId: job.request_id })
+    if (status !== 'COMPLETED') {
+      await pool.query("UPDATE pilot_recordings SET updated_at=now() WHERE invite_hash=$1 AND state='queued' AND request_id=$2",
+        [job.invite_hash, job.request_id])
+      return
+    }
+    const result = await fal.queue.result(model, { requestId: job.request_id })
+    if (model === clayStillModel) {
+      const still = await downloadMedia(result.data.images?.[0]?.url, 8 * 1024 * 1024)
+      if (still[0] !== 0xff || still[1] !== 0xd8 || still[2] !== 0xff) {
+        throw Object.assign(new Error('Expected a JPEG clay still'), { status: 422 })
+      }
+      await pool.query(`UPDATE pilot_recordings SET state='received', clay_still=$3,
+        request_id=NULL, request_model=NULL, updated_at=now()
+        WHERE invite_hash=$1 AND state='queued' AND request_id=$2`,
+      [job.invite_hash, job.request_id, still])
+      return
+    }
+    const video = await downloadMedia(result.data.video?.url, maxOutput)
     const input = join(folder, 'original')
     const edit = join(folder, 'edit.mp4')
     const final = join(folder, 'final.mp4')
-    await writeFile(edit, Buffer.concat(chunks))
+    await writeFile(edit, video)
     if (job.source_format === 'photo') {
       await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', edit,
         '-map', '0:v:0', '-c:v', 'copy', '-an', '-movflags', '+faststart', final])
@@ -167,10 +206,10 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       const { stdout } = await ff(ffprobe.path, ['-v', 'error', '-show_entries', 'format=duration',
         '-of', 'default=noprint_wrappers=1:nokey=1', final])
       await ff(ffmpeg.path, ['-v', 'error', '-i', final, '-ss', '1', '-frames:v', '1', poster])
-      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, duration=$3, poster=$4, updated_at=now() WHERE invite_hash=$1",
+      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, duration=$3, poster=$4, clay_still=NULL, updated_at=now() WHERE invite_hash=$1",
         [job.invite_hash, await readFile(final), Number(stdout), await readFile(poster)])
     } else {
-      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, updated_at=now() WHERE invite_hash=$1",
+      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, clay_still=NULL, updated_at=now() WHERE invite_hash=$1",
         [job.invite_hash, await readFile(final)])
     }
   }
@@ -187,8 +226,8 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
         WHERE invite_hash=(SELECT invite_hash FROM pilot_recordings WHERE state='received'
           OR (state='preparing' AND updated_at < now() - interval '10 minutes')
           ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-        RETURNING invite_hash, source, source_format`)
-      const queued = await pool.query("SELECT invite_hash, request_id, source, source_format FROM pilot_recordings WHERE state='queued' ORDER BY updated_at LIMIT 2")
+        RETURNING invite_hash, source, source_format, clay_still`)
+      const queued = await pool.query("SELECT invite_hash, request_id, request_model, source, source_format FROM pilot_recordings WHERE state='queued' ORDER BY updated_at LIMIT 2")
       for (const job of [...rows, ...queued.rows]) {
         const folder = await mkdtemp(join(tmpdir(), 'sunshine-pilot-'))
         try {

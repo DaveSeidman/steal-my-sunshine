@@ -9,7 +9,7 @@ const fps = 20
 const fadeSeconds = .5
 const frame = 'scale=168:298:force_original_aspect_ratio=increase:flags=lanczos,crop=168:298,setsar=1'
 const dim = 'lutrgb=r=val*0.38:g=val*0.38:b=val*0.38'
-const output = process.argv[2] ?? 'public/test-videos/clay-relay-email-teaser.gif'
+const output = process.argv[2] ?? 'public/test-videos/clay-photo-email-teaser.gif'
 const sourceClips = clips.slice(0, 4)
 const work = await mkdtemp(join(tmpdir(), 'sunshine-email-'))
 

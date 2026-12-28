@@ -8,28 +8,25 @@ export const clips = [
     city: 'Brooklyn, NY',
   },
   {
-    src: 'test-videos/relay-audio/clip-1-happywan-final.mp4',
-    poster: 'test-videos/relay-posters/clip-1-happywan-final.jpg',
-    duration: 233 / 24,
-    audioGain: 0.5,
-    familyName: "The Worthington's",
-    city: 'Brooklyn, NY',
+    src: 'test-videos/clay-dinner.mp4',
+    poster: 'test-videos/relay-posters/clay-dinner.jpg',
+    duration: 145 / 24,
+    audioGain: 0,
+    familyName: 'The Dinner Crew',
   },
   {
-    src: 'test-videos/relay-audio/clip-2-happywan-final.mp4',
-    poster: 'test-videos/relay-posters/clip-2-happywan-final.jpg',
-    duration: 221 / 24,
-    audioGain: 0.5,
-    familyName: 'The Smiths',
-    city: 'Santa Monica, CA',
+    src: 'test-videos/clay-subway.mp4',
+    poster: 'test-videos/relay-posters/clay-subway.jpg',
+    duration: 145 / 24,
+    audioGain: 0,
+    familyName: 'The Subway Crew',
   },
   {
-    src: 'test-videos/relay-audio/clip-3-happywan-final.mp4',
-    poster: 'test-videos/relay-posters/clip-3-happywan-final.jpg',
-    duration: 237 / 24,
-    audioGain: 0.5,
-    familyName: 'The Parkers',
-    city: 'Montclair, NJ',
+    src: 'test-videos/clay-friend-group.mp4',
+    poster: 'test-videos/relay-posters/clay-friend-group.jpg',
+    duration: 145 / 24,
+    audioGain: 0,
+    familyName: 'The Friends’ Night Out Crew',
   },
   {
     src: 'test-videos/coconut-clay-sun-landing.mp4',
@@ -40,5 +37,5 @@ export const clips = [
 ]
 
 export const endingLoopSource = 'test-videos/coconut-clay-ending-pingpong.mp4'
-export const mobileRelaySource = 'test-videos/mobile-relay/rail-clay-bookends.mp4'
+export const mobileRelaySource = 'test-videos/mobile-relay/rail-clay-photo-card.mp4'
 export const relayMusicSource = 'music/relay-steal-my-sunshine-24_5s.mp3'

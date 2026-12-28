@@ -1,16 +1,16 @@
 # Steal My Sunshine backend on Render
 
-The backend takes a short family recording, prepares a sun enhanced clip for review, and emails participants when the finished relay is ready. The invitation page shows the poem and opening teaser. The finished relay and Coconut ending become available through the delivery email once the host publishes the chain.
+Guests send one photo. The staging worker makes a sculpted clay still with GPT Image 2, then animates that still with HappyWan and the clay motion reference. The host reviews the result and sends the payoff link manually.
 
 ## Upload intake
 
 [The Render Blueprint](render.yaml) starts the service on the Free plan in preview mode. It listens on port 8080 and serves `/healthz` while durable storage is being set up. GitHub Pages continues to use its built-in preview flow.
 
-The upload API supports MP4 and WebM up to 32 MB. With `SUNSHINE_PREVIEW_ONLY` disabled and `UPLOAD_DIR` on a private persistent volume, it returns a receipt after saving the recording and reply address. Retries reuse the submission ID. To enable real uploads from GitHub Pages, first configure durable storage and then set `VITE_UPLOAD_API_ORIGIN` when running `npm run build:pages`.
+The staging invitation uses `PUT /api/pilot` with a personalized invite token. The browser prepares a JPEG from the selected photo. The service accepts up to 32 MB and remembers the submission ID so retries don't create duplicate jobs. Existing MP4 and WebM submissions remain supported by the worker.
 
 Run `npm run dev` to test locally on port 8080. Vite saves local test uploads in `steal-my-sunshine-submissions` under the system temporary directory, outside the web root.
 
-The two-household HappyWan pilot uses `SUNSHINE_HAPPYWAN_PILOT=1` with `DATABASE_URL`, `FAL_KEY`, `SUNSHINE_PILOT_INVITES` and `SUNSHINE_PILOT_ADMIN_HASH`. The service stores original and rendered clips in private Postgres, with one edit per invitation. Only pilot links from a Pages build with `VITE_PILOT_API_ORIGIN` use this path. Review the status and export each clip before the Free Render Postgres instance expires after 30 days. The pilot uses 480p, restores the recording's original audio, and requests a one-day lifetime for media hosted by fal. Review and delivery are manual.
+The staging service uses `SUNSHINE_HAPPYWAN_PILOT=1` with `DATABASE_URL`, `FAL_KEY`, `SUNSHINE_PILOT_INVITES` and `SUNSHINE_PILOT_ADMIN_HASH`. Postgres stores the original upload, the provider request ID for the active stage, and the approved result. The intermediate clay still is saved before animation and cleared when the video is ready. The finished photo clip is silent, six seconds, portrait, and 480p. fal media has a requested lifetime of one day. The Pages build points to the worker through `VITE_PILOT_API_ORIGIN`.
 
 ## Live staging
 
@@ -20,25 +20,25 @@ To refresh recipients, read the latest `Recipients` tab and pipe the range's JSO
 
 **Undo Mark Sent** clears the visible email status in staging. A sheet refresh preserves that correction until the recipient is marked sent again. Staging status changes do not write back to Google Sheets or change messages in Gmail.
 
-The invite tracks the first link open, completion of the handoff instructions, and when a valid video reaches storage. The watch-only link records the choice to skip, and starting the payoff records the playback separately. Approval makes the edited video eligible for the live relay and provides the household's payoff link for a manually sent email.
+The invite tracks the first link open, entry into the photo screen, and when a valid submission reaches storage. The watch-only link records the choice to skip, and starting the payoff records playback separately. Approval makes the generated clip eligible for the relay and provides the recipient's payoff link for a manually sent email.
 
-The live AI workflow asks guests to play hot potato or keepie uppie with a tennis ball or yellow prop. Solo guests can juggle or use a hacky sack. HappyWan follows the prop during play. The prompt places the apex of the left-to-right toss at the seam, one-quarter down the frame. Each outgoing shot rises to that point and each incoming shot descends from it. The prompt also asks the players to track the sun and react at the catch and release.
+The photo flow asks for everyone's face in one image. It favors handmade clay character design in the still and directs the video model to preserve those puppets. The motion prompt asks for visible hand contact at catches and releases and uses the relay seam about 15% down from the top.
 
-The ending checks participation using the same invitation code that opened the watch-only relay. It offers the recording link when there is no submission and shows a status message when a clip is processing or awaiting review.
+The ending checks participation using the invitation code that opened the watch-only relay. It offers the photo link when there is no submission and shows a status message when a clip is processing or awaiting review.
 
-The review screen collects a display name and an optional city. Uploads store these details beside the original recording and use them as the caption after approval.
+The review screen collects a display name and an optional city. Uploads store these details beside the original file and use them as the caption after approval.
 
 Use **Copy invite link** on a recipient row to copy their seven-character invitation URL. Each code is issued once and survives sheet refreshes. Earlier links still resolve to the same recipient, and personalized payoff links retain their separate delivery tokens.
 
-Open `/preview-email-request/?email=family%40example.com` to personalize the request email before copying or downloading it. Its links carry the address to `/instructions/?email=family%40example.com` for the upload. Real submissions require a personalized link. Open `/instructions/?preview=1` to try the thank-you and delivery email screens without uploading. Public staging uses that preview flow automatically until a Render endpoint is configured.
+Use the recipient's invitation code in `/preview-email-request/?i=CODE` to preview an email with their working CTA. Replace `CODE` with the seven-character code shown in the invite link. Open `/instructions/?preview=1` to try the photo and thank-you screens without uploading to fal.
 
-On the local dev server, Submit in preview mode calls `POST /api/preview-submissions`. The mock receipt links to the local response email preview, whose button opens the sample payoff. This request carries no recording or email address.
+On the local dev server, **Send photo** calls `POST /api/preview-submissions`. The request carries neither the photo nor an email address.
 
 ### OpenCV and relay administration
 
 With FFmpeg installed, create a local Python environment using `python3 -m venv .venv` and install dependencies with `.venv/bin/pip install -r requirements-opencv.txt`. An alternate Python executable can be set with `SUNSHINE_OPENCV_PYTHON`.
 
-Open [the OpenCV recording flow](http://localhost:8080/instructions/?processing=opencv) and submit a shot with a moving yellow prop. The local queue tracks one prop and adds the rendered clip before Coconut. The thank-you screen links to the delivery email preview when the render finishes. That email opens a local relay with the test clip highlighted. This flow uses no fal credits and sends no email.
+The legacy local OpenCV API can process a recorded yellow prop and add its clip before Coconut. The current invitation uses the photo flow.
 
 Open [the local admin page](http://localhost:8080/admin/) with username `admin`. The dev server generates a password in `steal-my-sunshine-submissions/admin-password` under the system temporary directory. Set `SUNSHINE_ADMIN_PASSWORD` before starting Vite to use your own password. Moves, removals, and restorations persist in local SQLite. Removed clips appear dimmed in admin and can still be previewed there. Restoring a clip returns it to its saved position and reactivates its reveal link. The OpenCV queue, admin page, and processed clips are served by the local backend.
 

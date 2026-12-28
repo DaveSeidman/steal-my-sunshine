@@ -6,14 +6,19 @@ const origin = 'https://daveseidman.github.io/steal-my-sunshine/'
 const isResponse = /\/preview-email-response\/?$/.test(location.pathname)
 const routeBase = new URL(import.meta.env.BASE_URL, location.origin)
 const recipientEmail = readInvitationEmail(location.search)
-const localHash = new URLSearchParams(location.search).get('hash') ?? ''
+const params = new URLSearchParams(location.search)
+const localHash = params.get('hash') ?? ''
 const isLocalReveal = isResponse && import.meta.env.BASE_URL === '/' && /^sun-[0-9a-f]{48}$/.test(localHash)
+const inviteParams = new URLSearchParams()
+const inviteCode = params.get('i')
+if (inviteCode && /^[A-Za-z0-9]{7}$/.test(inviteCode)) inviteParams.set('i', inviteCode)
+if (recipientEmail) inviteParams.set('email', recipientEmail)
 const destination = isResponse
   ? 'final/?hash=' + (isLocalReveal ? localHash : sampleRevealHash)
-  : 'instructions/' + (recipientEmail ? '?' + new URLSearchParams({ email: recipientEmail }) : '')
+  : 'instructions/' + (inviteParams.size ? '?' + inviteParams : '')
 const inviteUrl = new URL(destination, isLocalReveal ? routeBase : origin).href
-const teaser = 'test-videos/clay-relay-email-teaser.gif'
-const teaserAlt = 'Four scenes of families passing sunshine.'
+const teaser = 'test-videos/clay-photo-email-teaser.gif'
+const teaserAlt = 'Four claymation scenes from the sunshine relay.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
 const invitationTimeLine = "Gather up whoever's with you and we'll tell you what to do, it should only take a few minutes"
 const photoInvitation = "If you’re with friends or family, gather everyone up. All we need is one photo, and it only takes a minute."

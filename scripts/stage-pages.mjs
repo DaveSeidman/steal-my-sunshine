@@ -7,7 +7,7 @@ const relayAssets = [
   relayMusicSource,
   'test-videos/clay-start-teaser.mp4',
   'test-videos/clay-start-teaser.gif',
-  'test-videos/clay-relay-email-teaser.gif',
+  'test-videos/clay-photo-email-teaser.gif',
   'test-videos/relay-posters/clay-start-teaser.jpg',
   endingLoopSource,
   mobileRelaySource,
