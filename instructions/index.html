@@ -8,10 +8,10 @@
   <meta name="theme-color" content="#1b121c">
   <title>A little sunshine needs a hand</title>
   <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
-  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-DKQibeH0.js"></script>
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-DVt82HyT.js"></script>
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/invitation-link-DPMABNgn.js">
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/staging-link-Dd4ow8WJ.js">
-  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-DgE01IqK.css">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-D24183Y0.css">
 </head>
 <body>
   <main>
@@ -29,7 +29,7 @@
           <p>Oops, Lorence went and snatched the sun!</p>
           <p>At this point, we might as well have some fun.</p>
           <p>Now it’s your turn to shine …</p>
-          <p>Catch the sun and pass it down the line.</p>
+          <p>Send us a smile and join the sunshine line.</p>
         </div>
         <div class="intro-actions">
           <button class="button" id="show-guide" type="button" data-step="how">Next <span class="button-arrow" aria-hidden="true">→</span></button>
@@ -39,48 +39,20 @@
 
     <section class="setup guide" id="how" aria-labelledby="setup-title" hidden>
       <div class="setup-heading">
-        <h2 id="setup-title" tabindex="-1">Steal My Sunshine</h2>
+        <h2 id="setup-title" tabindex="-1">Send us a smile</h2>
+        <p>Take or choose one photo with every face in view.</p>
+        <p>We’ll turn your group into clay characters in the card.</p>
       </div>
-      <div class="demo">
-        <video id="handoff-demo" muted loop playsinline preload="none"
-          poster="/steal-my-sunshine/test-videos/instructions/hot-potato-shadows.jpg"
-          data-src="/steal-my-sunshine/test-videos/instructions/hot-potato-shadows.mp4"
-          aria-label="Four people pass the sunshine back and forth."></video>
-        <img id="handoff-fallback" data-src="/steal-my-sunshine/test-videos/instructions/hot-potato-shadows.gif"
-          alt="Four people pass the sunshine back and forth." hidden>
-      </div>
-      <ol class="guide-copy">
-        <li><strong>Lights:</strong> Grab something yellow you can toss around <span aria-hidden="true">🎾</span></li>
-        <li><strong>Camera:</strong> Prop up your <span id="camera-device">device</span> and get everyone in frame <span aria-hidden="true">👬</span></li>
-        <li><strong>Action:</strong> Get the Sun moving and keep it up for 10 seconds <span aria-hidden="true">🎬</span></li>
-      </ol>
-      <div class="guide-actions">
+      <img id="photo-preview" class="photo-preview" alt="Your photo for the holiday card" hidden>
+      <form id="photo-form" class="photo-form">
+        <input id="photo-file" type="file" accept="image/*" hidden>
+        <input id="photo-capture" type="file" accept="image/*" capture="user" hidden>
         <nav class="step-controls" aria-label="Instructions">
           <button class="button button-secondary" type="button" data-step="intro"><span class="button-arrow" aria-hidden="true">←</span> Back</button>
-          <button class="button" type="button" data-step="camera-setup">Next <span class="button-arrow" aria-hidden="true">→</span></button>
+          <button class="button button-secondary" id="take-photo" type="button">Take a photo</button>
+          <button class="button" id="choose-photo" type="button">Choose a photo</button>
         </nav>
-        <a class="watch-card" href="/steal-my-sunshine/final/?watch=1">I don't want to help or be part of the card but I still want to see it!</a>
-      </div>
-    </section>
-
-    <section class="setup camera-setup" id="camera-setup" aria-labelledby="camera-title" hidden>
-      <div class="setup-heading" id="camera-heading">
-        <h2 id="camera-title" tabindex="-1">Get in frame.</h2>
-        <p>Keep your prop in view while you play.</p>
-      </div>
-      <div class="camera-view" id="camera-view" hidden>
-        <video id="camera-preview" muted playsinline aria-label="Your camera framing preview"></video>
-        <video id="recording-preview" controls playsinline hidden aria-label="Your recorded clip"></video>
-        <p class="recording-timer" id="recording-timer" aria-label="Recording timer" hidden>00:00</p>
-        <p class="camera-countdown" id="camera-countdown" role="status" aria-live="assertive" hidden></p>
-        <p class="handoff-cue" id="handoff-cue" role="status" hidden></p>
-        <button class="shutter shutter-record" id="start-recording" type="button" aria-label="Record" title="Record" hidden></button>
-        <button class="shutter" id="stop-recording" type="button" aria-label="Stop recording" hidden></button>
-      </div>
-      <div class="camera-actions" id="camera-actions">
-        <button class="button button-secondary camera-back" type="button" data-step="how"><span class="button-arrow" aria-hidden="true">←</span> Back</button>
-        <button class="button camera-advance" id="check-camera" type="button">Next <span class="button-arrow" aria-hidden="true">→</span></button>
-        <form class="review-actions" id="review-actions" hidden>
+        <fieldset class="photo-review" id="photo-review" hidden disabled>
           <div class="review-fields">
             <label>Name
               <input type="text" id="clip-name" name="displayName" autocomplete="name" placeholder="Family or individual" maxlength="80" required>
@@ -89,21 +61,21 @@
               <input type="text" id="clip-city" name="city" autocomplete="address-level2" maxlength="80">
             </label>
           </div>
-          <label class="pilot-consent" id="pilot-consent" hidden>
+          <label class="pilot-consent" id="pilot-consent">
             <input type="checkbox">
-            I agree to share my clip and caption in the holiday card and have fal.ai edit the video.
+            I agree to have fal.ai animate this photo and to share the resulting clip and caption in the card.
           </label>
-          <button class="button button-secondary" id="retake" type="button">Retake</button>
-          <button class="button" id="submit-recording" type="submit">Submit</button>
-        </form>
-        <p id="camera-status" role="status">Check your framing before you record.</p>
-      </div>
+          <button class="button" id="submit-photo" type="submit">Send photo</button>
+        </fieldset>
+        <p id="photo-status" role="status"></p>
+      </form>
+      <a class="watch-card" href="/steal-my-sunshine/final/?watch=1">I don't want to help or be part of the card but I still want to see it!</a>
+    </section>
+    <section class="setup photo-finish" id="photo-finish" aria-labelledby="thanks-title" hidden>
       <div class="camera-thanks" id="camera-thanks" hidden>
         <h2 id="thanks-title" tabindex="-1">Thanks for helping with our special delivery…</h2>
         <p>Watch your email to see when it arrives!</p>
-        <p id="delivery-preview-status" role="status" hidden></p>
       </div>
-      <audio id="recording-music" preload="none" loop data-src="/steal-my-sunshine/music/recording-steal-my-sunshine-full-25s.mp3"></audio>
     </section>
   </main>
 </body>
