@@ -67,7 +67,7 @@ form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}
 .sent-status{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.sent-status button{margin-top:0}
 .invite-copy [role=status]{margin-left:.35rem;color:#ffd182}</style></head>
 <body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern</p>
-<div class="scroll"><table><thead><tr><th>Recipient</th><th>Initial email</th><th>Clicked</th><th>Onboarded</th><th>Video submitted</th><th>Review</th><th>Skipped recording</th><th>Payoff started</th></tr></thead>
+<div class="scroll"><table><thead><tr><th>Recipient</th><th>Initial email</th><th>Clicked</th><th>Onboarded</th><th>Submitted</th><th>Review</th><th>Skipped</th><th>Payoff started</th></tr></thead>
 <tbody>${body || '<tr><td colspan="8">No recipients yet.</td></tr>'}</tbody></table></div></main></body></html>`
 }
 
@@ -189,7 +189,9 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       WHERE s.id=$1 AND (NOT $2 OR (s.review='approved' AND p.state='ready'))`, [id, published])).rows[0]
     if (!selected?.size) return res.writeHead(404, headers).end()
     const { size, magic } = selected
-    const type = kind === 'poster' ? 'image/jpeg' : kind === 'source' && magic.readUInt32BE() === 0x1a45dfa3 ? 'video/webm' : 'video/mp4'
+    const isPhoto = kind === 'source' && magic[0] === 0xff && magic[1] === 0xd8 && magic[2] === 0xff
+    const isWebM = kind === 'source' && magic.length >= 4 && magic.readUInt32BE() === 0x1a45dfa3
+    const type = kind === 'poster' || isPhoto ? 'image/jpeg' : isWebM ? 'video/webm' : 'video/mp4'
     let start = 0
     let end = size - 1
     const range = req.headers.range

@@ -12,7 +12,9 @@ import { createStagingAdmin } from './staging-admin.mjs'
 import { readSubmissionCaption } from './submissions.mjs'
 
 const execute = promisify(execFile)
-const model = 'alibaba/happy-wan/edit-video'
+const videoModel = 'alibaba/happy-wan/edit-video'
+const photoModel = 'alibaba/happy-wan/reference-to-video'
+const modelFor = job => job.source_format === 'photo' ? photoModel : videoModel
 const maxUpload = 32 * 1024 * 1024
 const maxOutput = 48 * 1024 * 1024
 const appOrigin = 'https://daveseidman.github.io'
@@ -42,7 +44,8 @@ export function createHappyWanPilot(env) {
     updated_at timestamptz NOT NULL DEFAULT now()
   );
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS display_name text;
-  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS city text;`)
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS city text;
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS source_format text NOT NULL DEFAULT 'video';`)
   initialized.catch(error => console.error('Pilot storage initialization:', error.code ?? error.name))
   const staging = createStagingAdmin(pool, env, invites, initialized)
 
@@ -73,21 +76,10 @@ export function createHappyWanPilot(env) {
     const lifecycle = { lifecycle: { expiresIn: '1d' } }
     const videoUrl = await fal.storage.upload(new File([await readFile(normalized)], 'handoff.mp4', { type: 'video/mp4' }), lifecycle)
     const referenceUrl = await fal.storage.upload(new File([referenceImage], 'sun-reference.png', { type: 'image/png' }), lifecycle)
-    await update(job.invite_hash, 'submitting')
-    // Never automatically retry a request if fal may have accepted a paid edit.
-    const submission = await fetch(`https://queue.fal.run/${model}`, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45_000),
-      headers: {
-        Authorization: `Key ${env.FAL_KEY}`,
-        'Content-Type': 'application/json',
-        'X-Fal-Object-Lifecycle-Preference': '{"expiration_duration_seconds":86400}',
-      },
-      body: JSON.stringify({
-        video_url: videoUrl,
-        resolution: '480p',
-        audio: false,
-        reference_image_urls: [referenceUrl],
-        prompt: `Find the one prop being actively passed, tossed, juggled, or tapped up, and replace it with a single realistic amber sun. The prop may be a ball, a hacky sack, or a small plush toy. Keep the original people, fixed camera, and framing. Use Image 1 for the sun's surface and color.
+    await submitJob(job, {
+      video_url: videoUrl, resolution: '480p', audio: false,
+      reference_image_urls: [referenceUrl],
+      prompt: `Find the one prop being actively passed, tossed, juggled, or tapped up, and replace it with a single realistic amber sun. The prop may be a ball, a hacky sack, or a small plush toy. Keep the original people, fixed camera, and framing. Use Image 1 for the sun's surface and color.
 
 RELAY SEAM: The outgoing and incoming shots show opposite halves of one parabolic toss moving from left to right. The apex is at the seam between shots. When the CENTER of the sun crosses either vertical edge, its height is exactly 25% of the frame measured down from the top. At that moment it travels horizontally to the right at roughly 90% of the frame width per second, with zero vertical speed. As a near-edge guide, when the center is 20% of the frame width inside either edge, its height is roughly 27% from the top. Keep the sun at the prop's depth through both handoffs, with the same apparent disk size near the seam. Never send it toward the camera or enlarge it into a foreground wipe.
 
@@ -100,7 +92,38 @@ ENDING (final second): The last player makes a small natural release, and everyo
 LIGHTING: Cast strong moving warm light onto nearby faces, hands, clothing, walls, and floor. Show sun rays where the scene gives them something to catch, and visibly shift cast shadows away from the sun as it moves. Let the spill and shadows fall away as the sun leaves.
 
 ${sizing}\n${relighting}`,
-      }),
+    })
+  }
+
+  async function queuePhoto(job) {
+    const lifecycle = { lifecycle: { expiresIn: '1d' } }
+    const reference = await readFile(new URL('./clay-motion-reference.mp4', import.meta.url))
+    const [imageUrl, motionUrl] = await Promise.all([
+      fal.storage.upload(new File([job.source], 'group.jpg', { type: 'image/jpeg' }), lifecycle),
+      fal.storage.upload(new File([reference], 'clay-motion.mp4', { type: 'video/mp4' }), lifecycle),
+    ])
+    await submitJob(job, {
+      reference_image_urls: [imageUrl], reference_video_urls: [motionUrl],
+      resolution: '480p', aspect_ratio: '9:16', audio: false, duration: 6,
+      prompt: `Make a charming handmade plasticine stop-motion film. Claymation takes priority over likeness, realism, and fidelity to the photo. Every person is a real-looking hand-sculpted miniature clay puppet, with round cheeks, bold eyes, simple expressive mouths, molded hair and clothes, thumbprints and small surface imperfections. Render the setting as a painted, fabricated miniature set. Clear puppet personalities and a warm tactile look matter more than exact facial traits. No photographic skin, live-action people, realistic hair strands, or inserted photo textures.
+
+Image 1 supplies the group, distinctive broad traits, familiar clothes, and setting. Keep the number and ages of the people in Image 1, regardless of the count in Video 1. Video 1 supplies the clay style and lively movement. Adapt the choreography to the size of the group. One person can catch, toss the Sun up once, catch again, then throw it out; a group can pass it between them. Keep all faces visible in a locked portrait shot.
+
+One small solid amber clay Sun arcs into the shot from screen left, dropping from its apex 15% down the frame into two waiting hands. Each person looks at the Sun. Show the Sun's surface touching the fingers at every catch. It moves with the hands while being held, never ahead of them. On each throw, the thrower swings their hands while the Sun stays in contact. The Sun separates visibly from the fingertips at release, continues in the direction of the hands, and then travels freely in a parabolic path. No drifting prop, hand sliding, or throw with empty hands. Cast little moving patches of warm light onto the set and nearest puppet faces and hands. For the final toss, show the release clearly, then rise to a horizontal right-edge crossing 15% down from the top. Fully clear the right edge. No extra Sun, marks, arrows or words.`,
+    })
+  }
+
+  async function submitJob(job, input) {
+    await update(job.invite_hash, 'submitting')
+    // An interrupted paid submission is reconciled manually to avoid duplicate renders.
+    const submission = await fetch(`https://queue.fal.run/${modelFor(job)}`, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45_000),
+      headers: {
+        Authorization: `Key ${env.FAL_KEY}`,
+        'Content-Type': 'application/json',
+        'X-Fal-Object-Lifecycle-Preference': '{"expiration_duration_seconds":86400}',
+      },
+      body: JSON.stringify(input),
     })
     if (!submission.ok) throw new Error(`fal queue rejected the request (${submission.status})`)
     const queued = await submission.json()
@@ -110,9 +133,9 @@ ${sizing}\n${relighting}`,
   }
 
   async function fetchOutput(job, folder) {
-    const { status } = await fal.queue.status(model, { requestId: job.request_id })
+    const { status } = await fal.queue.status(modelFor(job), { requestId: job.request_id })
     if (status !== 'COMPLETED') return
-    const result = await fal.queue.result(model, { requestId: job.request_id })
+    const result = await fal.queue.result(modelFor(job), { requestId: job.request_id })
     const url = new URL(result.data.video.url)
     if (url.protocol !== 'https:' || !['fal.media', 'fal.run'].some(host => url.hostname === host || url.hostname.endsWith('.' + host))) {
       throw new Error('Unexpected fal output host')
@@ -129,10 +152,16 @@ ${sizing}\n${relighting}`,
     const input = join(folder, 'original')
     const edit = join(folder, 'edit.mp4')
     const final = join(folder, 'final.mp4')
-    await Promise.all([writeFile(input, job.source), writeFile(edit, Buffer.concat(chunks))])
-    await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', edit,
-      '-protocol_whitelist', 'file,pipe', '-i', input, '-map', '0:v:0', '-map', '1:a:0?',
-      '-c:v', 'copy', '-c:a', 'aac', '-movflags', '+faststart', '-t', '12', final])
+    await writeFile(edit, Buffer.concat(chunks))
+    if (job.source_format === 'photo') {
+      await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', edit,
+        '-map', '0:v:0', '-c:v', 'copy', '-an', '-movflags', '+faststart', final])
+    } else {
+      await writeFile(input, job.source)
+      await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', edit,
+        '-protocol_whitelist', 'file,pipe', '-i', input, '-map', '0:v:0', '-map', '1:a:0?',
+        '-c:v', 'copy', '-c:a', 'aac', '-movflags', '+faststart', '-t', '12', final])
+    }
     if (staging) {
       const poster = join(folder, 'poster.jpg')
       const { stdout } = await ff(ffprobe.path, ['-v', 'error', '-show_entries', 'format=duration',
@@ -158,12 +187,13 @@ ${sizing}\n${relighting}`,
         WHERE invite_hash=(SELECT invite_hash FROM pilot_recordings WHERE state='received'
           OR (state='preparing' AND updated_at < now() - interval '10 minutes')
           ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-        RETURNING invite_hash, source`)
-      const queued = await pool.query("SELECT invite_hash, request_id, source FROM pilot_recordings WHERE state='queued' ORDER BY updated_at LIMIT 2")
+        RETURNING invite_hash, source, source_format`)
+      const queued = await pool.query("SELECT invite_hash, request_id, source, source_format FROM pilot_recordings WHERE state='queued' ORDER BY updated_at LIMIT 2")
       for (const job of [...rows, ...queued.rows]) {
         const folder = await mkdtemp(join(tmpdir(), 'sunshine-pilot-'))
         try {
           if (job.request_id) await fetchOutput(job, folder)
+          else if (job.source_format === 'photo') await queuePhoto(job)
           else await queueEdit(job, folder)
         } catch (error) {
           console.error('Pilot media job:', error.status ?? error.code ?? error.name)
@@ -236,13 +266,13 @@ ${sizing}\n${relighting}`,
     }
     const id = request.headers['x-submission-id']
     if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
-      return json(response, 400, { error: 'Invalid recording ID.' })
+      return json(response, 400, { error: 'Invalid submission ID.' })
     }
     const type = request.headers['content-type']?.split(';')[0]
-    if (type !== 'video/mp4' && type !== 'video/webm') return json(response, 415, { error: 'Record in MP4 or WebM.' })
+    if (!['image/jpeg', 'video/mp4', 'video/webm'].includes(type)) return json(response, 415, { error: 'Choose a JPEG photo, MP4, or WebM.' })
     const caption = readSubmissionCaption(request.headers)
     if (!caption) return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
-    if (Number(request.headers['content-length']) > maxUpload) return json(response, 413, { error: 'This recording is larger than 32 MB.' })
+    if (Number(request.headers['content-length']) > maxUpload) return json(response, 413, { error: 'This file is larger than 32 MB.' })
     if (receiving >= 2) return json(response, 503, { error: 'Uploads are busy. Try Submit again.' })
     receiving++
     try {
@@ -252,20 +282,23 @@ ${sizing}\n${relighting}`,
         size += chunk.length
         if (size > maxUpload) {
           response.setHeader('Connection', 'close')
-          return json(response, 413, { error: 'This recording is larger than 32 MB.' })
+          return json(response, 413, { error: 'This file is larger than 32 MB.' })
         }
         chunks.push(chunk)
       }
-      const video = Buffer.concat(chunks)
-      const readable = type === 'video/mp4' ? size >= 12 && video.toString('ascii', 4, 8) === 'ftyp'
-        : size >= 8 && video.readUInt32BE(0) === 0x1a45dfa3
-      if (!readable) return json(response, 422, { error: 'Could not read this recording. Try a new take.' })
+      const file = Buffer.concat(chunks)
+      const photo = type === 'image/jpeg'
+      const readable = photo ? size >= 6 && file[0] === 0xff && file[1] === 0xd8 && file[2] === 0xff
+        && file[size - 2] === 0xff && file[size - 1] === 0xd9
+        : type === 'video/mp4' ? size >= 12 && file.toString('ascii', 4, 8) === 'ftyp'
+          : size >= 8 && file.readUInt32BE(0) === 0x1a45dfa3
+      if (!readable) return json(response, 422, { error: 'Could not read this file. Choose another and try again.' })
       await initialized
-      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city)
-        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (invite_hash) DO NOTHING`,
-      [storageHash, id, video, caption.displayName, caption.city])
+      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city, source_format)
+        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (invite_hash) DO NOTHING`,
+      [storageHash, id, file, caption.displayName, caption.city, photo ? 'photo' : 'video'])
       const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [storageHash])
-      if (row.submission_id !== id) return json(response, 409, { error: 'This invitation already has a recording.' })
+      if (row.submission_id !== id) return json(response, 409, { error: 'This invitation already has a submission.' })
       json(response, 202, { id, status: 'received' })
       void processQueue()
     } finally {

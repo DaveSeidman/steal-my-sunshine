@@ -281,7 +281,7 @@ function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch, skipToke
     const body = [
       'We’d love to add you to our holiday card!',
       `See how to join: ${inviteUrl}`,
-      'Film a short vertical video playing hot potato or keepie uppie with a tennis ball or something yellow, then reply with the clip.',
+      'Take one photo with everyone’s face in view, then reply with the photo. We’ll turn you into clay characters in the card.',
     ].join('\n\n')
     endingInvite.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     endingInvite.hidden = false
@@ -297,12 +297,12 @@ function initializeRelay(highlightIndex, clips, hasMobileRail, onWatch, skipToke
         if (skipToken.length === 7) recordingUrl.searchParams.set('i', skipToken)
         else recordingUrl.hash = new URLSearchParams({ pilot: skipToken }).toString()
         endingInvite.href = recordingUrl.href
-        endingInvite.textContent = 'Add your clip to the card'
+        endingInvite.textContent = 'Add your photo to the card'
       } else if (state === 'processing' || state === 'review') {
         endingInvite.hidden = true
         endingStatus.textContent = state === 'processing'
-          ? 'Your video is still processing. Come back a little later!'
-          : 'Your video is waiting for review. Come back a little later!'
+          ? 'We’re still turning your photo into a clip. Come back a little later!'
+          : 'Your clip is waiting for review. Come back a little later!'
         endingStatus.hidden = false
       }
     } catch {

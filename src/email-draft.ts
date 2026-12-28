@@ -16,18 +16,19 @@ const teaser = 'test-videos/relay-email-sequential-fades.gif'
 const teaserAlt = 'Four scenes of families passing sunshine.'
 const buttonLine = /^\[([^[\]\r\n]+)\]$/
 const invitationTimeLine = "Gather up whoever's with you and we'll tell you what to do, it should only take a few minutes"
+const photoInvitation = "If you’re with friends or family, gather everyone up. All we need is one photo, and it only takes a minute."
 const requestDraft = {
   subject: 'Are you guys around?',
   previewText: 'We have a special delivery that needs a hand.',
   body: [
     'Hi [first name],',
     'Could you help us with a special holiday delivery?',
-    invitationTimeLine + '.',
+    photoInvitation,
     '[Help with the delivery]',
     'Thanks!\nThe Seidmans 🫶',
   ].join('\n\n'),
 }
-const responseCouplet = 'You caught the sun and gave it a throw.\nNow it’s your turn to steal the show!'
+const responseCouplet = 'Your photo helped the sunshine go.\nNow it’s your turn to steal the show!'
 const responseDraft: typeof requestDraft = {
   subject: 'It worked! The delivery arrived!',
   previewText: 'Your clip is in the sunshine line.',
@@ -69,11 +70,13 @@ function restoreDraft(): Draft {
     }
     if (isResponse) {
       draft.body = draft.body.replace(/Your clip is in the sunshine line,\r?\nAnd now it’s your turn to shine!/, responseCouplet)
+        .replace('You caught the sun and gave it a throw.', 'Your photo helped the sunshine go.')
         .replace('Come see your family steal the show!', 'Now it’s your turn to steal the show!')
         .replace('[Watch your family shine]', '[Watch the card]')
       if (draft.previewText === 'Your family’s in the sunshine line.') draft.previewText = responseDraft.previewText
     } else {
-      draft.body = draft.body.replace(invitationTimeLine + ':', invitationTimeLine + '.')
+      draft.body = draft.body.replace(invitationTimeLine + ':', photoInvitation)
+        .replace(invitationTimeLine + '.', photoInvitation)
     }
     return draft
   } catch {

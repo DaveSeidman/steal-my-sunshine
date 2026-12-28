@@ -1,5 +1,5 @@
 import './invitation.css'
-import { setupRecording } from './invitation-recording'
+import { setupPhoto } from './invitation-photo'
 import { recordStagingEvent, stagingToken } from './staging-link'
 import { readInvitationEmail } from './invitation-link'
 
@@ -19,13 +19,6 @@ if (pilotToken) {
 const beach = document.querySelector<HTMLVideoElement>('#beach')!
 const beachFallback = document.querySelector<HTMLImageElement>('#beach-fallback')!
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-
-const userAgent = navigator.userAgent
-const isTablet = /iPad|Tablet|Kindle|Silk/i.test(userAgent)
-  || (/Android/i.test(userAgent) && !/Mobile/i.test(userAgent))
-  || (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
-const isPhone = /iPhone|iPod|Android|Mobile/i.test(userAgent)
-document.getElementById('camera-device')!.textContent = isTablet ? 'tablet' : isPhone ? 'phone' : 'computer'
 
 function showBeachGif() {
   beachFallback.src ||= beachFallback.dataset.src!
@@ -84,46 +77,24 @@ if (reducedMotion) {
   window.setTimeout(() => introActions.classList.remove('is-waiting'), poemStart + poemLines.length * lineStagger)
 }
 
-const { reset: stopCamera, openCamera } = setupRecording()
-
-const demo = document.querySelector<HTMLVideoElement>('#handoff-demo')!
-const demoFallback = document.querySelector<HTMLImageElement>('#handoff-fallback')!
-let demoAttempt = 0
-
-function pauseDemo() {
-  demoAttempt++
-  demo.pause()
-  demo.hidden = false
-  demoFallback.hidden = true
-}
-
-async function startDemo() {
-  const attempt = ++demoAttempt
-  if (!demo.getAttribute('src')) demo.src = demo.dataset.src!
-  try {
-    await demo.play()
-  } catch {
-    if (attempt !== demoAttempt) return
-    demoFallback.src ||= demoFallback.dataset.src!
-    demoFallback.hidden = false
-    demo.hidden = true
-  }
-}
-
 const steps = document.querySelectorAll<HTMLElement>('main > section')
+function showStep(id: string) {
+  const target = document.getElementById(id)!
+  for (const step of steps) step.hidden = step !== target
+  target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
+}
+
+setupPhoto(pilotToken, () => {
+  document.getElementById('camera-thanks')!.hidden = false
+  showStep('photo-finish')
+})
+
 for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]')) {
   control.addEventListener('click', () => {
-    const target = document.getElementById(control.dataset.step!)!
-    if (target.id === 'camera-setup' && pilotToken) recordStagingEvent(pilotToken, 'onboarded')
-    for (const step of steps) step.hidden = step !== target
-    target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
-
-    if (target.id === 'camera-setup') void openCamera()
-    else stopCamera()
-    if (target.id === 'how' && !reducedMotion) void startDemo()
-    else pauseDemo()
-
-    if (target.id === 'intro' && !reducedMotion && beachFallback.hidden) {
+    const step = control.dataset.step!
+    if (step === 'how' && pilotToken) recordStagingEvent(pilotToken, 'onboarded')
+    showStep(step)
+    if (step === 'intro' && !reducedMotion && beachFallback.hidden) {
       beach.play().catch(showBeachGif)
     } else {
       beach.pause()
