@@ -107,6 +107,8 @@
     .tile.is-upcoming img { filter: blur(.5dvh) brightness(.72); transform: scale(1.025) }
     .tile.is-upcoming video { filter: blur(.5dvh) brightness(.72) }
     .tile.is-past img, .tile.is-past video { filter: brightness(.52) saturate(.76) }
+    .tile::before { content: ""; position: absolute; z-index: 8; inset: 0; background: #000; opacity: 0; pointer-events: none }
+    .tile.is-fading-out::before { opacity: 1; transition: opacity 3s ease }
     .progress-track { position: absolute; z-index: 4; left: 12%; bottom: max(8dvh, env(safe-area-inset-bottom, 0px) + 7dvh); width: 76%; height: .36dvh; overflow: hidden; border-radius: .5dvh; background: rgb(255 255 255 / 34%); opacity: 0; pointer-events: none; box-shadow: 0 .12dvh .6dvh rgb(0 0 0 / 55%); transition: opacity 500ms ease }
     .tile.has-playback .progress-track { opacity: 1 }
     .progress-track span { display: block; width: 100%; height: 100%; border-radius: inherit; background: #fff4d3; transform: scaleX(var(--progress, 0)); transform-origin: left center; will-change: transform }

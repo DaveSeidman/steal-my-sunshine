@@ -378,6 +378,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   }
 
   function watchEnding(video, signal) {
+    const previousTile = tiles[clips.length - 2]
     const endingLoop = document.createElement('video')
     endingLoop.muted = true
     endingLoop.defaultMuted = true
@@ -391,6 +392,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       if (clipDuration(video, clips.length - 1) - video.currentTime <= 4.5) showEndingPoem()
     }, { signal })
     video.addEventListener('ended', () => {
+      previousTile?.classList.add('is-fading-out')
       showEndingPoem()
       void showEndingInvite(signal)
       endingLoop.play().then(() => endingLoop.classList.add('is-playing')).catch(() => {
@@ -402,6 +404,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       endingLoop.removeAttribute('src')
       endingLoop.load()
       endingLoop.remove()
+      previousTile?.classList.remove('is-fading-out')
       endingPoem.classList.remove('is-visible')
       endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.remove('is-visible'))
       endingInvite.hidden = endingStatus.hidden = true
@@ -446,37 +449,51 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     return true
   }
 
-  async function startTransition(manual = false) {
+  async function startTransition(to = sequenceIndex + 1, manual = false) {
     const from = sequenceIndex
-    const to = from + 1
-    if (transitioning || to >= clips.length) return
+    if (transitioning || !tiles[to] || from === to) return
     transitioning = true
     releaseOutgoing?.()
+    if (to < from && tiles[from + 1]) unloadClip(from + 1)
     const outgoing = tiles[from].video
     const incoming = loadClip(to)
     try {
       await playClip(incoming)
     } catch {
+      if (to < from) {
+        unloadClip(to)
+        preloadNext()
+      }
       if (!finishNavigation()) {
-        window.setTimeout(() => {
-          if (sequenceIndex === from && tiles[from].video === outgoing) void startTransition(manual)
-        }, 1200)
+        if (manual) {
+          showPlaybackAction('Tap to play', () => void startTransition(to, true))
+        } else {
+          window.setTimeout(() => {
+            if (sequenceIndex === from && tiles[from].video === outgoing) void startTransition(to)
+          }, 1200)
+        }
       }
       return
     }
 
     activateClip(from, to, incoming)
-    if (manual && outgoing && !outgoing.ended) outgoing.play().catch(() => {})
+    if (manual) {
+      stopOpeningMusicSync?.()
+      outgoing?.pause()
+      if (backingTrack.paused) backingTrack.play().catch(() => {})
+    }
     const startAt = incoming.currentTime
     const slideStart = performance.now()
     watchCurrentClip(incoming, to)
 
     function slide() {
-      const progress = slideSeconds ? Math.min(1, (incoming.currentTime - startAt) / slideSeconds) : 1
-      const navigationQueued = queuedDirection && performance.now() - slideStart > 850
+      const elapsed = performance.now() - slideStart
+      const slideTime = manual ? elapsed / 1000 : incoming.currentTime - startAt
+      const progress = slideSeconds ? Math.min(1, slideTime / slideSeconds) : 1
+      const navigationQueued = queuedDirection && elapsed > 850
       if (!incoming.ended && progress < 1 && !navigationQueued) {
         const eased = progress * progress * (3 - 2 * progress)
-        moveRail(from + eased)
+        moveRail(from + (to - from) * eased)
         requestAnimationFrame(slide)
         return
       }
@@ -488,7 +505,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
         outgoing?.removeEventListener('ended', releaseOutgoing)
         releaseOutgoing = undefined
         if (from === 0) stopOpeningMusicSync?.()
-        freezeLastFrame(from)
+        if (to > from) freezeLastFrame(from)
         unloadClip(from)
         preloadNext()
       }
@@ -505,50 +522,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     slide()
   }
 
-  function waitForVideoEvent(video, name, timeout) {
-    return new Promise(resolve => {
-      const finish = () => {
-        window.clearTimeout(timer)
-        video.removeEventListener(name, finish)
-        resolve()
-      }
-      const timer = window.setTimeout(finish, timeout)
-      video.addEventListener(name, finish, { once: true })
-    })
-  }
-
-  async function seekClip(video, time) {
-    if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
-      await waitForVideoEvent(video, 'loadedmetadata', playbackTimeout)
-      if (video.readyState < HTMLMediaElement.HAVE_METADATA) throw new Error('Clip is unavailable')
-    }
-    video.currentTime = time
-    if (video.seeking) await waitForVideoEvent(video, 'seeked', 500)
-  }
-
-  async function scrubClip(video, time, move) {
-    const from = video.currentTime
-    if (!move && Math.abs(time - from) < .03) return
-    if (slideSeconds) {
-      await new Promise(resolve => {
-        const began = performance.now()
-        let lastSeek = -Infinity
-        const frame = now => {
-          const progress = Math.min(1, (now - began) / (slideSeconds * 1000))
-          if (!video.seeking && progress < 1 && now - lastSeek >= 1000 / 24) {
-            video.currentTime = from + (time - from) * progress
-            lastSeek = now
-          }
-          move?.(progress * progress * (3 - 2 * progress))
-          if (progress < 1) requestAnimationFrame(frame)
-          else resolve()
-        }
-        requestAnimationFrame(frame)
-      })
-    } else move?.(1)
-    await seekClip(video, time)
-  }
-
   function canNavigate(direction) {
     const target = sequenceIndex + direction
     return started && mobile.matches && target >= 0 && target < clips.length
@@ -560,51 +533,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       queuedDirection = direction
       return
     }
-    void scrubToNeighbor(direction)
-  }
-
-  async function scrubToNeighbor(direction) {
-    const from = sequenceIndex
-    const to = from + direction
-    transitioning = true
-    releaseOutgoing?.()
-    stopOpeningMusicSync?.()
-    if (backingTrack.paused) backingTrack.play().catch(() => {})
-    clearPlaybackAction()
-    const current = tiles[from].video
-    const originalTime = current.currentTime
-    current.pause()
-    playbackWatch?.abort()
-    let handedOff = false
-    try {
-      if (direction > 0) {
-        await scrubClip(current, Math.max(current.currentTime, handoffStart(current, from)))
-        transitioning = false
-        handedOff = true
-        void startTransition(true)
-        return
-      }
-      if (tiles[from + 1]) unloadClip(from + 1)
-      const previous = loadClip(to)
-      const exit = Math.max(0, Math.min(clipDuration(previous, to) - 0.04, clips[to].exitAt ?? clipDuration(previous, to) - .2))
-      await Promise.all([seekClip(previous, exit), scrubClip(current, clips[from].entryAt ?? 0)])
-      activateClip(from, to, previous)
-      await scrubClip(previous, 0, progress => moveRail(from - progress))
-      unloadClip(from)
-      preloadNext()
-      watchCurrentClip(previous, to)
-      void playClip(previous).then(() => offerSound(previous)).catch(() => offerPlaybackRetry(previous))
-    } catch {
-      if (sequenceIndex === from) {
-        if (direction < 0) unloadClip(to)
-        preloadNext()
-        current.currentTime = originalTime
-        watchCurrentClip(current, from)
-        void playClip(current).then(() => offerSound(current)).catch(() => offerPlaybackRetry(current))
-      }
-    } finally {
-      if (!handedOff) finishNavigation()
-    }
+    void startTransition(sequenceIndex + direction, true)
   }
 
   let touchStart
