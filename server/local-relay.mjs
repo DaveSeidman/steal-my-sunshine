@@ -252,17 +252,23 @@ export function createLocalRelay({ directory, password, python }) {
         }
         return await sendEntryMedia(request, response, entry, looksLikeMedia[2])
       }
-      if (invited?.status !== 'ready') return json(response, 404, { error: 'This delivery link is unavailable.' })
-      const clips = ordered.all().filter(entry => entry.status === 'ready').map(entry => {
+      const localWatch = url.searchParams.get('watch') === '1'
+        && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress)
+        && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(request.headers.host ? 'http://' + request.headers.host : url).hostname)
+        && (!request.headers['sec-fetch-site'] || request.headers['sec-fetch-site'] === 'same-origin')
+      if (!localWatch && invited?.status !== 'ready') return json(response, 404, { error: 'This delivery link is unavailable.' })
+      const ready = ordered.all().filter(entry => entry.status === 'ready')
+      const mediaToken = localWatch ? ready[0]?.token : token
+      const clips = ready.map(entry => {
         const sample = samples.get(entry.filename)
         if (sample) return sample
         const base = `/api/local-relay/media/${entry.id}`
         return {
           id: entry.id, duration: entry.duration, familyName: entry.displayName || 'Guest family', city: entry.city, audioGain: 0.5,
-          src: `${base}/video?hash=${token}`, poster: `${base}/poster?hash=${token}`,
+          src: `${base}/video?hash=${mediaToken}`, poster: `${base}/poster?hash=${mediaToken}`,
         }
       })
-      return json(response, 200, { clips, highlightId: invited.id })
+      return json(response, 200, { clips, highlightId: localWatch ? null : invited.id })
     } catch (error) {
       console.error('Local relay request failed', error.code ?? error.name)
       if (response.headersSent) response.destroy()

@@ -36,6 +36,18 @@ async function openRelay() {
     showMissingReveal()
     return
   }
+  if (isReveal && watchOnly && !__PAGES_BUILD__) {
+    try {
+      const response = await fetch('/api/local-relay?watch=1')
+      if (response.ok) {
+        const manifest = await response.json()
+        initializeRelay(undefined, [sampleClips[0], ...manifest.clips, sampleClips.at(-1)])
+        return
+      }
+    } catch {
+      // Fall back to the sample card if the local queue is unavailable.
+    }
+  }
   if (!isReveal || watchOnly || hash === sampleRevealHash) {
     initializeRelay(isReveal && hash === sampleRevealHash ? sampleRevealClipIndex : undefined, sampleClips)
     return
