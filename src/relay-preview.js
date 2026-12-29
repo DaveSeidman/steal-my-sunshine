@@ -79,6 +79,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   const tiles = clips.map((clip, index) => {
     const tile = document.createElement('div')
     tile.className = 'tile'
+    if (index === 1) tile.classList.add('is-first-neighbor', 'is-concealed')
     tile.dataset.index = String(index)
     const image = document.createElement('img')
     image.src = asset(clip.poster)
@@ -120,6 +121,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   const endingPoem = document.querySelector('.ending-poem')
   const endingInvite = document.getElementById('ending-invite')
   const endingStatus = document.getElementById('ending-status')
+  const shareLabel = endingInvite.textContent
   const startButton = document.getElementById('start-chain')
   const playbackAction = document.getElementById('playback-action')
   const previousButton = document.getElementById('previous-clip')
@@ -345,13 +347,37 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       ? new URL(asset('instructions/'), window.location.origin).href
       : 'https://daveseidman.github.io/steal-my-sunshine/instructions/'
     const subject = 'Can you help us pass the sunshine?'
-    const body = [
+    const text = [
       'We’re sending some sunshine home from Florida, and we’d love your help!',
-      `See how to join: ${inviteUrl}`,
-      'Take one photo with everyone’s face in view, then reply with the photo. We’ll turn you into clay characters in the card.',
+      'Send us one photo with everyone’s face in view, and we’ll turn you into clay characters in the card.',
     ].join('\n\n')
-    endingInvite.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-    endingInvite.textContent = 'Invite someone by email'
+    const body = `${text}\n\n${inviteUrl}`
+    const mailLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    endingInvite.href = mailLink
+    endingInvite.textContent = shareLabel
+    endingInvite.onclick = async event => {
+      if (!navigator.share && !navigator.clipboard?.writeText) return
+      event.preventDefault()
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: subject, text, url: inviteUrl })
+          return
+        } catch (error) {
+          if (error.name === 'AbortError' || signal.aborted) return
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(body)
+        if (!signal.aborted && endingInvite.href === mailLink) {
+          endingInvite.textContent = 'INVITE COPIED'
+          window.setTimeout(() => {
+            if (!signal.aborted && endingInvite.href === mailLink) endingInvite.textContent = shareLabel
+          }, 2400)
+        }
+      } catch {
+        if (!signal.aborted) window.location.href = mailLink
+      }
+    }
     endingInvite.hidden = false
     if (!skipToken) return
     try {
@@ -366,6 +392,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
         if (skipToken.length === 7) recordingUrl.searchParams.set('i', skipToken)
         else recordingUrl.hash = new URLSearchParams({ pilot: skipToken }).toString()
         endingInvite.href = recordingUrl.href
+        endingInvite.onclick = null
         endingInvite.textContent = 'Add your photo to the card'
       } else if (state === 'processing' || state === 'review') {
         endingInvite.hidden = true
@@ -409,6 +436,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       previousTile?.classList.remove('is-fading-out')
       endingPoem.classList.remove('is-visible')
       endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.remove('is-visible'))
+      endingInvite.onclick = null
       endingInvite.hidden = endingStatus.hidden = true
     }, { once: true })
   }
@@ -486,6 +514,8 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     }
     const startAt = incoming.currentTime
     const slideStart = performance.now()
+    const firstPass = from === 0 && to === 1
+    const revealAt = firstPass && !manual ? clips[to].entryAt ?? 0 : 0
     watchCurrentClip(incoming, to)
 
     function slide() {
@@ -493,14 +523,18 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       const slideTime = manual ? elapsed / 1000 : incoming.currentTime - startAt
       const progress = slideSeconds ? Math.min(1, slideTime / slideSeconds) : 1
       const navigationQueued = queuedDirection && elapsed > 850
-      if (!incoming.ended && progress < 1 && !navigationQueued) {
+      const beforeFirstPass = firstPass && incoming.currentTime < revealAt && !incoming.ended
+      if (firstPass && !beforeFirstPass) tiles[to].classList.remove('is-concealed')
+      if (!incoming.ended && (progress < 1 || beforeFirstPass) && !navigationQueued) {
         const eased = progress * progress * (3 - 2 * progress)
-        moveRail(from + (to - from) * eased)
+        if (slideSeconds) moveRail(from + (to - from) * eased)
         requestAnimationFrame(slide)
         return
       }
 
       moveRail(to)
+      if (firstPass) tiles[to].classList.remove('is-concealed')
+      if (to === 0) tiles[from].classList.add('is-concealed')
       let finishTimer
       releaseOutgoing = () => {
         window.clearTimeout(finishTimer)
