@@ -19,15 +19,17 @@ function showMissingReveal() {
 async function openRelay() {
   const delivery = stagingToken('delivery')
   const skip = stagingToken('skip')
-  const token = delivery || skip
+  const preview = stagingToken('preview')
+  const token = preview || delivery || skip
   if (isReveal && token) {
     try {
-      const response = await stagingRequest(`reveal?mode=${delivery ? 'delivery' : 'guest'}`, token)
+      const mode = preview ? 'preview' : delivery ? 'delivery' : 'guest'
+      const response = await stagingRequest(`reveal?mode=${mode}`, token)
       if (response.ok) {
         const manifest = await response.json()
         const clips = [...sampleClips.slice(0,-1), ...manifest.clips, sampleClips.at(-1)]
         initializeRelay(clips.findIndex(clip => clip.id === manifest.highlightId), clips,
-          () => recordStagingEvent(token, 'watched', !delivery), delivery ? null : skip)
+          preview ? undefined : () => recordStagingEvent(token, 'watched', mode === 'guest'), mode === 'guest' ? skip : null)
         return
       }
     } catch {
@@ -539,6 +541,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   let touchStart
   let suppressTapUntil = 0
   stage.addEventListener('pointerdown', event => {
+    if (event.isPrimary) suppressTapUntil = 0
     if (!started || !mobile.matches || event.pointerType === 'mouse' || !event.isPrimary
       || event.target.closest('a, .playback-action')) return
     touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY }

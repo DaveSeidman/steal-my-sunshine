@@ -53,7 +53,7 @@ function timestamp(value) {
   }))}</time>`
 }
 
-function table(rows, tokenFor, formToken, syncedAt, sort) {
+function table(rows, tokenFor, formToken, syncedAt, sort, previewUrl) {
   const body = rows.map(row => {
     const token = tokenFor(row.id)
     const invite = row.invite_code ? `${pages}/instructions/?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
@@ -87,7 +87,7 @@ th a{white-space:nowrap}th a span{display:inline-block;margin-left:.2em}
 form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}summary{cursor:pointer}input[readonly]{width:11rem}time{white-space:nowrap}
 .sent-status{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.sent-status button{margin-top:0}
 .invite-copy [role=status]{margin-left:.35rem;color:#ffd182}</style></head>
-<body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active && row.email).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern${sort === 'sheet' ? '' : ' · <a href="/admin/?sort=sheet">Sheet order</a>'}</p>
+<body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active && row.email).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern${sort === 'sheet' ? '' : ' · <a href="/admin/?sort=sheet">Sheet order</a>'} · <a href="${previewUrl}">Watch the full card</a></p>
 <div class="scroll"><table><thead><tr>${sortHeading('Recipient', sort, 'name-asc', 'name-desc', 'name-asc')}<th>Initial email</th><th>Clicked</th><th>Onboarded</th>${sortHeading('Submitted', sort, 'oldest', 'newest', 'newest')}<th>Review</th><th>Skipped</th><th>Payoff started</th></tr></thead>
 <tbody>${body || '<tr><td colspan="8">No recipients yet.</td></tr>'}</tbody></table></div></main></body></html>`
 }
@@ -118,6 +118,9 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
   if (!secret) return null
   const tokenFor = id => createHmac('sha256', secret).update(id).digest('base64url')
   const mediaToken = id => tokenFor('media:' + id)
+  const previewToken = tokenFor('admin-preview')
+  const previewMediaToken = tokenFor('admin-preview-media')
+  const previewUrl = `${pages}/final/#preview=${previewToken}`
   const formToken = (id, action) => tokenFor(`admin-form:${id}:${action}`)
   const initialized = mediaReady.then(async () => {
     await pool.query(`CREATE TABLE IF NOT EXISTS staging_recipients (
@@ -281,12 +284,17 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       // Media elements cannot attach a bearer header. This capability is scoped to approved media.
       const capability = item ? url.searchParams.get('view') : null
       const view = url.searchParams.get('mode')
-      const viewer = item
+      const preview = view === 'preview' && (
+        (manifest && req.method === 'GET' && hash === digest(previewToken))
+        || (item && item[2] !== 'source' && ['GET', 'HEAD'].includes(req.method) && capability === previewMediaToken)
+      )
+      if (view === 'preview' && !preview) { json(res, 403, { error: 'Preview unavailable.' }); return true }
+      const viewer = preview ? null : item
         ? capability && /^[A-Za-z0-9_-]{43}$/.test(capability)
           && (await pool.query('SELECT * FROM staging_recipients WHERE media_hash=$1', [digest(capability)])).rows[0]
         : await lookup(hash, inviteCode)
-      if (!viewer) { json(res, 403, { error: 'Invitation unavailable.' }); return true }
-      const canWatch = view === 'guest' ? viewer.skipped_at : !inviteCode && viewer.review === 'approved'
+      if (!preview && !viewer) { json(res, 403, { error: 'Invitation unavailable.' }); return true }
+      const canWatch = preview || (view === 'guest' ? viewer.skipped_at : !inviteCode && viewer.review === 'approved')
       if (event && req.method === 'POST') {
         const name = event[1]
         if (name === 'watched' && !canWatch) { json(res, 403, { error: 'Payoff is unavailable.' }); return true }
@@ -311,10 +319,11 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         const { rows } = await pool.query(`SELECT s.id,p.duration,p.display_name,p.city,p.poster IS NOT NULL AS has_poster
           FROM staging_recipients s JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
           WHERE s.review='approved' AND p.state='ready' AND p.result IS NOT NULL ORDER BY s.position,s.id`)
-        const viewToken = mediaToken(viewer.id)
-        const mediaUrl = (id, kind) => `${backend}/api/staging/media/${id}/${kind}?${new URLSearchParams({view:viewToken,mode:view === 'guest' ? 'guest' : 'delivery'})}`
+        const viewToken = preview ? previewMediaToken : mediaToken(viewer.id)
+        const mode = preview || view === 'guest' ? view : 'delivery'
+        const mediaUrl = (id, kind) => `${backend}/api/staging/media/${id}/${kind}?${new URLSearchParams({view:viewToken,mode})}`
         json(res, 200, {
-          highlightId: view === 'guest' ? null : viewer.id,
+          highlightId: mode === 'delivery' ? viewer.id : null,
           clips: rows.map(row => ({ id: row.id, duration: row.duration || 12, familyName: row.display_name || 'Guest family', city: row.city, audioGain: 0.5,
             src: mediaUrl(row.id,'result'), poster: row.has_poster ? mediaUrl(row.id,'poster') : 'test-videos/relay-posters/start-teaser.jpg' })),
         })
@@ -422,7 +431,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       const syncedAt = rows.filter(row => row.email).map(row => row.synced_at).sort((a,b) => b-a)[0]
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
-        .end(table(rows,tokenFor,formToken,syncedAt,adminSort))
+        .end(table(rows,tokenFor,formToken,syncedAt,adminSort,previewUrl))
     } else { json(res,404,{error:'Route unavailable.'}) }
     return true
   }

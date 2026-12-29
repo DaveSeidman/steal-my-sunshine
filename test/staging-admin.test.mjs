@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { Readable } from 'node:stream'
 import test from 'node:test'
 import { createStagingAdmin } from '../server/staging-admin.mjs'
@@ -175,4 +175,44 @@ test('payoff participation status requires an invitation and reflects the stored
   assert.equal((await participation('AbC123x')).body.state, 'processing')
   state = 'ready'
   assert.equal((await participation('AbC123x')).body.state, 'review')
+})
+
+test('the admin watch link lists approved clips without a recipient or activity event', async () => {
+  const secret = 'staging test secret'
+  const token = createHmac('sha256', secret).update('admin-preview').digest('base64url')
+  const hash = createHash('sha256').update(token).digest('hex')
+  const id = '00000000-0000-4000-8000-000000000001'
+  const pool = {
+    async query(sql) {
+      assert.doesNotMatch(sql, /UPDATE staging_recipients SET (?:watched|skipped)_at/)
+      if (sql.includes("s.review='approved' AND p.state='ready' AND p.result IS NOT NULL")) {
+        return { rows: [{ id, duration: 6, display_name: 'Test clip', has_poster: true }] }
+      }
+      return { rows: [] }
+    },
+  }
+  const stage = createStagingAdmin(pool, {
+    SUNSHINE_STAGING_LINK_SECRET: secret,
+    SUNSHINE_PILOT_ADMIN_HASH: createHash('sha256').update('test-admin-token').digest('hex'),
+  }, new Map(), Promise.resolve())
+  async function request(path, method, requestHash) {
+    const req = { method, headers: {} }
+    const res = {
+      setHeader() {},
+      writeHead(status) { this.status = status; return this },
+      end(body) { this.body = JSON.parse(body); return this },
+    }
+    await stage.handle(req, res, new URL(path, 'http://localhost'), requestHash)
+    return res
+  }
+  const manifest = '/api/staging/reveal?mode=preview'
+  assert.equal((await request(manifest, 'GET')).status, 403)
+  const result = await request(manifest, 'GET', hash)
+  assert.equal(result.status, 200)
+  assert.equal(result.body.highlightId, null)
+  const src = new URL(result.body.clips[0].src)
+  assert.equal(src.searchParams.get('mode'), 'preview')
+  assert.notEqual(src.searchParams.get('view'), token)
+  assert.equal((await request(src.href.replace('/result?', '/source?'), 'GET')).status, 403)
+  assert.equal((await request('/api/staging/event/watched?mode=preview', 'POST', hash)).status, 403)
 })

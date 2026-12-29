@@ -1,11 +1,12 @@
 const origin = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
 const fragment = new URLSearchParams(location.hash.slice(1))
 
-export function stagingToken(name: 'pilot' | 'delivery' | 'skip') {
+export function stagingToken(name: 'pilot' | 'delivery' | 'skip' | 'preview') {
   if (!origin) return null
   const token = fragment.get(name) ?? (name === 'pilot' ? new URLSearchParams(location.search).get('i') : null)
   if (!token) return null
-  return /^[A-Za-z0-9_-]{43}$/.test(token) || (name !== 'delivery' && /^[A-Za-z0-9]{7}$/.test(token)) ? token : null
+  const shortCode = name === 'pilot' || name === 'skip'
+  return /^[A-Za-z0-9_-]{43}$/.test(token) || (shortCode && /^[A-Za-z0-9]{7}$/.test(token)) ? token : null
 }
 
 export function stagingRequest(path: string, token: string, options: RequestInit = {}) {
