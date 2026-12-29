@@ -1,12 +1,14 @@
 import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { readSubmissionCaption } from './submissions.mjs'
 
 const copyScript = readFileSync(new URL('./staging-copy.js', import.meta.url))
 const digest = value => createHash('sha256').update(value).digest('hex')
 const e = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char])
-const uuid = /^[0-9a-f-]{36}$/
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
+const importLimit = 16 * 1024 * 1024
 const pages = 'https://daveseidman.github.io/steal-my-sunshine'
 const backend = 'https://steal-my-sunshine-uploads.onrender.com'
 const headers = {
@@ -80,6 +82,16 @@ async function readBody(req, max = 512 * 1024) {
     chunks.push(chunk)
   }
   return Buffer.concat(chunks).toString()
+}
+
+function decodeImportMedia(value, type) {
+  if (typeof value !== 'string') return null
+  const bytes = Buffer.from(value, 'base64')
+  if (type === 'jpeg') {
+    return bytes.length >= 6 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+      && bytes.readUInt16BE(bytes.length - 2) === 0xffd9 ? bytes : null
+  }
+  return bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp' ? bytes : null
 }
 
 export function createStagingAdmin(pool, env, legacy, mediaReady) {
@@ -305,6 +317,35 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       }
       await sync(rows)
       json(res, 200, { active: rows.length })
+    } else if (path === '/admin/import-render' && req.method === 'POST' && req.headers.authorization?.startsWith('Bearer ')) {
+      if (Number(req.headers['content-length']) > importLimit) {
+        json(res, 413, { error: 'Render import is too large.' }); return true
+      }
+      const raw = await readBody(req, importLimit)
+      if (raw === null) { json(res, 413, { error: 'Render import is too large.' }); return true }
+      let input
+      try { input = JSON.parse(raw) } catch { /* Report invalid input below. */ }
+      const caption = readSubmissionCaption(req.headers)
+      const { id, submissionId, duration } = input ?? {}
+      const source = decodeImportMedia(input?.source, 'jpeg')
+      const result = decodeImportMedia(input?.result, 'mp4')
+      const poster = decodeImportMedia(input?.poster, 'jpeg')
+      if (typeof id !== 'string' || !uuid.test(id) || typeof submissionId !== 'string' || !uuid.test(submissionId)
+        || !caption || !Number.isFinite(duration) || duration <= 0 || duration > 60 || !source || !result || !poster) {
+        json(res, 422, { error: 'Choose an existing recipient and supply a valid photo, finished MP4, poster, and duration.' }); return true
+      }
+      const imported = await pool.query(`INSERT INTO pilot_recordings
+        (invite_hash,submission_id,source,state,result,display_name,city,source_format,duration,poster)
+        SELECT coalesce(legacy_hash,access_hash),$2,$3,'ready',$4,$5,$6,'photo',$7,$8
+        FROM staging_recipients WHERE id=$1 AND active
+        ON CONFLICT (invite_hash) DO NOTHING RETURNING submission_id`,
+      [id, submissionId, source, result, caption.displayName, caption.city, duration, poster])
+      if (imported.rowCount) { json(res, 201, { state: 'ready' }); return true }
+      const { rows: [current] } = await pool.query(`SELECT p.submission_id FROM staging_recipients s
+        LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash) WHERE s.id=$1 AND s.active`, [id])
+      if (!current) json(res, 404, { error: 'Active recipient not found.' })
+      else if (current.submission_id === submissionId) json(res, 200, { state: 'ready' })
+      else json(res, 409, { error: 'This recipient already has a submission.' })
     } else if (path === '/admin/copy.js' && req.method === 'GET') {
       res.writeHead(200, { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' }).end(copyScript)
     } else if (item && ['GET','HEAD'].includes(req.method)) {

@@ -4,6 +4,51 @@ import { Readable } from 'node:stream'
 import test from 'node:test'
 import { createStagingAdmin } from '../server/staging-admin.mjs'
 
+test('finished render imports require the admin token and preserve existing submissions', async () => {
+  const id = '00000000-0000-4000-8000-000000000001'
+  const submissionId = '00000000-0000-4000-8000-000000000002'
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00, 0xff, 0xd9]).toString('base64')
+  const mp4 = Buffer.from('0000ftyp0000').toString('base64')
+  let stored
+  const pool = {
+    async query(sql, params) {
+      if (sql.includes('INSERT INTO staging_admin_attempts')) return { rowCount: 1 }
+      if (sql.includes('INSERT INTO pilot_recordings')) {
+        assert.match(sql, /'ready'/)
+        assert.equal(params[4], 'The Worthingtons, Yorkshire')
+        if (stored) return { rowCount: 0 }
+        stored = params[1]
+        return { rowCount: 1 }
+      }
+      if (sql.includes('SELECT p.submission_id')) return { rows: [{ submission_id: stored }] }
+      return { rows: [] }
+    },
+  }
+  const stage = createStagingAdmin(pool, {
+    SUNSHINE_STAGING_LINK_SECRET: 'test secret',
+    SUNSHINE_PILOT_ADMIN_HASH: createHash('sha256').update('test-admin-token').digest('hex'),
+  }, new Map(), Promise.resolve())
+  const payload = { id, submissionId, duration: 6, source: jpeg, result: mp4, poster: jpeg }
+  async function send(payload, authorization = 'Bearer test-admin-token') {
+    const req = Readable.from([Buffer.from(JSON.stringify(payload))])
+    req.method = 'POST'
+    req.headers = { authorization, 'x-submission-name': 'The Worthingtons, Yorkshire' }
+    const res = {
+      writeHead(status) { this.status = status; return this },
+      end() { return this },
+    }
+    await stage.handle(req, res, new URL('http://localhost/admin/import-render'))
+    return res.status
+  }
+  assert.equal(await send(payload, 'Bearer wrong-token'), 401)
+  assert.equal(await send(payload, 'Basic ' + Buffer.from('admin:test-admin-token').toString('base64')), 404)
+  assert.equal(await send({ ...payload, result: jpeg }), 422)
+  assert.equal(await send(payload), 201)
+  assert.equal(await send(payload), 200)
+  assert.equal(await send({ ...payload, submissionId: id }), 409)
+  assert.equal(stored, submissionId)
+})
+
 test('admin can mark an email sent and undo it using authenticated form actions', async () => {
   const id = '00000000-0000-4000-8000-000000000000'
   const applied = []
