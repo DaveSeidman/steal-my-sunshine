@@ -43,10 +43,10 @@ function table(rows, tokenFor, formToken, syncedAt) {
     const sent = row.sent_undone_at ? null : row.sent_at
     const form = (action, label) => `<form method="post" action="/admin/"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="formToken" value="${formToken(row.id, action)}"><button name="action" value="${action}">${label}</button></form>`
     return `<tr>
-      <td><strong>${e(row.name)}</strong><small>${e(row.email)}</small>${row.active ? '' : '<small>Removed from sheet</small>'}</td>
-      <td><div class="sent-status">${timestamp(sent)}${sent ? form('undo-sent', 'Undo Mark Sent') : form('sent', 'Mark sent')}</div>
+      <td><strong>${e(row.name)}</strong><small>${row.email ? e(row.email) : 'Host-added clip'}</small>${row.active ? '' : '<small>Removed from sheet</small>'}</td>
+      <td>${row.email ? `<div class="sent-status">${timestamp(sent)}${sent ? form('undo-sent', 'Undo Mark Sent') : form('sent', 'Mark sent')}</div>
         <div class="invite-copy"><button type="button" data-copy-invite>Copy invite link</button><span role="status"></span>
-        <input aria-label="Invitation link" readonly value="${invite}" hidden></div></td>
+        <input aria-label="Invitation link" readonly value="${invite}" hidden></div>` : timestamp(null)}</td>
       <td>${timestamp(row.clicked_at)}</td><td>${timestamp(row.onboarded_at)}</td>
       <td>${timestamp(row.submitted_at)}${row.state ? `<small>${e(row.state.replaceAll('_', ' '))}</small>` : ''}
         ${row.display_name ? `<small>${e([row.display_name, row.city].filter(Boolean).join(' · '))}</small>` : ''}
@@ -55,7 +55,7 @@ function table(rows, tokenFor, formToken, syncedAt) {
       <td>${row.review ? `<strong>${e(row.review)}</strong>` : '<span class="empty">—</span>'}
         ${row.state === 'ready' && row.review !== 'approved' ? form('approved', 'Approve') : ''}
         ${row.submitted_at && row.review !== 'denied' ? form('denied', 'Deny') : ''}
-        ${row.review === 'approved' ? `<details><summary>Payoff link</summary><input aria-label="Payoff link" readonly value="${payoff}"></details>` : ''}</td>
+        ${row.email && row.review === 'approved' ? `<details><summary>Payoff link</summary><input aria-label="Payoff link" readonly value="${payoff}"></details>` : ''}</td>
       <td>${timestamp(row.skipped_at)}</td><td>${timestamp(row.watched_at)}</td>
     </tr>`
   }).join('')
@@ -68,7 +68,7 @@ th{background:#302230}td:first-child{min-width:13rem}button,input{font:inherit}b
 form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}summary{cursor:pointer}input[readonly]{width:11rem}time{white-space:nowrap}
 .sent-status{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.sent-status button{margin-top:0}
 .invite-copy [role=status]{margin-left:.35rem;color:#ffd182}</style></head>
-<body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern</p>
+<body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active && row.email).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern</p>
 <div class="scroll"><table><thead><tr><th>Recipient</th><th>Initial email</th><th>Clicked</th><th>Onboarded</th><th>Submitted</th><th>Review</th><th>Skipped</th><th>Payoff started</th></tr></thead>
 <tbody>${body || '<tr><td colspan="8">No recipients yet.</td></tr>'}</tbody></table></div></main></body></html>`
 }
@@ -113,13 +113,14 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS media_hash text;
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS invite_code text;
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS sent_undone_at timestamptz;
+    ALTER TABLE staging_recipients ALTER COLUMN email DROP NOT NULL;
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_media ON staging_recipients (media_hash);
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_code ON staging_recipients (invite_code);
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
     ALTER TABLE pilot_recordings ALTER COLUMN submitted_at SET DEFAULT now();
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS duration real;
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS poster bytea;`)
-    const { rows } = await pool.query('SELECT id,invite_code FROM staging_recipients')
+    const { rows } = await pool.query('SELECT id,invite_code FROM staging_recipients WHERE email IS NOT NULL')
     const used = new Set(rows.map(row => row.invite_code))
     for (const row of rows) {
       if (!row.invite_code) {
@@ -157,7 +158,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
   async function lookup(hash, code) {
     if (!hash && !code) return null
     await initialized
-    return (await pool.query('SELECT * FROM staging_recipients WHERE access_hash=$1 OR legacy_hash=$1 OR invite_code=$2',
+    return (await pool.query('SELECT * FROM staging_recipients WHERE email IS NOT NULL AND (access_hash=$1 OR legacy_hash=$1 OR invite_code=$2)',
       [hash ?? null, code ?? null])).rows[0]
   }
   async function sync(rows) {
@@ -165,8 +166,8 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     try {
       await conn.query('BEGIN')
       await conn.query('LOCK TABLE staging_recipients IN SHARE ROW EXCLUSIVE MODE')
-      await conn.query('UPDATE staging_recipients SET active=false WHERE active')
-      const existing = await conn.query('SELECT email,invite_code FROM staging_recipients')
+      await conn.query('UPDATE staging_recipients SET active=false WHERE active AND email IS NOT NULL')
+      const existing = await conn.query('SELECT email,invite_code FROM staging_recipients WHERE email IS NOT NULL')
       const codes = new Map(existing.rows.map(row => [row.email, row.invite_code]))
       const used = new Set(codes.values())
       for (const [position, row] of rows.entries()) {
@@ -330,11 +331,21 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       const source = decodeImportMedia(input?.source, 'jpeg')
       const result = decodeImportMedia(input?.result, 'mp4')
       const poster = decodeImportMedia(input?.poster, 'jpeg')
-      if (typeof id !== 'string' || !uuid.test(id) || typeof submissionId !== 'string' || !uuid.test(submissionId)
+      if ((id !== undefined && (typeof id !== 'string' || !uuid.test(id))) || typeof submissionId !== 'string' || !uuid.test(submissionId)
         || !caption || !Number.isFinite(duration) || duration <= 0 || duration > 60 || !source || !result || !poster) {
-        json(res, 422, { error: 'Choose an existing recipient and supply a valid photo, finished MP4, poster, and duration.' }); return true
+        json(res, 422, { error: 'Supply a valid photo, finished MP4, poster, and duration.' }); return true
       }
-      const imported = await pool.query(`INSERT INTO pilot_recordings
+      const imported = id === undefined
+        ? await pool.query(`WITH host_clip AS (
+            INSERT INTO staging_recipients (id,name,access_hash,position)
+            VALUES ($1,$2,$3,2147483647) ON CONFLICT (id) DO NOTHING RETURNING access_hash
+          )
+          INSERT INTO pilot_recordings
+            (invite_hash,submission_id,source,state,result,display_name,city,source_format,duration,poster)
+          SELECT access_hash,$1,$4,'ready',$5,$2,$6,'photo',$7,$8 FROM host_clip
+          RETURNING submission_id`,
+        [submissionId, caption.displayName, digest(tokenFor('host-clip:' + submissionId)), source, result, caption.city, duration, poster])
+        : await pool.query(`INSERT INTO pilot_recordings
         (invite_hash,submission_id,source,state,result,display_name,city,source_format,duration,poster)
         SELECT coalesce(legacy_hash,access_hash),$2,$3,'ready',$4,$5,$6,'photo',$7,$8
         FROM staging_recipients WHERE id=$1 AND active
@@ -342,7 +353,8 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       [id, submissionId, source, result, caption.displayName, caption.city, duration, poster])
       if (imported.rowCount) { json(res, 201, { state: 'ready' }); return true }
       const { rows: [current] } = await pool.query(`SELECT p.submission_id FROM staging_recipients s
-        LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash) WHERE s.id=$1 AND s.active`, [id])
+        LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
+        WHERE s.id=$1 AND s.active AND ($2 OR s.email IS NULL)`, [id ?? submissionId, id !== undefined])
       if (!current) json(res, 404, { error: 'Active recipient not found.' })
       else if (current.submission_id === submissionId) json(res, 200, { state: 'ready' })
       else json(res, 409, { error: 'This recipient already has a submission.' })
@@ -362,10 +374,10 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       }
       if (action === 'sent') {
         await pool.query(`UPDATE staging_recipients SET sent_at=now(),sent_undone_at=NULL
-          WHERE id=$1 AND (sent_at IS NULL OR sent_undone_at IS NOT NULL)`, [id])
+          WHERE id=$1 AND email IS NOT NULL AND (sent_at IS NULL OR sent_undone_at IS NOT NULL)`, [id])
       } else if (action === 'undo-sent') {
         await pool.query(`UPDATE staging_recipients SET sent_undone_at=now()
-          WHERE id=$1 AND sent_at IS NOT NULL AND sent_undone_at IS NULL`, [id])
+          WHERE id=$1 AND email IS NOT NULL AND sent_at IS NOT NULL AND sent_undone_at IS NULL`, [id])
       } else await pool.query(`UPDATE staging_recipients s SET review=$2 FROM pilot_recordings p
         WHERE s.id=$1 AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash) AND ($2='denied' OR p.state='ready')`,[id,action])
       res.writeHead(303,{...headers,Location:'/admin/'}).end()
@@ -374,7 +386,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         CASE WHEN p.submission_id IS NOT NULL THEN coalesce(p.submitted_at,p.updated_at) END AS submitted_at
         FROM staging_recipients s LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
         ORDER BY s.active DESC,s.position,s.id`)
-      const syncedAt = rows.map(row => row.synced_at).sort((a,b) => b-a)[0]
+      const syncedAt = rows.filter(row => row.email).map(row => row.synced_at).sort((a,b) => b-a)[0]
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
         .end(table(rows,tokenFor,formToken,syncedAt))

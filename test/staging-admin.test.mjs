@@ -7,12 +7,20 @@ import { createStagingAdmin } from '../server/staging-admin.mjs'
 test('finished render imports require the admin token and preserve existing submissions', async () => {
   const id = '00000000-0000-4000-8000-000000000001'
   const submissionId = '00000000-0000-4000-8000-000000000002'
+  const hostId = '00000000-0000-4000-8000-000000000003'
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0x00, 0xff, 0xd9]).toString('base64')
   const mp4 = Buffer.from('0000ftyp0000').toString('base64')
   let stored
+  let host
   const pool = {
     async query(sql, params) {
       if (sql.includes('INSERT INTO staging_admin_attempts')) return { rowCount: 1 }
+      if (sql.includes('WITH host_clip')) {
+        assert.deepEqual([params[0], params[1], params[5]], [hostId, 'The Worthingtons, Yorkshire', 'Brooklyn, NY'])
+        if (host) return { rowCount: 0 }
+        host = params[0]
+        return { rowCount: 1 }
+      }
       if (sql.includes('INSERT INTO pilot_recordings')) {
         assert.match(sql, /'ready'/)
         assert.equal(params[4], 'The Worthingtons, Yorkshire')
@@ -20,7 +28,7 @@ test('finished render imports require the admin token and preserve existing subm
         stored = params[1]
         return { rowCount: 1 }
       }
-      if (sql.includes('SELECT p.submission_id')) return { rows: [{ submission_id: stored }] }
+      if (sql.includes('SELECT p.submission_id')) return { rows: [{ submission_id: params[0] === hostId ? host : stored }] }
       return { rows: [] }
     },
   }
@@ -32,7 +40,7 @@ test('finished render imports require the admin token and preserve existing subm
   async function send(payload, authorization = 'Bearer test-admin-token') {
     const req = Readable.from([Buffer.from(JSON.stringify(payload))])
     req.method = 'POST'
-    req.headers = { authorization, 'x-submission-name': 'The Worthingtons, Yorkshire' }
+    req.headers = { authorization, 'x-submission-name': 'The Worthingtons, Yorkshire', 'x-submission-city': 'Brooklyn, NY' }
     const res = {
       writeHead(status) { this.status = status; return this },
       end() { return this },
@@ -47,6 +55,10 @@ test('finished render imports require the admin token and preserve existing subm
   assert.equal(await send(payload), 200)
   assert.equal(await send({ ...payload, submissionId: id }), 409)
   assert.equal(stored, submissionId)
+  const hostPayload = { ...payload, id: undefined, submissionId: hostId }
+  assert.equal(await send(hostPayload), 201)
+  assert.equal(await send(hostPayload), 200)
+  assert.equal(host, hostId)
 })
 
 test('admin can mark an email sent and undo it using authenticated form actions', async () => {
