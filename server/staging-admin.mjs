@@ -17,6 +17,24 @@ const headers = {
 const json = (res, code, body) => res.writeHead(code, { ...headers, 'Content-Type': 'application/json' }).end(JSON.stringify(body))
 const stages = new Map([['clicked', 'clicked_at'], ['onboarded', 'onboarded_at'], ['skipped', 'skipped_at'], ['watched', 'watched_at']])
 const inviteAlphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+const adminSortOrders = new Map([
+  ['newest', 'submitted_at DESC NULLS LAST'],
+  ['oldest', 'submitted_at ASC NULLS LAST'],
+  ['name-asc', 'lower(s.name) ASC'],
+  ['name-desc', 'lower(s.name) DESC'],
+  ['sheet', 's.active DESC'],
+])
+
+function adminUrl(sort) {
+  return sort === 'newest' ? '/admin/' : `/admin/?sort=${sort}`
+}
+
+function sortHeading(label, sort, ascending, descending, first) {
+  const direction = sort === ascending ? 'ascending' : sort === descending ? 'descending' : null
+  const next = direction === 'ascending' ? descending : direction === 'descending' ? ascending : first
+  const arrow = direction === 'ascending' ? '↑' : direction === 'descending' ? '↓' : '↕'
+  return `<th scope="col"${direction ? ` aria-sort="${direction}"` : ''}><a href="${adminUrl(next)}">${label} <span aria-hidden="true">${arrow}</span></a></th>`
+}
 
 function allocateCode(used) {
   let code
@@ -35,13 +53,13 @@ function timestamp(value) {
   }))}</time>`
 }
 
-function table(rows, tokenFor, formToken, syncedAt) {
+function table(rows, tokenFor, formToken, syncedAt, sort) {
   const body = rows.map(row => {
     const token = tokenFor(row.id)
     const invite = row.invite_code ? `${pages}/instructions/?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
     const payoff = `${pages}/final/#delivery=${token}`
     const sent = row.sent_undone_at ? null : row.sent_at
-    const form = (action, label) => `<form method="post" action="/admin/"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="formToken" value="${formToken(row.id, action)}"><button name="action" value="${action}">${label}</button></form>`
+    const form = (action, label) => `<form method="post" action="${adminUrl(sort)}"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="formToken" value="${formToken(row.id, action)}"><button name="action" value="${action}">${label}</button></form>`
     return `<tr>
       <td><strong>${e(row.name)}</strong><small>${row.email ? e(row.email) : 'Host-added clip'}</small>${row.active ? '' : '<small>Removed from sheet</small>'}</td>
       <td>${row.email ? `<div class="sent-status">${timestamp(sent)}${sent ? form('undo-sent', 'Undo Mark Sent') : form('sent', 'Mark sent')}</div>
@@ -65,11 +83,12 @@ function table(rows, tokenFor, formToken, syncedAt) {
 h1{font:2.5rem/1.1 Georgia,serif;margin:.2rem 0}.meta,.empty,small{color:#d0b8c4}small{display:block}a,summary{color:#ffd182}a+a{margin-left:.6rem}
 .scroll{overflow:auto;border:1px solid #684d60;border-radius:.7rem}table{border-collapse:collapse;width:100%;min-width:64rem;text-align:left}th,td{padding:.75rem;vertical-align:top;border-bottom:1px solid #4a3544}
 th{background:#302230}td:first-child{min-width:13rem}button,input{font:inherit}button{margin-top:.25rem;background:#432e3f;color:#ffdda0;border:1px solid #84697d;border-radius:.3rem;cursor:pointer}
+th a{white-space:nowrap}th a span{display:inline-block;margin-left:.2em}
 form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}summary{cursor:pointer}input[readonly]{width:11rem}time{white-space:nowrap}
 .sent-status{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.sent-status button{margin-top:0}
 .invite-copy [role=status]{margin-left:.35rem;color:#ffd182}</style></head>
-<body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active && row.email).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern</p>
-<div class="scroll"><table><thead><tr><th>Recipient</th><th>Initial email</th><th>Clicked</th><th>Onboarded</th><th>Submitted</th><th>Review</th><th>Skipped</th><th>Payoff started</th></tr></thead>
+<body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active && row.email).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern${sort === 'sheet' ? '' : ' · <a href="/admin/?sort=sheet">Sheet order</a>'}</p>
+<div class="scroll"><table><thead><tr>${sortHeading('Recipient', sort, 'name-asc', 'name-desc', 'name-asc')}<th>Initial email</th><th>Clicked</th><th>Onboarded</th>${sortHeading('Submitted', sort, 'oldest', 'newest', 'newest')}<th>Review</th><th>Skipped</th><th>Payoff started</th></tr></thead>
 <tbody>${body || '<tr><td colspan="8">No recipients yet.</td></tr>'}</tbody></table></div></main></body></html>`
 }
 
@@ -231,6 +250,8 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
   async function handle(req, res, url, hash, inviteCode) {
     const path = url.pathname
     const admin = /^\/admin(?:\/|$)/.test(path)
+    const requestedSort = url.searchParams.get('sort')
+    const adminSort = adminSortOrders.has(requestedSort) ? requestedSort : 'newest'
     const event = /^\/api\/staging\/event\/(clicked|onboarded|skipped|watched)$/.exec(path)
     const manifest = path === '/api/staging/reveal'
     const participation = path === '/api/staging/participation'
@@ -380,16 +401,16 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
           WHERE id=$1 AND email IS NOT NULL AND sent_at IS NOT NULL AND sent_undone_at IS NULL`, [id])
       } else await pool.query(`UPDATE staging_recipients s SET review=$2 FROM pilot_recordings p
         WHERE s.id=$1 AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash) AND ($2='denied' OR p.state='ready')`,[id,action])
-      res.writeHead(303,{...headers,Location:'/admin/'}).end()
+      res.writeHead(303,{...headers,Location:adminUrl(adminSort)}).end()
     } else if (['/admin','/admin/'].includes(path) && req.method === 'GET') {
       const { rows } = await pool.query(`SELECT s.*,p.state,p.error,p.display_name,p.city,
         CASE WHEN p.submission_id IS NOT NULL THEN coalesce(p.submitted_at,p.updated_at) END AS submitted_at
         FROM staging_recipients s LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
-        ORDER BY s.active DESC,s.position,s.id`)
+        ORDER BY ${adminSortOrders.get(adminSort)},s.position,s.id`)
       const syncedAt = rows.filter(row => row.email).map(row => row.synced_at).sort((a,b) => b-a)[0]
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
-        .end(table(rows,tokenFor,formToken,syncedAt))
+        .end(table(rows,tokenFor,formToken,syncedAt,adminSort))
     } else { json(res,404,{error:'Route unavailable.'}) }
     return true
   }

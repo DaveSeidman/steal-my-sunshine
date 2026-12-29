@@ -64,10 +64,14 @@ test('finished render imports require the admin token and preserve existing subm
 test('admin can mark an email sent and undo it using authenticated form actions', async () => {
   const id = '00000000-0000-4000-8000-000000000000'
   const applied = []
+  let orderBy
   const row = { id, active: true, synced_at: new Date(), name: 'Test', email: 'test@example.com' }
   const pool = {
     async query(sql, params) {
-      if (sql.includes('SELECT s.*,p.state')) return { rows: [row] }
+      if (sql.includes('SELECT s.*,p.state')) {
+        orderBy = sql.split('ORDER BY ')[1]
+        return { rows: [row] }
+      }
       if (sql.startsWith('UPDATE staging_recipients SET sent_at')) {
         applied.push(['sent', params[0]])
         row.sent_at = new Date()
@@ -84,23 +88,33 @@ test('admin can mark an email sent and undo it using authenticated form actions'
     SUNSHINE_STAGING_LINK_SECRET: 'staging test secret',
     SUNSHINE_PILOT_ADMIN_HASH: createHash('sha256').update('test-admin-token').digest('hex'),
   }, new Map(), Promise.resolve())
-  async function request(method, origin, fields) {
+  async function request(method, origin, fields, search = '') {
     const req = Readable.from([Buffer.from(fields ?? '')])
     req.method = method
     req.headers = { authorization: 'Bearer test-admin-token', origin }
     const res = {
-      writeHead(status) { this.status = status; return this },
+      writeHead(status, headers) { this.status = status; this.headers = headers; return this },
       end(body) { this.body = body; return this },
     }
-    await stage.handle(req, res, new URL('http://localhost/admin/'))
+    await stage.handle(req, res, new URL('http://localhost/admin/' + search))
     return res
   }
   const page = await request('GET')
   assert.equal(page.status, 200)
+  assert.match(page.body, /aria-sort="descending"><a href="\/admin\/\?sort=oldest">Submitted/)
+  assert.equal(orderBy, 'submitted_at DESC NULLS LAST,s.position,s.id')
+  const oldest = await request('GET', undefined, undefined, '?sort=oldest')
+  assert.match(oldest.body, /aria-sort="ascending"><a href="\/admin\/">Submitted/)
+  assert.equal(orderBy, 'submitted_at ASC NULLS LAST,s.position,s.id')
+  const byName = await request('GET', undefined, undefined, '?sort=name-asc')
+  assert.match(byName.body, /aria-sort="ascending"><a href="\/admin\/\?sort=name-desc">Recipient/)
+  assert.equal(orderBy, 'lower(s.name) ASC,s.position,s.id')
   const formToken = page.body.match(/name="formToken" value="([^"]+)"/)?.[1]
   assert.ok(formToken)
   const fields = new URLSearchParams({ id, action: 'sent', formToken }).toString()
-  assert.equal((await request('POST', 'null', fields)).status, 303)
+  const sent = await request('POST', 'null', fields, '?sort=name-asc')
+  assert.equal(sent.status, 303)
+  assert.equal(sent.headers.Location, '/admin/?sort=name-asc')
   assert.equal((await request('POST', 'https://example.com', fields)).status, 403)
   assert.equal((await request('POST', 'null', new URLSearchParams({ id, action: 'sent' }).toString())).status, 403)
   const marked = await request('GET')
