@@ -348,16 +348,27 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       let input
       try { input = JSON.parse(raw) } catch { /* Report invalid input below. */ }
       const caption = readSubmissionCaption(req.headers)
-      const { id, submissionId, duration } = input ?? {}
+      const { id, submissionId, replaces, duration } = input ?? {}
       const source = decodeImportMedia(input?.source, 'jpeg')
       const result = decodeImportMedia(input?.result, 'mp4')
       const poster = decodeImportMedia(input?.poster, 'jpeg')
       if ((id !== undefined && (typeof id !== 'string' || !uuid.test(id))) || typeof submissionId !== 'string' || !uuid.test(submissionId)
+        || (replaces !== undefined && (!id || typeof replaces !== 'string' || !uuid.test(replaces) || replaces === submissionId))
         || !caption || !Number.isFinite(duration) || duration <= 0 || duration > 60 || !source || !result || !poster) {
         json(res, 422, { error: 'Supply a valid photo, finished MP4, poster, and duration.' }); return true
       }
-      const imported = id === undefined
-        ? await pool.query(`WITH host_clip AS (
+      const values = [source, result, caption.displayName, caption.city, duration, poster]
+      let imported
+      if (replaces) {
+        imported = await pool.query(`UPDATE pilot_recordings p
+          SET submission_id=$2, source=$3, result=$4, display_name=$5, city=$6, duration=$7, poster=$8,
+            updated_at=now()
+          FROM staging_recipients s
+          WHERE s.id=$1 AND s.active AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
+            AND p.submission_id=$9 AND p.state='ready' AND p.source_format='photo'
+          RETURNING p.submission_id`, [id, submissionId, ...values, replaces])
+      } else if (id === undefined) {
+        imported = await pool.query(`WITH host_clip AS (
             INSERT INTO staging_recipients (id,name,access_hash,position)
             VALUES ($1,$2,$3,2147483647) ON CONFLICT (id) DO NOTHING RETURNING access_hash
           )
@@ -366,12 +377,13 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
           SELECT access_hash,$1,$4,'ready',$5,$2,$6,'photo',$7,$8 FROM host_clip
           RETURNING submission_id`,
         [submissionId, caption.displayName, digest(tokenFor('host-clip:' + submissionId)), source, result, caption.city, duration, poster])
-        : await pool.query(`INSERT INTO pilot_recordings
-        (invite_hash,submission_id,source,state,result,display_name,city,source_format,duration,poster)
-        SELECT coalesce(legacy_hash,access_hash),$2,$3,'ready',$4,$5,$6,'photo',$7,$8
-        FROM staging_recipients WHERE id=$1 AND active
-        ON CONFLICT (invite_hash) DO NOTHING RETURNING submission_id`,
-      [id, submissionId, source, result, caption.displayName, caption.city, duration, poster])
+      } else {
+        imported = await pool.query(`INSERT INTO pilot_recordings
+          (invite_hash,submission_id,source,state,result,display_name,city,source_format,duration,poster)
+          SELECT coalesce(legacy_hash,access_hash),$2,$3,'ready',$4,$5,$6,'photo',$7,$8
+          FROM staging_recipients WHERE id=$1 AND active
+          ON CONFLICT (invite_hash) DO NOTHING RETURNING submission_id`, [id, submissionId, ...values])
+      }
       if (imported.rowCount) { json(res, 201, { state: 'ready' }); return true }
       const { rows: [current] } = await pool.query(`SELECT p.submission_id FROM staging_recipients s
         LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)

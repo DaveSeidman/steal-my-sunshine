@@ -4,7 +4,7 @@ import { Readable } from 'node:stream'
 import test from 'node:test'
 import { createStagingAdmin } from '../server/staging-admin.mjs'
 
-test('finished render imports require the admin token and preserve existing submissions', async () => {
+test('finished render imports require the admin token and an exact match for replacements', async () => {
   const id = '00000000-0000-4000-8000-000000000001'
   const submissionId = '00000000-0000-4000-8000-000000000002'
   const hostId = '00000000-0000-4000-8000-000000000003'
@@ -15,6 +15,12 @@ test('finished render imports require the admin token and preserve existing subm
   const pool = {
     async query(sql, params) {
       if (sql.includes('INSERT INTO staging_admin_attempts')) return { rowCount: 1 }
+      if (sql.includes('UPDATE pilot_recordings p')) {
+        assert.match(sql, /p\.state='ready'/)
+        if (stored !== params[8]) return { rowCount: 0 }
+        stored = params[1]
+        return { rowCount: 1 }
+      }
       if (sql.includes('WITH host_clip')) {
         assert.deepEqual([params[0], params[1], params[5]], [hostId, 'The Worthingtons, Yorkshire', 'Brooklyn, NY'])
         if (host) return { rowCount: 0 }
@@ -59,6 +65,12 @@ test('finished render imports require the admin token and preserve existing subm
   assert.equal(await send(hostPayload), 201)
   assert.equal(await send(hostPayload), 200)
   assert.equal(host, hostId)
+  assert.equal(await send({ ...payload, id: undefined, submissionId: id, replaces: stored }), 422)
+  assert.equal(await send({ ...payload, submissionId: id, replaces: hostId }), 409)
+  const replacement = { ...payload, submissionId: id, replaces: stored }
+  assert.equal(await send(replacement), 201)
+  assert.equal(await send(replacement), 200)
+  assert.equal(stored, id)
 })
 
 test('admin can mark an email sent and undo it using authenticated form actions', async () => {
