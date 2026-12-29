@@ -105,6 +105,7 @@
     .tile video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; opacity: 0; transition: filter 700ms ease }
     .tile video.is-playing { opacity: 1 }
     .tile.is-upcoming img { filter: blur(.5dvh) brightness(.72); transform: scale(1.025) }
+    .tile.is-upcoming video { filter: blur(.5dvh) brightness(.72) }
     .tile.is-past img, .tile.is-past video { filter: brightness(.52) saturate(.76) }
     .progress-track { position: absolute; z-index: 4; left: 12%; bottom: max(8dvh, env(safe-area-inset-bottom, 0px) + 7dvh); width: 76%; height: .36dvh; overflow: hidden; border-radius: .5dvh; background: rgb(255 255 255 / 34%); opacity: 0; pointer-events: none; box-shadow: 0 .12dvh .6dvh rgb(0 0 0 / 55%); transition: opacity 500ms ease }
     .tile.has-playback .progress-track { opacity: 1 }
@@ -200,6 +201,7 @@
     .edge-fade { position: absolute; z-index: 10; inset-block: 0; width: 30dvh; pointer-events: none }
     .edge-fade.left { left: 0; background: linear-gradient(90deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
     .edge-fade.right { right: 0; background: linear-gradient(270deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
+    .clip-nav { display: none }
     @media (orientation: portrait) {
       .opening { padding-inline: 2.2dvh }
       .poem-line { font-size: min(2.05dvh, 4.3vw) }
@@ -208,6 +210,24 @@
       .edge-fade.right { background: linear-gradient(270deg, rgb(8 7 10 / 70%), transparent) }
     }
     .opening-content .poem-line { font-size: min(2.2dvh, 4.6cqw) }
+    @media (max-aspect-ratio: 3/4), (pointer: coarse) {
+      .stage { touch-action: pan-y pinch-zoom }
+      .clip-nav:not([hidden]) {
+        display: block;
+        position: absolute;
+        z-index: 9;
+        inset-block: 0;
+        width: calc((100% - var(--tile-width)) / 2);
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .clip-nav.previous { left: 0 }
+      .clip-nav.next { right: 0 }
+      .clip-nav:focus-visible { outline: .3dvh solid #ffcb65; outline-offset: -.5dvh }
+    }
     @media (max-aspect-ratio: 3/4) {
       :root { --tile-width: 80vw }
       .edge-fade { display: none }
@@ -230,6 +250,8 @@
   </header>
   <main class="stage" id="stage" aria-label="Steal My Sunshine family video relay">
     <div class="rail-window"><div class="rail" id="rail"></div></div>
+    <button class="clip-nav previous" id="previous-clip" type="button" aria-label="Previous clip" hidden></button>
+    <button class="clip-nav next" id="next-clip" type="button" aria-label="Next clip" hidden></button>
     <div class="edge-fade left"></div>
     <div class="edge-fade right"></div>
     <section class="ending-poem" aria-label="Closing poem">
@@ -254,7 +276,7 @@
       <p class="poem-line">At this point, we might as well have some fun.</p>
       <p class="poem-line">Now it’s your turn to shine …</p>
       <p class="poem-line">Catch the sun and pass it down the line.</p>
-      <button class="start-chain" id="start-chain" type="button" disabled>Steal My Sunshine</button>
+      <button class="start-chain" id="start-chain" type="button" disabled>STEAL MY SUNSHINE</button>
       <p class="sound-hint"><span aria-hidden="true">🎧</span> Sound On!</p>
     </div>
   </section>
