@@ -148,6 +148,22 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   let stopOpeningMusicSync
   let tileWidth = 0
   let litTiles = new Set()
+  const poemMeasure = document.createElement('canvas').getContext('2d')
+
+  function fitFamilyPoems() {
+    if (!poemMeasure) return
+    for (const tile of tiles) {
+      const verse = tile.querySelector('.family-poem')
+      if (!verse || verse.clientWidth < 1) continue
+      verse.style.removeProperty('font-size')
+      const style = getComputedStyle(verse)
+      const baseSize = Number.parseFloat(style.fontSize)
+      poemMeasure.font = style.font
+      const longestLine = Math.max(...verse.textContent.split('\n').map(line => poemMeasure.measureText(line).width))
+      const scale = longestLine > 0 ? Math.min(1, verse.clientWidth / (longestLine * 1.025)) : 1
+      if (scale < 1) verse.style.fontSize = `${baseSize * scale}px`
+    }
+  }
 
   function updateJump() {
     jump.hidden = !started || !tiles[highlightIndex] || sequenceIndex === highlightIndex
@@ -197,6 +213,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   }
 
   function measureRail() {
+    fitFamilyPoems()
     const width = tiles[0].getBoundingClientRect().width
     if (Math.abs(width - tileWidth) < .01) return
     tileWidth = width
@@ -286,6 +303,24 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     }
   }
 
+  function revealFirstVideoFrame(video) {
+    if (video.classList.contains('is-playing')) return Promise.resolve()
+    return new Promise(resolve => {
+      let revealed = false
+      const show = () => {
+        if (revealed) return
+        revealed = true
+        window.clearTimeout(fallback)
+        video.classList.add('is-playing')
+        resolve()
+      }
+      const fallback = window.setTimeout(show, 750)
+      if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(show)
+      else if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) requestAnimationFrame(() => requestAnimationFrame(show))
+      else video.addEventListener('loadeddata', () => requestAnimationFrame(() => requestAnimationFrame(show)), { once: true })
+    })
+  }
+
   function showPlaybackAction(label, onClick) {
     playbackAction.textContent = label
     playbackAction.onclick = () => {
@@ -314,7 +349,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   function offerPlaybackRetry(video) {
     if (video !== tiles[sequenceIndex].video) return
     showPlaybackAction('Tap to play', () => {
-      playClip(video).then(() => offerSound(video)).catch(() => offerPlaybackRetry(video))
+      playClip(video).then(() => revealFirstVideoFrame(video)).then(() => offerSound(video)).catch(() => offerPlaybackRetry(video))
     })
   }
 
@@ -421,7 +456,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     video.addEventListener('ended', () => {
       showEndingPoem()
       void showEndingInvite(signal)
-      endingLoop.play().then(() => endingLoop.classList.add('is-playing')).catch(() => {
+      endingLoop.play().then(() => revealFirstVideoFrame(endingLoop)).catch(() => {
         // Keep the finished clip's last frame if muted playback is blocked.
       })
     }, { once: true, signal })
@@ -446,7 +481,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   }
 
   function resumeClip(video) {
-    void playClip(video).then(() => {
+    void playClip(video).then(() => revealFirstVideoFrame(video)).then(() => {
       if (scrolling || video !== tiles[sequenceIndex].video) video.pause()
       else offerSound(video)
     }).catch(() => {
@@ -471,7 +506,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       lastLoggedClip = -1
       tiles[index].classList.add('is-current')
       const video = loadClip(index)
-      video.classList.add('is-playing')
       watchCurrentClip(video, index)
       preload(index)
       resumeClip(video)
@@ -560,17 +594,15 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     }
   }
   watchCurrentClip(firstVideo, 0)
-  const startLabel = startButton.textContent
   startButton.addEventListener('click', async () => {
     startButton.disabled = true
-    startButton.textContent = 'STARTING…'
     openingTeaser.pause()
     const resetMusic = syncOpeningMusic()
     try {
       await playClip(firstVideo)
+      await revealFirstVideoFrame(firstVideo)
     } catch {
       resetMusic()
-      startButton.textContent = startLabel
       startButton.disabled = false
       return
     }
