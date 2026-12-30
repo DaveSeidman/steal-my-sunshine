@@ -72,7 +72,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
   overflow-y: auto;
   text-align: center;
 }
-.setup h2 { font-size: clamp(1.5rem, 5dvh, 3.1rem); margin-bottom: 1.2dvh }
+.setup h2 { font-size: clamp(1.15rem, 3.3dvh, 1.8rem); margin-bottom: 1.2dvh }
 .setup p { color: #ead8c9; font-size: clamp(.88rem, 2.35dvh, 1.1rem); line-height: 1.45 }
 .photo-frame { position: relative; display: none; width: min(100%, 62dvh); height: min(45dvh, 28rem); overflow: hidden; border-radius: 1.6dvh; background: #100b12 }
 .photo-frame:has(:is(video, img):not([hidden])) { display: block }
