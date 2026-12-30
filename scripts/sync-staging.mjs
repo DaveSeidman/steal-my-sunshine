@@ -21,8 +21,10 @@ for (const entry of values.slice(1)) {
 const token = process.env.SUNSHINE_PILOT_ADMIN_TOKEN
 if (!token) throw new Error('SUNSHINE_PILOT_ADMIN_TOKEN is required.')
 const slugOnly = process.argv.includes('--slugs-only')
+const addMissing = process.argv.includes('--add-missing')
+if (slugOnly && addMissing) throw new Error('Choose either --slugs-only or --add-missing.')
 const payload = slugOnly ? [...rows.values()].filter(row => row.slug).map(({email, slug}) => ({email, slug})) : [...rows.values()]
-const response = await fetch('https://steal-my-sunshine-uploads.onrender.com/admin/' + (slugOnly ? 'sync-slugs' : 'sync'), {
+const response = await fetch('https://steal-my-sunshine-uploads.onrender.com/admin/' + (slugOnly ? 'sync-slugs' : addMissing ? 'sync?mode=add-missing' : 'sync'), {
   method: 'POST',
   headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   body: JSON.stringify({ rows: payload }),
@@ -30,4 +32,5 @@ const response = await fetch('https://steal-my-sunshine-uploads.onrender.com/adm
 })
 if (!response.ok) throw new Error(`Staging sync failed (HTTP ${response.status}): ${await response.text()}`)
 const result = await response.json()
-console.log(slugOnly ? `Synced ${result.updated} slugs. ${result.unmatched} addresses did not match.` : `Synced ${result.active} active recipients.`)
+console.log(slugOnly ? `Synced ${result.updated} slugs. ${result.unmatched} addresses did not match.`
+  : addMissing ? `Processed ${result.processed} addresses for new recipients.` : `Synced ${result.active} active recipients.`)

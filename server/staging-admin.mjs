@@ -211,12 +211,15 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     return (await pool.query('SELECT * FROM staging_recipients WHERE email IS NOT NULL AND (access_hash=$1 OR legacy_hash=$1 OR invite_code=$2)',
       [hash ?? null, code ?? null])).rows[0]
   }
-  async function sync(rows) {
+  async function sync(rows, addMissing) {
     const conn = await pool.connect()
     try {
       await conn.query('BEGIN')
       await conn.query('LOCK TABLE staging_recipients IN SHARE ROW EXCLUSIVE MODE')
-      await conn.query('UPDATE staging_recipients SET active=false WHERE active AND email IS NOT NULL')
+      if (!addMissing) await conn.query('UPDATE staging_recipients SET active=false WHERE active AND email IS NOT NULL')
+      const positionOffset = addMissing
+        ? (await conn.query('SELECT coalesce(max(position), -1) + 1 AS position_offset FROM staging_recipients WHERE email IS NOT NULL')).rows[0].position_offset
+        : 0
       const existing = await conn.query('SELECT email,invite_code FROM staging_recipients WHERE email IS NOT NULL')
       const codes = new Map(existing.rows.map(row => [row.email, row.invite_code]))
       const used = new Set(codes.values())
@@ -229,11 +232,11 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
           ? new Date(row.sentAt).toISOString() : null
         await conn.query(`INSERT INTO staging_recipients (id,email,name,access_hash,legacy_hash,position,sent_at,media_hash,invite_code,slug)
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-          ON CONFLICT (email) DO UPDATE SET name=EXCLUDED.name, active=true, position=EXCLUDED.position,
+          ON CONFLICT (email) ${addMissing ? 'DO NOTHING' : `DO UPDATE SET name=EXCLUDED.name, active=true, position=EXCLUDED.position,
             sent_at=coalesce(staging_recipients.sent_at,EXCLUDED.sent_at),
             invite_code=coalesce(staging_recipients.invite_code,EXCLUDED.invite_code),
-            slug=coalesce(EXCLUDED.slug,staging_recipients.slug), synced_at=now()`,
-        [id, row.email, row.name, digest(tokenFor(id)), old?.[0] ?? null, position, sent, digest(mediaToken(id)),
+            slug=coalesce(EXCLUDED.slug,staging_recipients.slug), synced_at=now()`}`,
+        [id, row.email, row.name, digest(tokenFor(id)), old?.[0] ?? null, position + positionOffset, sent, digest(mediaToken(id)),
           codes.get(row.email) || allocateCode(used), row.slug ?? null])
       }
       await conn.query('COMMIT')
@@ -396,8 +399,9 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         json(res, 422, { error: 'Invalid recipient list.' }); return true
       }
       try {
-        await sync(rows)
-        json(res, 200, { active: rows.length })
+        const addMissing = url.searchParams.get('mode') === 'add-missing'
+        await sync(rows, addMissing)
+        json(res, 200, addMissing ? { processed: rows.length } : { active: rows.length })
       } catch (error) {
         if (error.code !== '23505') throw error
         json(res, 409, { error: 'A slug is already assigned to another recipient.' })
