@@ -15,6 +15,8 @@ test('local poem shuffle fills custom stems and avoids phrases already used by o
   })
   assert.match(poem, /^From Brooklyn/)
   assert.equal(overlapsPoems(poem, [used]), false)
+  const storyPoem = await draftPoem({ guest: { holiday_story: 'We took a train.' }, prior: [], stems: '', env: {} })
+  assert.match(storyPoem, /train/i)
 })
 
 test('finished render imports require the admin token and an exact match for replacements', async () => {

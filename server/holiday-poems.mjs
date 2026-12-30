@@ -13,6 +13,25 @@ const defaultStems = [
   'Through windows and chimneys that glimmer could see,\nA whiskery face where it wanted to be.',
 ]
 
+const storyStems = [
+  [/\b(train|railway|railroad|station)\b/i, [
+    'Out of the train went a light with a leap,\nToward the Brooklyn roofs where the pigeons sleep.',
+    'That holiday train went clackety-clack,\nAnd sent one warm beam to our cat on its track.',
+  ]],
+  [/\b(restaurant|dinner|lunch|feast|dumplings)\b/i, [
+    'With the plates on the table, they passed a small light,\nAnd sent it toward Brooklyn, still cozy and bright.',
+    'With a clink of a dish and a laugh from their seat,\nThey sent a warm glow down to our little street.',
+  ]],
+  [/\b(fire|fireplace|cabin|bonfire|campfire)\b/i, [
+    'By the fire they warmed up their nose and their toes,\nThen off toward the cat that bit of light goes.',
+    'A spark from their fire went skipping through air,\nToward a warm windowsill and a cat waiting there.',
+  ]],
+  [/\b(snow|sled|skated|skating|snowman)\b/i, [
+    'Over the snow with a flash and a gleam,\nTheir little Sun headed for Coconut’s dream.',
+    'They sent it above all the frost and the flurries,\nToward Brooklyn it flew in a bright little hurry.',
+  ]],
+]
+
 export function cleanCouplet(value) {
   const lines = value.trim().split(/\r?\n/).map(line => line.trim()).filter(Boolean)
   if (lines.length !== 2 || lines.some(line => line.length > 100 || !/[\p{L}\p{N}]/u.test(line))) return null
@@ -58,6 +77,9 @@ export async function draftPoem({ guest, prior, stems, env }) {
     .replaceAll('{name}', guest.display_name || 'Our friends'))
   const available = stems.split(/\r?\n\s*\r?\n/).map(fill).filter(verse => verse && !overlapsPoems(verse, prior))
   if (available.length) return available[randomInt(available.length)]
+  const fromStory = storyStems.filter(([pattern]) => pattern.test(guest.holiday_story ?? ''))
+    .flatMap(([, verses]) => verses).filter(verse => !overlapsPoems(verse, prior))
+  if (fromStory.length) return fromStory[randomInt(fromStory.length)]
   const defaults = defaultStems.map(fill).filter(verse => verse && !overlapsPoems(verse, prior))
   return defaults.length ? defaults[randomInt(defaults.length)] : null
 }
