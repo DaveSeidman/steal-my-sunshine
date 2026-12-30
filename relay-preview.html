@@ -24,7 +24,7 @@
       background: linear-gradient(180deg, rgb(8 7 10 / 65%), transparent);
       text-shadow: 0 .25dvh 1dvh #08070a;
     }
-    .card-title h1 { margin: 0; font-size: 2.85dvh; font-weight: 750; line-height: 1.12 }
+    .card-title h1 { margin: 0; font-size: clamp(.8rem, 2.05dvh, 1.2rem); font-weight: 700; line-height: 1.2; letter-spacing: .075em }
     .opening { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 3dvh; background: radial-gradient(ellipse at 50% 45%, #32200f 0%, #100e12 50%, #08070a 100%); opacity: 1; transition: opacity 320ms ease }
     .opening.is-dismissed { opacity: 0; pointer-events: none }
     .opening[hidden] { display: none }
@@ -215,11 +215,26 @@
     @media (max-aspect-ratio: 3/4) {
       :root { --tile-width: 80vw }
       .edge-fade { display: none }
-      .tile img, .tile video, .opening-teaser, .opening-teaser-fallback {
+      .tile img, .tile video {
         object-fit: contain;
         background: #08070a;
       }
-      .opening::after { background: linear-gradient(180deg, rgb(8 7 10 / 45%), transparent 35%, transparent 65%, rgb(8 7 10 / 55%)) }
+      .opening :is(.opening-teaser, .opening-teaser-fallback) {
+        width: 100%;
+        object-fit: cover;
+        opacity: 1;
+        filter: none;
+      }
+      .opening { align-items: start; padding-top: calc(env(safe-area-inset-top, 0px) + 17dvh) }
+      .opening::after { background: linear-gradient(180deg, rgb(8 7 10 / 58%), rgb(8 7 10 / 52%) 40%, rgb(8 7 10 / 14%) 75%, rgb(8 7 10 / 28%)) }
+      .opening-content { width: min(100%, 48dvh) }
+      .opening-content .poem-line {
+        margin-block: .9dvh;
+        font-size: clamp(.8rem, min(1.83dvh, 4.25cqw), 1.05rem);
+        line-height: 1.26;
+        text-shadow: 0 .15em .45em rgb(0 0 0 / 65%);
+      }
+      .opening .start-chain { margin-top: 1.9dvh }
       .ending-poem { padding-inline: 1.5dvh }
     }
     @media (prefers-reduced-motion: reduce) {
