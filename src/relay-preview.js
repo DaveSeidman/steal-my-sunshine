@@ -329,6 +329,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
 
     video.addEventListener('ended', () => {
       if (sequenceIndex === index && !scrolling) {
+        if (index === 0) stage.classList.remove('is-intro-locked')
         scrollport.scrollTo({ left: (index + 1) * tileWidth, behavior: reducedMotion ? 'instant' : 'smooth' })
       }
     }, { once: true, signal })
@@ -575,7 +576,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     }
     firstVideo.classList.add('is-playing')
     started = true
-    stage.classList.add('is-started')
+    stage.classList.add('is-started', 'is-intro-locked')
     scrollport.inert = false
     updateJump()
     logCurrentClip(0)

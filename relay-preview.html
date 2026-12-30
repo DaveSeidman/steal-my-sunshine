@@ -24,7 +24,7 @@
       background: linear-gradient(180deg, rgb(8 7 10 / 65%), transparent);
       text-shadow: 0 .25dvh 1dvh #08070a;
     }
-    .card-title h1 { margin: 0; font-size: clamp(.8rem, 2.05dvh, 1.2rem); font-weight: 700; line-height: 1.2; letter-spacing: .075em }
+    .card-title h1 { margin: 0; font-size: clamp(.72rem, 1.55dvh, .95rem); font-weight: 500; line-height: 1.2; letter-spacing: .12em }
     .opening { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 3dvh; background: radial-gradient(ellipse at 50% 45%, #32200f 0%, #100e12 50%, #08070a 100%); opacity: 1; transition: opacity 320ms ease }
     .opening.is-dismissed { opacity: 0; pointer-events: none }
     .opening[hidden] { display: none }
@@ -100,6 +100,7 @@
     }
     .rail-window { position: absolute; inset: 0; overflow: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch }
     .stage.is-started .rail-window { overflow-x: auto }
+    .stage.is-started.is-intro-locked .rail-window { overflow: hidden; touch-action: none }
     .rail-window::-webkit-scrollbar { display: none }
     .rail { display: flex; width: max-content; height: 100%; padding-inline: calc((100vw - var(--tile-width)) / 2) }
     .tile { position: relative; flex: 0 0 var(--tile-width); width: var(--tile-width); height: 100dvh; overflow: hidden; background: #111014; scroll-snap-align: center; scroll-snap-stop: always }
@@ -225,7 +226,7 @@
         opacity: 1;
         filter: none;
       }
-      .opening { align-items: start; padding-top: calc(env(safe-area-inset-top, 0px) + 17dvh) }
+      .opening { align-items: start; padding-top: calc(env(safe-area-inset-top, 0px) + 11dvh) }
       .opening::after { background: linear-gradient(180deg, rgb(8 7 10 / 58%), rgb(8 7 10 / 52%) 40%, rgb(8 7 10 / 14%) 75%, rgb(8 7 10 / 28%)) }
       .opening-content { width: min(100%, 48dvh) }
       .opening-content .poem-line {
@@ -234,7 +235,15 @@
         line-height: 1.26;
         text-shadow: 0 .15em .45em rgb(0 0 0 / 65%);
       }
-      .opening .start-chain { margin-top: 1.9dvh }
+      .opening .start-chain {
+        position: fixed;
+        left: 50%;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 11dvh);
+        margin: 0;
+        transform: translate(-50%, 1.2dvh);
+      }
+      .opening .start-chain.is-visible { transform: translate(-50%, 0) }
+      .opening .sound-hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 5dvh); margin: 0; transform: translateX(-50%); white-space: nowrap }
       .ending-poem { padding-inline: 1.5dvh }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -268,7 +277,7 @@
     </video>
     <img class="opening-teaser-fallback" data-src="%BASE_URL%test-videos/clay-start-teaser.gif" alt="" aria-hidden="true">
     <div class="opening-content">
-      <p class="poem-line">On Longboat Key, the Seidman’s stay,<br>to relax and spend their holiday.</p>
+      <p class="poem-line">On Longboat Key, the Seidmans stay,<br>to relax and spend their holiday.</p>
       <p class="poem-line">But then one day Lorence went nuts,<br>He stole the Sun, then made a fuss.</p>
       <p class="poem-line">About how we must send it home,<br>“there’s someone we left all alone!”</p>
       <p class="poem-line">He tossed it straight to lisabelle<br>Who found it hot, she almost fell</p>
