@@ -94,7 +94,7 @@ for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]'
     const step = control.dataset.step!
     if (step === 'how' && pilotToken) recordStagingEvent(pilotToken, 'onboarded')
     showStep(step)
-    if (step === 'how') void photo.openCamera()
+    if (step === 'how') void photo.resume()
     if (step === 'intro' && !reducedMotion && beachFallback.hidden) {
       beach.play().catch(showBeachGif)
     } else {

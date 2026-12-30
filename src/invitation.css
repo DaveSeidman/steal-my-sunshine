@@ -107,9 +107,13 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 .step-controls .button { padding-inline: .8em; font-size: clamp(.8rem, 2dvh, 1rem) }
 .review-fields { display: grid; width: 100%; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1dvh; text-align: left }
 .review-fields label { display: grid; gap: .3dvh; font-size: .85rem }
-.review-fields input { width: 100%; min-width: 0; padding: .4em .55em; border: 1px solid #695367; border-radius: .45rem; background: #291d2a; color: inherit; font: inherit; font-size: 1rem }
-.review-fields input::placeholder { color: #c7aebe }
-.review-fields input:focus-visible { outline: .15rem solid #ffdfa0; outline-offset: .12rem }
+.review-fields :is(input, textarea) { width: 100%; min-width: 0; padding: .4em .55em; border: 1px solid #695367; border-radius: .45rem; background: #291d2a; color: inherit; font: inherit; font-size: 1rem }
+.review-fields :is(input, textarea)::placeholder { color: #c7aebe }
+.review-fields :is(input, textarea):focus-visible { outline: .15rem solid #ffdfa0; outline-offset: .12rem }
+.holiday-story { grid-column: 1 / -1 }
+.crop-controls, .clay-review { display: grid; justify-items: center; gap: 1dvh }
+.crop-controls label { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .85rem }
+#photo-crop summary { cursor: pointer; color: #ffdfa0 }
 .pilot-consent { font-size: .85rem; line-height: 1.3 }
 #photo-status:empty { display: none }
 .guide { container-type: inline-size }

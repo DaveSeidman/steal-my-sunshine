@@ -1,6 +1,6 @@
 # Steal My Sunshine backend on Render
 
-Guests send one photo. The staging worker makes a sculpted clay still with GPT Image 2, then animates that still with HappyWan and the clay motion reference. The host reviews the result and sends the payoff link manually.
+Guests choose or take one photo, optionally crop it, and can add a short holiday story. The staging worker makes a sculpted clay still with GPT Image 2. Guests can approve the still or try one more version before HappyWan animates it. The host reviews the finished clip and sends the payoff link manually.
 
 ## Upload intake
 
@@ -26,7 +26,9 @@ The photo flow asks for everyone's face in one image. It favors handmade clay ch
 
 The ending checks participation using the invitation code that opened the watch-only relay. It offers the photo link when there is no submission and shows a status message when a clip is processing or awaiting review.
 
-The review screen collects a display name and an optional city. Uploads store these details beside the original file and use them as the caption after approval.
+The review screen collects a display name, an optional city, and an optional holiday story. The original story is visible in admin. **Family poem** opens an editor with **Shuffle** and **Save poem**. Save publishes the verse alongside an approved clip. **Poem stems** accepts two-line examples separated by blank lines, with optional `{place}` and `{name}` placeholders. Shuffle avoids repeated lines and four-word phrases. Render can use `OPENAI_API_KEY` and an optional `SUNSHINE_POEM_MODEL` for story-aware drafts. Without that key, Shuffle uses the saved stems and built-in rhymes.
+
+The invite can resume a waiting still by reopening the personalized link. The local and public preview flows use a sample clay still. Guests can check again if a live preview takes longer than the first polling window.
 
 Use **Copy invite link** on a recipient row to copy their seven-character invitation URL. Each code is issued once and survives sheet refreshes. Earlier links still resolve to the same recipient, and personalized payoff links retain their separate delivery tokens.
 

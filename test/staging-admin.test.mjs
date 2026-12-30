@@ -3,6 +3,19 @@ import { createHash, createHmac } from 'node:crypto'
 import { Readable } from 'node:stream'
 import test from 'node:test'
 import { createStagingAdmin } from '../server/staging-admin.mjs'
+import { draftPoem, overlapsPoems } from '../server/holiday-poems.mjs'
+
+test('local poem shuffle fills custom stems and avoids phrases already used by other families', async () => {
+  const used = 'Across the rooftops it flew at night,\nA little comet, a flash of light.'
+  const poem = await draftPoem({
+    guest: { city: 'Brooklyn' },
+    prior: [used],
+    stems: 'Across the rooftops it flew today,\nAnd found a cat to light the way.\n\nFrom {place} they sent a sunny treat,\nIt warmed the stones along the street.',
+    env: {},
+  })
+  assert.match(poem, /^From Brooklyn/)
+  assert.equal(overlapsPoems(poem, [used]), false)
+})
 
 test('finished render imports require the admin token and an exact match for replacements', async () => {
   const id = '00000000-0000-4000-8000-000000000001'
@@ -121,7 +134,7 @@ test('admin can mark an email sent and undo it using authenticated form actions'
   const byName = await request('GET', undefined, undefined, '?sort=name-asc')
   assert.match(byName.body, /aria-sort="ascending"><a href="\/admin\/\?sort=name-desc">Recipient/)
   assert.equal(orderBy, 'lower(s.name) ASC,s.position,s.id')
-  const formToken = page.body.match(/name="formToken" value="([^"]+)"/)?.[1]
+  const formToken = page.body.match(/name="formToken" value="([^"]+)"><button name="action" value="sent"/)?.[1]
   assert.ok(formToken)
   const fields = new URLSearchParams({ id, action: 'sent', formToken }).toString()
   const sent = await request('POST', 'null', fields, '?sort=name-asc')
@@ -131,7 +144,7 @@ test('admin can mark an email sent and undo it using authenticated form actions'
   assert.equal((await request('POST', 'null', new URLSearchParams({ id, action: 'sent' }).toString())).status, 403)
   const marked = await request('GET')
   assert.match(marked.body, /Undo Mark Sent/)
-  const undoToken = marked.body.match(/name="formToken" value="([^"]+)"/)?.[1]
+  const undoToken = marked.body.match(/name="formToken" value="([^"]+)"><button name="action" value="undo-sent"/)?.[1]
   assert.ok(undoToken)
   const undo = new URLSearchParams({ id, action: 'undo-sent', formToken: undoToken }).toString()
   assert.equal((await request('POST', 'null', undo)).status, 303)

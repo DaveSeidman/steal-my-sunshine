@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { readSubmissionCaption } from './submissions.mjs'
+import { cleanCouplet, draftPoem } from './holiday-poems.mjs'
 
 const copyScript = readFileSync(new URL('./staging-copy.js', import.meta.url))
 const digest = value => createHash('sha256').update(value).digest('hex')
@@ -53,7 +54,7 @@ function timestamp(value) {
   }))}</time>`
 }
 
-function table(rows, tokenFor, formToken, syncedAt, sort, previewUrl) {
+function table(rows, tokenFor, formToken, syncedAt, sort, previewUrl, stems) {
   const body = rows.map(row => {
     const token = tokenFor(row.id)
     const invite = row.invite_code ? `${pages}/instructions/?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
@@ -69,7 +70,17 @@ function table(rows, tokenFor, formToken, syncedAt, sort, previewUrl) {
       <td>${timestamp(row.submitted_at)}${row.state ? `<small>${e(row.state.replaceAll('_', ' '))}</small>` : ''}
         ${row.display_name ? `<small>${e([row.display_name, row.city].filter(Boolean).join(' · '))}</small>` : ''}
         ${row.error ? `<small>${e(row.error)}</small>` : ''}${row.submitted_at ? `<a href="/admin/media/${row.id}/source">Original</a>` : ''}
-        ${row.state === 'ready' ? `<a href="/admin/media/${row.id}/result">Edit</a>` : ''}</td>
+        ${row.state === 'ready' ? `<a href="/admin/media/${row.id}/result">Edit</a>` : ''}
+        ${row.holiday_story ? `<small class="holiday-story">${e(row.holiday_story)}</small>` : ''}
+        ${row.submitted_at ? `<details class="verse-editor"><summary>Family poem</summary>
+          <form method="post" action="${adminUrl(sort)}">
+            <input type="hidden" name="id" value="${row.id}">
+            <input type="hidden" name="formToken" value="${formToken(row.id, 'save-poem')}">
+            <textarea name="poem" rows="3" maxlength="220" aria-label="Family poem for ${e(row.name)}">${e(row.poem)}</textarea>
+            <button type="button" data-shuffle-poem="${formToken(row.id, 'shuffle-poem')}">Shuffle</button>
+            <button name="action" value="save-poem">Save poem</button>
+            <small role="status"></small>
+          </form></details>` : ''}</td>
       <td>${row.review ? `<strong>${e(row.review)}</strong>` : '<span class="empty">—</span>'}
         ${row.state === 'ready' && row.review !== 'approved' ? form('approved', 'Approve') : ''}
         ${row.submitted_at && row.review !== 'denied' ? form('denied', 'Deny') : ''}
@@ -86,8 +97,19 @@ th{background:#302230}td:first-child{min-width:13rem}button,input{font:inherit}b
 th a{white-space:nowrap}th a span{display:inline-block;margin-left:.2em}
 form{display:inline-block}form+form{margin-left:.25rem}details{margin-top:.3rem}summary{cursor:pointer}input[readonly]{width:11rem}time{white-space:nowrap}
 .sent-status{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.sent-status button{margin-top:0}
+.holiday-story{white-space:pre-wrap;max-width:28rem;margin-top:.5rem}
+.verse-editor textarea,.stems-editor textarea{display:block;width:min(25rem,75vw);font:inherit;resize:vertical}
+.stems-editor{margin-bottom:.8rem}
 .invite-copy [role=status]{margin-left:.35rem;color:#ffd182}</style></head>
 <body><main><h1>Sunshine staging admin</h1><p class="meta">${rows.filter(row => row.active && row.email).length} active recipients · Sheet synced ${timestamp(syncedAt)} · Times in Eastern${sort === 'sheet' ? '' : ' · <a href="/admin/?sort=sheet">Sheet order</a>'} · <a href="${previewUrl}">Watch the full card</a></p>
+<details class="stems-editor"><summary>Poem stems</summary>
+  <form method="post" action="/admin/poem-stems">
+    <input type="hidden" name="formToken" value="${formToken('stems', 'save-poem')}">
+    <label>One couplet per block, separated by a blank line. Use {place} or {name} where needed.
+      <textarea rows="6" name="stems" maxlength="6000">${e(stems)}</textarea></label>
+    <button>Save stems</button>
+  </form>
+</details>
 <div class="scroll"><table><thead><tr>${sortHeading('Recipient', sort, 'name-asc', 'name-desc', 'name-asc')}<th>Initial email</th><th>Clicked</th><th>Onboarded</th>${sortHeading('Submitted', sort, 'oldest', 'newest', 'newest')}<th>Review</th><th>Skipped</th><th>Payoff started</th></tr></thead>
 <tbody>${body || '<tr><td colspan="8">No recipients yet.</td></tr>'}</tbody></table></div></main></body></html>`
 }
@@ -132,6 +154,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     CREATE TABLE IF NOT EXISTS staging_admin_attempts (
       slot boolean PRIMARY KEY CHECK (slot), failures integer NOT NULL, window_start timestamptz NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS staging_poem_settings (slot boolean PRIMARY KEY CHECK (slot), stems text NOT NULL);
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS media_hash text;
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS invite_code text;
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS sent_undone_at timestamptz;
@@ -141,7 +164,8 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
     ALTER TABLE pilot_recordings ALTER COLUMN submitted_at SET DEFAULT now();
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS duration real;
-    ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS poster bytea;`)
+    ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS poster bytea;
+    ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS poem text;`)
     const { rows } = await pool.query('SELECT id,invite_code FROM staging_recipients WHERE email IS NOT NULL')
     const used = new Set(rows.map(row => row.invite_code))
     for (const row of rows) {
@@ -308,7 +332,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         if (recording) {
           if (viewer.review === 'approved') state = 'approved'
           else if (viewer.review === 'denied' || recording.state === 'failed') state = 'submitted'
-          else if (recording.state === 'ready' || recording.state === 'needs_review') state = 'review'
+          else if (recording.state === 'ready' || recording.state === 'needs_review' || recording.state === 'awaiting_still') state = 'review'
           else state = 'processing'
         }
         json(res, 200, { state })
@@ -316,7 +340,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         if (view === 'guest') {
           await pool.query('UPDATE staging_recipients SET skipped_at=coalesce(skipped_at,now()) WHERE id=$1', [viewer.id])
         } else if (!canWatch) { json(res, 403, { error: 'Payoff is unavailable.' }); return true }
-        const { rows } = await pool.query(`SELECT s.id,p.duration,p.display_name,p.city,p.poster IS NOT NULL AS has_poster
+        const { rows } = await pool.query(`SELECT s.id,p.duration,p.display_name,p.city,p.poem,p.poster IS NOT NULL AS has_poster
           FROM staging_recipients s JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
           WHERE s.review='approved' AND p.state='ready' AND p.result IS NOT NULL ORDER BY s.position,s.id`)
         const viewToken = preview ? previewMediaToken : mediaToken(viewer.id)
@@ -324,7 +348,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         const mediaUrl = (id, kind) => `${backend}/api/staging/media/${id}/${kind}?${new URLSearchParams({view:viewToken,mode})}`
         json(res, 200, {
           highlightId: mode === 'delivery' ? viewer.id : null,
-          clips: rows.map(row => ({ id: row.id, duration: row.duration || 12, familyName: row.display_name || 'Guest family', city: row.city, audioGain: 0.5,
+          clips: rows.map(row => ({ id: row.id, duration: row.duration || 12, familyName: row.display_name || 'Guest family', city: row.city, poem: row.poem, audioGain: 0.5,
             src: mediaUrl(row.id,'result'), poster: row.has_poster ? mediaUrl(row.id,'poster') : 'test-videos/relay-posters/start-teaser.jpg' })),
         })
       } else if (item && item[2] !== 'source' && canWatch && ['GET','HEAD'].includes(req.method)) {
@@ -400,6 +424,15 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       if (!current) json(res, 404, { error: 'Active recipient not found.' })
       else if (current.submission_id === submissionId) json(res, 200, { state: 'ready' })
       else json(res, 409, { error: 'This recipient already has a submission.' })
+    } else if (path === '/admin/poem-stems' && req.method === 'POST') {
+      const fields = new URLSearchParams(await readBody(req, 24000) ?? '')
+      if (fields.get('formToken') !== formToken('stems', 'save-poem')) {
+        json(res, 403, { error: 'Refresh the admin page and try again.' }); return true
+      }
+      const stems = fields.get('stems')?.trim() ?? ''
+      if (stems.length > 6000) { json(res, 422, { error: 'Keep the stems under 6,001 characters.' }); return true }
+      await pool.query('INSERT INTO staging_poem_settings VALUES (true,$1) ON CONFLICT (slot) DO UPDATE SET stems=EXCLUDED.stems', [stems])
+      res.writeHead(303, { ...headers, Location: '/admin/' }).end()
     } else if (path === '/admin/copy.js' && req.method === 'GET') {
       res.writeHead(200, { ...headers, 'Content-Type': 'text/javascript; charset=utf-8' }).end(copyScript)
     } else if (item && ['GET','HEAD'].includes(req.method)) {
@@ -408,13 +441,35 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       const fields = new URLSearchParams(await readBody(req,4096) ?? '')
       const id = fields.get('id') ?? ''
       const action = fields.get('action')
-      if (!uuid.test(id) || !['sent','undo-sent','approved','denied'].includes(action)) { json(res,422,{error:'Invalid action.'}); return true }
+      if (!uuid.test(id) || !['sent','undo-sent','approved','denied','shuffle-poem','save-poem'].includes(action)) { json(res,422,{error:'Invalid action.'}); return true }
       const submittedToken = fields.get('formToken') ?? ''
       if (!/^[A-Za-z0-9_-]{43}$/.test(submittedToken)
         || !timingSafeEqual(Buffer.from(submittedToken), Buffer.from(formToken(id, action)))) {
         json(res,403,{error:'Refresh the admin page and try again.'}); return true
       }
-      if (action === 'sent') {
+      if (action === 'shuffle-poem') {
+        const { rows: [guest] } = await pool.query(`SELECT p.display_name,p.city,p.holiday_story FROM staging_recipients s
+          JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash) WHERE s.id=$1`, [id])
+        if (!guest) { json(res,404,{error:'Submission unavailable.'}); return true }
+        const [existing, settings] = await Promise.all([
+          pool.query('SELECT poem FROM pilot_recordings WHERE poem IS NOT NULL'),
+          pool.query('SELECT stems FROM staging_poem_settings'),
+        ])
+        const prior = existing.rows.map(row => row.poem)
+        const draft = cleanCouplet(fields.get('poem') ?? '')
+        if (draft) prior.push(draft)
+        const poem = await draftPoem({ guest, prior, stems: settings.rows[0]?.stems ?? '', env })
+        if (poem) json(res, 200, { poem })
+        else json(res, 422, { error: 'Add more rhyme stems or write a couplet in the editor.' })
+        return true
+      }
+      if (action === 'save-poem') {
+        const raw = fields.get('poem')?.trim() ?? ''
+        const poem = cleanCouplet(raw)
+        if (raw && !poem) { json(res, 422, { error: 'Enter a couplet with two lines under 101 characters each.' }); return true }
+        await pool.query(`UPDATE pilot_recordings p SET poem=$2 FROM staging_recipients s
+          WHERE s.id=$1 AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash)`, [id, poem])
+      } else if (action === 'sent') {
         await pool.query(`UPDATE staging_recipients SET sent_at=now(),sent_undone_at=NULL
           WHERE id=$1 AND email IS NOT NULL AND (sent_at IS NULL OR sent_undone_at IS NOT NULL)`, [id])
       } else if (action === 'undo-sent') {
@@ -424,14 +479,15 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         WHERE s.id=$1 AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash) AND ($2='denied' OR p.state='ready')`,[id,action])
       res.writeHead(303,{...headers,Location:adminUrl(adminSort)}).end()
     } else if (['/admin','/admin/'].includes(path) && req.method === 'GET') {
-      const { rows } = await pool.query(`SELECT s.*,p.state,p.error,p.display_name,p.city,
+      const { rows } = await pool.query(`SELECT s.*,p.state,p.error,p.display_name,p.city,p.holiday_story,p.poem,
         CASE WHEN p.submission_id IS NOT NULL THEN coalesce(p.submitted_at,p.updated_at) END AS submitted_at
         FROM staging_recipients s LEFT JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
         ORDER BY ${adminSortOrders.get(adminSort)},s.position,s.id`)
       const syncedAt = rows.filter(row => row.email).map(row => row.synced_at).sort((a,b) => b-a)[0]
+      const { rows: [settings] } = await pool.query('SELECT stems FROM staging_poem_settings')
       res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
-        .end(table(rows,tokenFor,formToken,syncedAt,adminSort,previewUrl))
+        .end(table(rows,tokenFor,formToken,syncedAt,adminSort,previewUrl,settings?.stems ?? ''))
     } else { json(res,404,{error:'Route unavailable.'}) }
     return true
   }

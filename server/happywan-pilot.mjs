@@ -48,7 +48,10 @@ export function createHappyWanPilot(env) {
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS city text;
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS source_format text NOT NULL DEFAULT 'video';
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS request_model text;
-  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS clay_still bytea;`)
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS clay_still bytea;
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS holiday_story text;
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS clay_review boolean NOT NULL DEFAULT false;
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS still_attempt integer NOT NULL DEFAULT 1;`)
   initialized.catch(error => console.error('Pilot storage initialization:', error.code ?? error.name))
   const staging = createStagingAdmin(pool, env, invites, initialized)
 
@@ -181,7 +184,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       if (still[0] !== 0xff || still[1] !== 0xd8 || still[2] !== 0xff) {
         throw Object.assign(new Error('Expected a JPEG clay still'), { status: 422 })
       }
-      await pool.query(`UPDATE pilot_recordings SET state='received', clay_still=$3,
+      await pool.query(`UPDATE pilot_recordings SET state=CASE WHEN clay_review THEN 'awaiting_still' ELSE 'received' END, clay_still=$3,
         request_id=NULL, request_model=NULL, updated_at=now()
         WHERE invite_hash=$1 AND state='queued' AND request_id=$2`,
       [job.invite_hash, job.request_id, still])
@@ -254,7 +257,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       running = false
     }
   }
-  setInterval(() => void processQueue(), 20_000).unref()
+  setInterval(() => void processQueue(), 6_000).unref()
 
   let receiving = 0
   return async function handlePilot(request, response) {
@@ -273,17 +276,18 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       return json(response, healthy ? 200 : 503, { status: healthy ? 'ok' : 'unavailable', mode: 'happywan-pilot' })
     }
     if (await staging?.handle(request, response, url, hash, inviteCode)) return
-    if (url.pathname !== '/api/pilot' && url.pathname !== '/api/pilot/result') return response.writeHead(404).end()
+    const stillPath = url.pathname === '/api/pilot/still'
+    if (url.pathname !== '/api/pilot' && url.pathname !== '/api/pilot/result' && !stillPath) return response.writeHead(404).end()
     const origin = request.headers.origin
     if (origin && origin !== appOrigin) return json(response, 403, { error: 'This site cannot submit recordings.' })
     if (origin) response.setHeader('Access-Control-Allow-Origin', origin)
     response.setHeader('Vary', 'Origin')
     if (request.method === 'OPTIONS') return response.writeHead(204, {
-      'Access-Control-Allow-Methods': 'PUT',
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID, X-Submission-Name, X-Submission-City',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID, X-Submission-Name, X-Submission-City, X-Holiday-Story, X-Clay-Review',
     }).end()
 
-    if (request.method === 'GET' && hash === env.SUNSHINE_PILOT_ADMIN_HASH) {
+    if (!stillPath && request.method === 'GET' && hash === env.SUNSHINE_PILOT_ADMIN_HASH) {
       await initialized
       if (url.pathname === '/api/pilot/result') {
         const entry = [...invites].find(([, name]) => name === url.searchParams.get('invite'))
@@ -295,13 +299,46 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       const { rows } = await pool.query('SELECT invite_hash, state, request_id, error FROM pilot_recordings')
       return json(response, 200, { entries: rows.map(({ invite_hash, ...row }) => ({ invite: invites.get(invite_hash), ...row })) })
     }
-    if (request.method !== 'PUT' || url.pathname !== '/api/pilot') {
+    if ((!stillPath && (request.method !== 'PUT' || url.pathname !== '/api/pilot'))
+      || (stillPath && !['GET', 'POST'].includes(request.method))) {
       return json(response, 403, { error: 'This invitation is unavailable.' })
     }
     const recipient = await staging?.lookup(hash, inviteCode)
     const storageHash = recipient ? recipient.legacy_hash ?? recipient.access_hash : invites.has(hash) ? hash : null
     if (!storageHash) {
       return json(response, 403, { error: 'This invitation is unavailable.' })
+    }
+    if (stillPath) {
+      await initialized
+      if (request.method === 'POST') {
+        let raw = ''
+        for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+          raw += chunk.toString()
+          if (raw.length > 256) return json(response, 413, { error: 'Request too large.' })
+        }
+        const fields = new URLSearchParams(raw)
+        const action = fields.get('action')
+        const attempt = Number(fields.get('attempt'))
+        if (!['approve', 'retry'].includes(action) || ![1, 2].includes(attempt)) {
+          return json(response, 422, { error: 'Choose whether to approve the preview or try another.' })
+        }
+        const changed = await pool.query(`UPDATE pilot_recordings
+          SET state='received', clay_review=$3,
+            clay_still=CASE WHEN $3 THEN NULL ELSE clay_still END,
+            still_attempt=still_attempt+CASE WHEN $3 THEN 1 ELSE 0 END, updated_at=now()
+          WHERE invite_hash=$1 AND still_attempt=$2 AND state='awaiting_still' AND clay_review
+          AND (NOT $3 OR still_attempt<2)`, [storageHash, attempt, action === 'retry'])
+        if (changed.rowCount) void processQueue()
+      }
+      const { rows: [row] } = await pool.query(`SELECT state, still_attempt, clay_review,
+        CASE WHEN state='awaiting_still' THEN clay_still END AS clay_still
+        FROM pilot_recordings WHERE invite_hash=$1`, [storageHash])
+      if (!row) return json(response, 200, { state: 'none' })
+      if (!row.clay_review) return json(response, 200, { state: 'accepted' })
+      if (row.state === 'failed' || row.state === 'needs_review') return json(response, 200, { state: 'failed' })
+      return row.clay_still
+        ? json(response, 200, { state: 'review', attempt: row.still_attempt, image: 'data:image/jpeg;base64,' + row.clay_still.toString('base64') })
+        : json(response, 200, { state: 'pending' })
     }
     const id = request.headers['x-submission-id']
     if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
@@ -311,6 +348,11 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
     if (!['image/jpeg', 'video/mp4', 'video/webm'].includes(type)) return json(response, 415, { error: 'Choose a JPEG photo, MP4, or WebM.' })
     const caption = readSubmissionCaption(request.headers)
     if (!caption) return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
+    let story
+    try { story = decodeURIComponent(request.headers['x-holiday-story'] ?? '').trim() } catch { story = null }
+    if (story === null || story.length > 400 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(story)) {
+      return json(response, 422, { error: 'Keep your holiday story under 401 characters.' })
+    }
     if (Number(request.headers['content-length']) > maxUpload) return json(response, 413, { error: 'This file is larger than 32 MB.' })
     if (receiving >= 2) return json(response, 503, { error: 'Uploads are busy. Try Submit again.' })
     receiving++
@@ -333,9 +375,10 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
           : size >= 8 && file.readUInt32BE(0) === 0x1a45dfa3
       if (!readable) return json(response, 422, { error: 'Could not read this file. Choose another and try again.' })
       await initialized
-      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city, source_format)
-        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (invite_hash) DO NOTHING`,
-      [storageHash, id, file, caption.displayName, caption.city, photo ? 'photo' : 'video'])
+      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city, source_format, holiday_story, clay_review)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (invite_hash) DO NOTHING`,
+      [storageHash, id, file, caption.displayName, caption.city, photo ? 'photo' : 'video', story || null,
+        photo && request.headers['x-clay-review'] === '1'])
       const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [storageHash])
       if (row.submission_id !== id) return json(response, 409, { error: 'This invitation already has a submission.' })
       json(response, 202, { id, status: 'received' })

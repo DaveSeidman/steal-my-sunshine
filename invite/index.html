@@ -26,7 +26,7 @@
           <p>Oops, Lorence went and snatched the sun!</p>
           <p>At this point, we might as well have some fun.</p>
           <p>A smile from you would make our day.</p>
-          <p>Snap us a photo to send it on its way.</p>
+          <p>Send us a photo to help it on its way.</p>
         </div>
         <div class="intro-actions">
           <button class="button" id="show-guide" type="button" data-step="how">Next <span class="button-arrow" aria-hidden="true">→</span></button>
@@ -37,7 +37,7 @@
     <section class="setup guide" id="how" aria-labelledby="setup-title" hidden>
       <div class="setup-heading">
         <h2 id="setup-title" tabindex="-1">Send us a smile</h2>
-        <p>Take or choose one photo with every face in view.</p>
+        <p>Choose a holiday photo with every face in view.</p>
         <p>We’ll turn your group into clay characters in the card.</p>
       </div>
       <form id="photo-form" class="photo-form">
@@ -49,10 +49,18 @@
           <p id="photo-countdown" class="photo-countdown" role="status" hidden></p>
         </div>
         <div class="step-controls">
-          <button class="button" id="take-photo" type="button">Take a Photo</button>
-          <button class="button button-secondary" id="choose-photo" type="button">Upload a Photo</button>
+          <button class="button" id="choose-photo" type="button">Upload a Photo</button>
+          <button class="button button-secondary" id="take-photo" type="button">Take a Photo</button>
         </div>
         <fieldset class="photo-review" id="photo-review" hidden disabled>
+          <details id="photo-crop">
+            <summary>Crop photo</summary>
+            <div class="crop-controls">
+              <label>Zoom <input id="crop-zoom" type="range" min="1" max="3" step=".05" value="1"></label>
+              <label>Left or right <input id="crop-x" type="range" min="0" max="1" step=".02" value=".5"></label>
+              <label>Up or down <input id="crop-y" type="range" min="0" max="1" step=".02" value=".5"></label>
+            </div>
+          </details>
           <div class="review-fields">
             <label>Name
               <input type="text" id="clip-name" name="displayName" autocomplete="name" placeholder="Family or individual" maxlength="80" required>
@@ -60,15 +68,25 @@
             <label>City (optional)
               <input type="text" id="clip-city" name="city" autocomplete="address-level2" maxlength="80">
             </label>
+            <label class="holiday-story">Where are you in the photo, or how did you spend the holidays together? (optional)
+              <textarea id="holiday-story" name="holidayStory" rows="3" maxlength="400" placeholder="We took a train through West Yorkshire that looked like it was headed for Hogwarts."></textarea>
+            </label>
           </div>
           <label class="pilot-consent" id="pilot-consent">
             <input type="checkbox">
-            I agree to have fal.ai turn this photo into a claymation clip and to share the clip and caption in the card.
+            I agree to have fal.ai turn this photo into a claymation clip and to share the clip, caption, and a verse based on our holiday story in the card.
           </label>
-          <button class="button" id="submit-photo" type="submit">Send photo</button>
+          <button class="button" id="submit-photo" type="submit">Make my clay preview</button>
         </fieldset>
-        <p id="photo-status" role="status"></p>
       </form>
+      <div class="clay-review" id="clay-review" hidden>
+        <div class="photo-frame"><img id="clay-still" alt="Your claymation preview" hidden></div>
+        <div class="step-controls">
+          <button class="button" id="approve-still" type="button" hidden>Looks good!</button>
+          <button class="button button-secondary" id="retry-still" type="button" hidden>Try another</button>
+        </div>
+      </div>
+      <p id="photo-status" role="status"></p>
       <a class="watch-card" href="%BASE_URL%final/?watch=1">I don't want to help or be part of the card but I still want to see it!</a>
     </section>
     <section class="setup photo-finish" id="photo-finish" aria-labelledby="thanks-title" hidden>
