@@ -14,6 +14,7 @@ const previewRoutes: Record<string, string> = {
   '/preview-email-response': '/email-draft.html',
   '/instructions': '/invite/index.html',
   '/final': '/relay-preview.html',
+  '/watch': '/relay-preview.html',
   '/rehearsal': '/rehearsal.html',
 }
 const routeRequest: Connect.NextHandleFunction = (request, _response, next) => {

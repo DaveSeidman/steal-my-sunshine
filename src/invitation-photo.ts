@@ -72,6 +72,9 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   const crop = element<HTMLDetailsElement>('photo-crop')
   const [zoom, cropX, cropY] = ['crop-zoom', 'crop-x', 'crop-y'].map(element<HTMLInputElement>)
   const clayReview = element('clay-review')
+  const uploadInstructions = element('upload-instructions')
+  const clayStory = element('clay-story')
+  const back = element<HTMLButtonElement>('back-to-clay')
   const still = element<HTMLImageElement>('clay-still')
   const approve = element<HTMLButtonElement>('approve-still')
   const retry = element<HTMLButtonElement>('retry-still')
@@ -87,6 +90,7 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   let stillAttempt = 1
   let polling = 0
   let demoAttempt = 1
+  let replacing = false
   let revision = 0
   let sending = false
   let stream: MediaStream | undefined
@@ -142,10 +146,9 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
 
   type StillStatus = { state: string; attempt?: number; image?: string }
 
-  async function stillRequest(action?: 'approve' | 'retry'): Promise<StillStatus> {
+  async function stillRequest(action?: 'approve'): Promise<StillStatus> {
     if (demo) {
       if (action === 'approve') return { state: 'accepted' }
-      if (action === 'retry') demoAttempt++
       return { state: 'review', attempt: demoAttempt, image: import.meta.env.BASE_URL + 'test-videos/relay-posters/clay-dinner.jpg' }
     }
     const response = await fetch(new URL('/api/pilot/still', endpoint), {
@@ -153,7 +156,7 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
       headers: { Authorization: `Bearer ${token}`, ...(action && {
         'Content-Type': 'application/x-www-form-urlencoded',
       }) },
-      body: action ? new URLSearchParams({ action, attempt: String(stillAttempt) }) : undefined,
+      body: action ? new URLSearchParams({ action, attempt: String(stillAttempt), story: story.value.trim() }) : undefined,
       signal: AbortSignal.timeout(15000),
     })
     if (!response.ok) throw new Error('Couldn’t reach your preview.')
@@ -171,9 +174,9 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   async function showClay(result?: StillStatus) {
     const check = ++polling
     stopCamera()
-    form.hidden = true
+    form.hidden = uploadInstructions.hidden = true
     clayReview.hidden = false
-    approve.hidden = retry.hidden = still.hidden = true
+    approve.hidden = retry.hidden = still.hidden = clayStory.hidden = true
     status.textContent = 'Making your clay preview…'
     try {
       for (let poll = 0; poll < 24; poll++) {
@@ -184,11 +187,11 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
           stillAttempt = current.attempt ?? 1
           still.src = current.image
           still.alt = demo ? 'Sample claymation preview' : 'Your claymation preview'
-          still.hidden = approve.hidden = false
+          still.hidden = approve.hidden = clayStory.hidden = false
           retry.hidden = stillAttempt >= 2
-          retry.textContent = 'Try another'
-          retry.onclick = () => void decide('retry')
-          status.textContent = demo ? 'This is a sample clay preview.' : 'Ready to turn this into your clip?'
+          retry.textContent = 'Try a different photo'
+          retry.onclick = chooseReplacement
+          status.textContent = demo ? 'This is a sample clay preview.' : ''
           return
         }
         if (current.state === 'failed') throw new Error('We couldn’t make your preview. Get in touch and we’ll help.')
@@ -206,14 +209,35 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     }
   }
 
-  async function decide(action: 'approve' | 'retry') {
+  function chooseReplacement() {
+    replacing = true
+    name.required = false
+    if (draft) URL.revokeObjectURL(draft.url)
+    draft = undefined
+    preview.hidden = review.hidden = true
+    review.disabled = true
+    form.hidden = uploadInstructions.hidden = back.hidden = false
+    clayReview.hidden = true
+    take.textContent = 'We’re all here, take a photo!'
+    status.textContent = ''
+    choose.focus()
+  }
+
+  back.onclick = () => {
+    revision++
+    replacing = false
+    name.required = true
+    void showClay()
+  }
+
+  async function decide() {
     approve.disabled = retry.disabled = true
-    try { await showClay(await stillRequest(action)) }
+    try { await showClay(await stillRequest('approve')) }
     catch { status.textContent = 'Couldn’t save your choice. Try again.' }
     finally { approve.disabled = retry.disabled = false }
   }
 
-  approve.onclick = () => void decide('approve')
+  approve.onclick = () => void decide()
 
   async function trackFaces(current: number) {
     try {
@@ -367,7 +391,7 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     event.preventDefault()
     if (!draft || sending) return
     const displayName = name.value.trim()
-    if (!displayName) {
+    if (!displayName && !replacing) {
       name.setCustomValidity('Enter a name for your clip.')
       name.reportValidity()
       return
@@ -393,8 +417,8 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
             'X-Submission-ID': draft.id,
             'X-Submission-Name': encodeURIComponent(displayName),
             'X-Submission-City': encodeURIComponent(city.value.trim()),
-            'X-Holiday-Story': encodeURIComponent(story.value.trim()),
             'X-Clay-Review': '1',
+            ...(replacing && { 'X-Replace-Still': '1' }),
           },
           body: photo,
           signal: AbortSignal.timeout(120_000),
@@ -404,6 +428,10 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
           throw new Error(receipt?.error ?? 'Couldn’t send your photo. Try again.')
         }
       }
+      if (demo && replacing) demoAttempt++
+      replacing = false
+      name.required = true
+      back.hidden = true
       void showClay()
     } catch (error) {
       status.textContent = error instanceof Error && !(error instanceof TypeError)

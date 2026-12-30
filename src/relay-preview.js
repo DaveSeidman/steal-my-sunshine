@@ -5,10 +5,11 @@ import { readInvitationEmail } from './invitation-link.ts'
 
 const asset = path => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
 const householdSlug = /\/user\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(location.pathname)?.[1]
-const isReveal = Boolean(householdSlug) || /\/final\/?$/.test(location.pathname)
+const localWatch = !__PAGES_BUILD__ && /^\/watch\/?$/.test(location.pathname)
+const isReveal = localWatch || Boolean(householdSlug) || /\/final\/?$/.test(location.pathname)
 const params = new URLSearchParams(location.search)
 const hash = params.get('hash')
-const watchOnly = !hash && params.get('watch') === '1'
+const watchOnly = !hash && (localWatch || params.get('watch') === '1')
 
 function showMissingReveal() {
   document.getElementById('stage').hidden = true

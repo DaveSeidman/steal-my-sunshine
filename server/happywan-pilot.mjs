@@ -18,6 +18,7 @@ const clayStillModel = 'openai/gpt-image-2/edit'
 const modelFor = job => job.request_model ?? (job.source_format === 'photo' ? photoModel : videoModel)
 const maxUpload = 32 * 1024 * 1024
 const maxOutput = 48 * 1024 * 1024
+const validStory = story => story.length <= 400 && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(story)
 const appOrigin = 'https://daveseidman.github.io'
 const digest = token => createHash('sha256').update(token).digest('hex')
 const ff = (file, args) => execute(file, args, { timeout: 60_000, maxBuffer: 64 * 1024 })
@@ -284,7 +285,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
     response.setHeader('Vary', 'Origin')
     if (request.method === 'OPTIONS') return response.writeHead(204, {
       'Access-Control-Allow-Methods': 'GET, POST, PUT',
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID, X-Submission-Name, X-Submission-City, X-Holiday-Story, X-Clay-Review',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Submission-ID, X-Submission-Name, X-Submission-City, X-Holiday-Story, X-Clay-Review, X-Replace-Still',
     }).end()
 
     if (!stillPath && request.method === 'GET' && hash === env.SUNSHINE_PILOT_ADMIN_HASH) {
@@ -314,20 +315,23 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
         let raw = ''
         for await (const chunk of request.iterator({ destroyOnReturn: false })) {
           raw += chunk.toString()
-          if (raw.length > 256) return json(response, 413, { error: 'Request too large.' })
+          if (raw.length > 6000) return json(response, 413, { error: 'Request too large.' })
         }
         const fields = new URLSearchParams(raw)
         const action = fields.get('action')
         const attempt = Number(fields.get('attempt'))
+        const story = fields.get('story')?.trim() ?? ''
+        if (!validStory(story)) return json(response, 422, { error: 'Keep your holiday story to 400 characters.' })
         if (!['approve', 'retry'].includes(action) || ![1, 2].includes(attempt)) {
           return json(response, 422, { error: 'Choose whether to approve the preview or try another.' })
         }
         const changed = await pool.query(`UPDATE pilot_recordings
           SET state='received', clay_review=$3,
             clay_still=CASE WHEN $3 THEN NULL ELSE clay_still END,
+            holiday_story=CASE WHEN $3 THEN holiday_story ELSE coalesce($4,holiday_story) END,
             still_attempt=still_attempt+CASE WHEN $3 THEN 1 ELSE 0 END, updated_at=now()
           WHERE invite_hash=$1 AND still_attempt=$2 AND state='awaiting_still' AND clay_review
-          AND (NOT $3 OR still_attempt<2)`, [storageHash, attempt, action === 'retry'])
+          AND (NOT $3 OR still_attempt<2)`, [storageHash, attempt, action === 'retry', story || null])
         if (changed.rowCount) void processQueue()
       }
       const { rows: [row] } = await pool.query(`SELECT state, still_attempt, clay_review,
@@ -345,12 +349,16 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       return json(response, 400, { error: 'Invalid submission ID.' })
     }
     const type = request.headers['content-type']?.split(';')[0]
+    const replacement = request.headers['x-replace-still'] === '1'
     if (!['image/jpeg', 'video/mp4', 'video/webm'].includes(type)) return json(response, 415, { error: 'Choose a JPEG photo, MP4, or WebM.' })
     const caption = readSubmissionCaption(request.headers)
-    if (!caption) return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
+    if (!caption && !(replacement && request.headers['x-submission-name'] === '')) {
+      return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
+    }
+    if (replacement && type !== 'image/jpeg') return json(response, 415, { error: 'Choose a replacement photo.' })
     let story
     try { story = decodeURIComponent(request.headers['x-holiday-story'] ?? '').trim() } catch { story = null }
-    if (story === null || story.length > 400 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(story)) {
+    if (story === null || !validStory(story)) {
       return json(response, 422, { error: 'Keep your holiday story under 401 characters.' })
     }
     if (Number(request.headers['content-length']) > maxUpload) return json(response, 413, { error: 'This file is larger than 32 MB.' })
@@ -375,12 +383,20 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
           : size >= 8 && file.readUInt32BE(0) === 0x1a45dfa3
       if (!readable) return json(response, 422, { error: 'Could not read this file. Choose another and try again.' })
       await initialized
-      await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city, source_format, holiday_story, clay_review)
+      if (replacement) {
+        await pool.query(`UPDATE pilot_recordings
+          SET submission_id=$2, source=$3, display_name=coalesce($4,display_name), city=coalesce($5,city),
+            state='received', clay_still=NULL, still_attempt=2, updated_at=now()
+          WHERE invite_hash=$1 AND submission_id<>$2 AND state='awaiting_still' AND clay_review AND still_attempt=1`,
+          [storageHash, id, file, caption?.displayName ?? null, caption?.city ?? null])
+      } else await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city, source_format, holiday_story, clay_review)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (invite_hash) DO NOTHING`,
       [storageHash, id, file, caption.displayName, caption.city, photo ? 'photo' : 'video', story || null,
         photo && request.headers['x-clay-review'] === '1'])
       const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [storageHash])
-      if (row.submission_id !== id) return json(response, 409, { error: 'This invitation already has a submission.' })
+      if (row?.submission_id !== id) return json(response, 409, {
+        error: replacement ? 'This preview can no longer be replaced.' : 'This invitation already has a submission.',
+      })
       json(response, 202, { id, status: 'received' })
       void processQueue()
     } finally {
