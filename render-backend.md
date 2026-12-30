@@ -32,6 +32,8 @@ The invite can resume a waiting still by reopening the personalized link. The lo
 
 Use **Copy invite link** on a recipient row to copy their seven-character invitation URL. Each code is issued once and survives sheet refreshes. Earlier links still resolve to the same recipient, and personalized payoff links retain their separate delivery tokens.
 
+The `slug` column controls the readable `/user/<slug>` path on GitHub Pages. It identifies the household route. Invitation codes and delivery tokens authorize access. The sync rejects duplicate slugs. Use `node --env-file=.env scripts/sync-staging.mjs --slugs-only` to assign slugs to matching recipients without changing the roster. To publish the paths, pass a JSON array of the sheet’s unique slugs as `SUNSHINE_SLUGS_FILE` when running `npm run build:pages`, then deploy the generated `dist/user` paths with the new site build.
+
 Use the recipient's invitation code in `/preview-email-request/?i=CODE` to preview an email with their working CTA. Replace `CODE` with the seven-character code shown in the invite link. Open `/instructions/?preview=1` to try the photo and thank-you screens without uploading to fal.
 
 On the local dev server, **Send photo** calls `POST /api/preview-submissions`. The request carries neither the photo nor an email address.

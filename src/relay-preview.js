@@ -4,7 +4,8 @@ import { recordStagingEvent, stagingRequest, stagingToken } from './staging-link
 import { readInvitationEmail } from './invitation-link.ts'
 
 const asset = path => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
-const isReveal = /\/final\/?$/.test(location.pathname)
+const householdSlug = /\/user\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(location.pathname)?.[1]
+const isReveal = Boolean(householdSlug) || /\/final\/?$/.test(location.pathname)
 const params = new URLSearchParams(location.search)
 const hash = params.get('hash')
 const watchOnly = !hash && params.get('watch') === '1'
@@ -21,10 +22,16 @@ async function openRelay() {
   const skip = stagingToken('skip')
   const preview = stagingToken('preview')
   const token = preview || delivery || skip
+  if (householdSlug && !token && stagingToken('pilot')) {
+    location.replace(asset('instructions/') + location.search + location.hash)
+    return
+  }
   if (isReveal && token) {
     try {
       const mode = preview ? 'preview' : delivery ? 'delivery' : 'guest'
-      const response = await stagingRequest(`reveal?mode=${mode}`, token)
+      const request = new URLSearchParams({ mode })
+      if (householdSlug && !preview) request.set('slug', householdSlug)
+      const response = await stagingRequest(`reveal?${request}`, token)
       if (response.ok) {
         const manifest = await response.json()
         const clips = [...sampleClips.slice(0,-1), ...manifest.clips, sampleClips.at(-1)]
@@ -130,6 +137,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   const shareLabel = endingInvite.textContent
   const startButton = document.getElementById('start-chain')
   const playbackAction = document.getElementById('playback-action')
+  const jump = document.getElementById('jump-me')
   let sequenceIndex = 0
   let lastLoggedClip = -1
   let started = false
@@ -140,6 +148,15 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   let stopOpeningMusicSync
   let tileWidth = 0
   let litTiles = new Set()
+
+  function updateJump() {
+    jump.hidden = !started || !tiles[highlightIndex] || sequenceIndex === highlightIndex
+  }
+
+  jump.addEventListener('click', () => {
+    if (jump.hidden) return
+    scrollport.scrollTo({ left: highlightIndex * tileWidth, behavior: reducedMotion ? 'instant' : 'smooth' })
+  })
 
   function useGifFallback() {
     if (opening.hidden || opening.classList.contains('is-dismissed')) return
@@ -479,6 +496,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       freezeLastFrame(from)
       unloadClip(from)
       sequenceIndex = index
+      updateJump()
       lastLoggedClip = -1
       tiles[index].classList.remove('is-concealed')
       tiles[index].classList.add('is-current')
@@ -589,6 +607,9 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     }
     firstVideo.classList.add('is-playing')
     started = true
+    stage.classList.add('is-started')
+    scrollport.inert = false
+    updateJump()
     logCurrentClip(0)
     onWatch?.()
     opening.classList.add('is-dismissed')

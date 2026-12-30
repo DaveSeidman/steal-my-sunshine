@@ -84,9 +84,10 @@ export function createLocalRelay({ directory, password, python }) {
     UPDATE entries SET status = 'queued' WHERE status = 'processing';
   `)
   const columns = database.prepare('PRAGMA table_info(entries)').all()
-  for (const column of ['displayName', 'city']) {
+  for (const column of ['displayName', 'city', 'slug']) {
     if (!columns.some(info => info.name === column)) database.exec(`ALTER TABLE entries ADD COLUMN ${column} TEXT`)
   }
+  database.exec('CREATE UNIQUE INDEX IF NOT EXISTS entries_slug ON entries (slug COLLATE NOCASE)')
   const seed = database.prepare(`INSERT OR IGNORE INTO entries (id, token, filename, position, status, duration)
     VALUES (?, ?, ?, ?, 'ready', ?)`)
   for (const [name, clip] of samples) {

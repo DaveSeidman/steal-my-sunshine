@@ -18,7 +18,8 @@ const previewRoutes: Record<string, string> = {
 }
 const routeRequest: Connect.NextHandleFunction = (request, _response, next) => {
   const url = new URL(request.url ?? '/', 'http://localhost')
-  const destination = previewRoutes[url.pathname.replace(/\/$/, '')]
+  const destination = /^\/user\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/.test(url.pathname)
+    ? '/relay-preview.html' : previewRoutes[url.pathname.replace(/\/$/, '')]
   if (destination) request.url = destination + url.search
   next()
 }

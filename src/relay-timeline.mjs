@@ -6,7 +6,7 @@ export const clips = [
     exitAt: 9.48,
     audioGain: 0,
     familyName: 'The Seidmans',
-    city: 'Brooklyn, NY',
+    city: 'Longboat Key',
   },
   {
     src: 'test-videos/clay-dinner.mp4',

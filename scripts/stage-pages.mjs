@@ -1,4 +1,4 @@
-import { copyFile, mkdir, rename, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { clips, endingLoopSource, relayMusicSource } from '../src/relay-timeline.mjs'
 
@@ -32,4 +32,12 @@ await stageRoute('preview-email-request', 'dist/email-draft.html')
 await stageRoute('preview-email-response', 'dist/email-draft.html')
 await mkdir('dist/final', { recursive: true })
 await rename('dist/relay-preview.html', 'dist/final/index.html')
+if (process.env.SUNSHINE_SLUGS_FILE) {
+  const slugs = JSON.parse(await readFile(process.env.SUNSHINE_SLUGS_FILE, 'utf8'))
+  if (!Array.isArray(slugs) || new Set(slugs).size !== slugs.length
+    || slugs.some(slug => typeof slug !== 'string' || slug.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))) {
+    throw new Error('Expected unique, lowercase household slugs.')
+  }
+  for (const slug of slugs) await stageRoute(`user/${slug}`, 'dist/final/index.html')
+}
 await writeFile('dist/.nojekyll', '')

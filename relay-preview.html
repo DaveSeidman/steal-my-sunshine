@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Steal My Sunshine!</title>
+  <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="%BASE_URL%favicon.png">
   <style>
     * { box-sizing: border-box }
@@ -98,7 +99,8 @@
       0%, 14% { transform: translateX(-105%) }
       58%, 100% { transform: translateX(105%) }
     }
-    .rail-window { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch }
+    .rail-window { position: absolute; inset: 0; overflow: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch }
+    .stage.is-started .rail-window { overflow-x: auto }
     .rail-window::-webkit-scrollbar { display: none }
     .rail { display: flex; width: max-content; height: 100%; padding-inline: calc((100vw - var(--tile-width)) / 2) }
     .tile { position: relative; flex: 0 0 var(--tile-width); width: var(--tile-width); height: 100dvh; overflow: hidden; background: #111014; scroll-snap-align: center; scroll-snap-stop: always }
@@ -201,6 +203,7 @@
       white-space: nowrap;
     }
     .ending-invite:focus-visible { outline: .35dvh solid #fff6e6; outline-offset: .5dvh }
+    .jump-me { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 13dvh); cursor: pointer; border: 0 }
     .ending-status { margin: 0; width: max-content; max-width: 80vw; white-space: normal; text-align: center; text-wrap: balance }
     .edge-fade { position: absolute; z-index: 10; inset-block: 0; width: 30dvh; pointer-events: none }
     .edge-fade.left { left: 0; background: linear-gradient(90deg, #08070a 0%, rgb(8 7 10 / 78%) 33%, transparent 100%) }
@@ -234,7 +237,7 @@
     <h1>Steal My Sunshine <span>A Very Seidman Holiday Card</span></h1>
   </header>
   <main class="stage" id="stage" aria-label="Steal My Sunshine family video relay">
-    <div class="rail-window" tabindex="0" role="region" aria-label="Video clips, scroll sideways to browse"><div class="rail" id="rail"></div></div>
+    <div class="rail-window" tabindex="0" role="region" aria-label="Video clips, scroll sideways to browse" inert><div class="rail" id="rail"></div></div>
     <div class="edge-fade left"></div>
     <div class="edge-fade right"></div>
     <section class="ending-poem" aria-label="Closing poem">
@@ -245,6 +248,7 @@
       <p class="poem-line">Happy holidays from the Seidmans.</p>
     </section>
     <a class="ending-invite" id="ending-invite" hidden>SHARE THE SUNSHINE</a>
+    <button class="ending-invite jump-me" id="jump-me" type="button" hidden>Jump to me</button>
     <p class="ending-invite ending-status" id="ending-status" role="status" hidden></p>
     <button class="playback-action" id="playback-action" type="button" hidden></button>
   </main>

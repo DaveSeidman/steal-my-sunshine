@@ -9,6 +9,7 @@ const e = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char])
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
+const validSlug = value => typeof value === 'string' && value.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 const importLimit = 16 * 1024 * 1024
 const pages = 'https://daveseidman.github.io/steal-my-sunshine'
 const backend = 'https://steal-my-sunshine-uploads.onrender.com'
@@ -57,8 +58,9 @@ function timestamp(value) {
 function table(rows, tokenFor, formToken, syncedAt, sort, previewUrl, stems) {
   const body = rows.map(row => {
     const token = tokenFor(row.id)
-    const invite = row.invite_code ? `${pages}/instructions/?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
-    const payoff = `${pages}/final/#delivery=${token}`
+    const alias = row.slug ? `${pages}/user/${row.slug}` : null
+    const invite = row.invite_code ? `${alias ?? `${pages}/instructions/`}?i=${row.invite_code}` : `${pages}/instructions/#pilot=${token}`
+    const payoff = `${alias ?? `${pages}/final/`}#delivery=${token}`
     const sent = row.sent_undone_at ? null : row.sent_at
     const form = (action, label) => `<form method="post" action="${adminUrl(sort)}"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="formToken" value="${formToken(row.id, action)}"><button name="action" value="${action}">${label}</button></form>`
     return `<tr>
@@ -157,10 +159,12 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     CREATE TABLE IF NOT EXISTS staging_poem_settings (slot boolean PRIMARY KEY CHECK (slot), stems text NOT NULL);
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS media_hash text;
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS invite_code text;
+    ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS slug text;
     ALTER TABLE staging_recipients ADD COLUMN IF NOT EXISTS sent_undone_at timestamptz;
     ALTER TABLE staging_recipients ALTER COLUMN email DROP NOT NULL;
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_media ON staging_recipients (media_hash);
     CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_code ON staging_recipients (invite_code);
+    CREATE UNIQUE INDEX IF NOT EXISTS staging_recipients_slug ON staging_recipients (slug);
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
     ALTER TABLE pilot_recordings ALTER COLUMN submitted_at SET DEFAULT now();
     ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS duration real;
@@ -223,13 +227,14 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         ))
         const sent = typeof row.sentAt === 'string' && Number.isFinite(Date.parse(row.sentAt))
           ? new Date(row.sentAt).toISOString() : null
-        await conn.query(`INSERT INTO staging_recipients (id,email,name,access_hash,legacy_hash,position,sent_at,media_hash,invite_code)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        await conn.query(`INSERT INTO staging_recipients (id,email,name,access_hash,legacy_hash,position,sent_at,media_hash,invite_code,slug)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
           ON CONFLICT (email) DO UPDATE SET name=EXCLUDED.name, active=true, position=EXCLUDED.position,
             sent_at=coalesce(staging_recipients.sent_at,EXCLUDED.sent_at),
-            invite_code=coalesce(staging_recipients.invite_code,EXCLUDED.invite_code), synced_at=now()`,
+            invite_code=coalesce(staging_recipients.invite_code,EXCLUDED.invite_code),
+            slug=coalesce(EXCLUDED.slug,staging_recipients.slug), synced_at=now()`,
         [id, row.email, row.name, digest(tokenFor(id)), old?.[0] ?? null, position, sent, digest(mediaToken(id)),
-          codes.get(row.email) || allocateCode(used)])
+          codes.get(row.email) || allocateCode(used), row.slug ?? null])
       }
       await conn.query('COMMIT')
     } catch (error) {
@@ -337,6 +342,8 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
         }
         json(res, 200, { state })
       } else if (manifest && req.method === 'GET') {
+        const slug = url.searchParams.get('slug')
+        if (slug && !preview && viewer.slug !== slug) { json(res, 403, { error: 'Invitation unavailable.' }); return true }
         if (view === 'guest') {
           await pool.query('UPDATE staging_recipients SET skipped_at=coalesce(skipped_at,now()) WHERE id=$1', [viewer.id])
         } else if (!canWatch) { json(res, 403, { error: 'Payoff is unavailable.' }); return true }
@@ -360,18 +367,41 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
     if (req.method === 'POST' && req.headers.origin && ![backend, 'null'].includes(req.headers.origin)) {
       json(res, 403, { error: 'Request origin not allowed.' }); return true
     }
-    if (path === '/admin/sync' && req.method === 'POST' && req.headers.authorization?.startsWith('Bearer ')) {
+    if (path === '/admin/sync-slugs' && req.method === 'POST' && req.headers.authorization?.startsWith('Bearer ')) {
+      const raw = await readBody(req)
+      let rows
+      try { rows = JSON.parse(raw)?.rows } catch { /* Report invalid input below. */ }
+      if (!Array.isArray(rows) || rows.length > 2000 || rows.some(row => !validSlug(row?.slug)
+        || typeof row.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))
+        || new Set(rows.map(row => row.slug)).size !== rows.length || new Set(rows.map(row => row.email)).size !== rows.length) {
+        json(res, 422, { error: 'Provide unique slugs and recipient email addresses.' }); return true
+      }
+      try {
+        const { rowCount } = await pool.query(`UPDATE staging_recipients AS s SET slug=entry.slug
+          FROM jsonb_to_recordset($1::jsonb) AS entry(email text,slug text) WHERE s.email=entry.email`, [JSON.stringify(rows)])
+        json(res, 200, { updated: rowCount, unmatched: rows.length - rowCount })
+      } catch (error) {
+        if (error.code !== '23505') throw error
+        json(res, 409, { error: 'A slug is already assigned to another recipient.' })
+      }
+    } else if (path === '/admin/sync' && req.method === 'POST' && req.headers.authorization?.startsWith('Bearer ')) {
       const raw = await readBody(req)
       let rows
       try { rows = JSON.parse(raw)?.rows } catch { /* Report invalid input below. */ }
       if (!Array.isArray(rows) || rows.length < 1 || rows.length > 2000 || new Set(rows.map(row => row?.email)).size !== rows.length
         || rows.some(row => typeof row?.name !== 'string' || row.name.length > 200
           || typeof row.email !== 'string' || row.email.length > 254 || row.email !== row.email.toLowerCase()
-          || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))) {
+          || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email) || (row.slug != null && !validSlug(row.slug)))
+        || new Set(rows.filter(row => row.slug).map(row => row.slug)).size !== rows.filter(row => row.slug).length) {
         json(res, 422, { error: 'Invalid recipient list.' }); return true
       }
-      await sync(rows)
-      json(res, 200, { active: rows.length })
+      try {
+        await sync(rows)
+        json(res, 200, { active: rows.length })
+      } catch (error) {
+        if (error.code !== '23505') throw error
+        json(res, 409, { error: 'A slug is already assigned to another recipient.' })
+      }
     } else if (path === '/admin/import-render' && req.method === 'POST' && req.headers.authorization?.startsWith('Bearer ')) {
       if (Number(req.headers['content-length']) > importLimit) {
         json(res, 413, { error: 'Render import is too large.' }); return true
