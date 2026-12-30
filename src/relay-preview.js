@@ -88,7 +88,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   const tiles = clips.map((clip, index) => {
     const tile = document.createElement('div')
     tile.className = 'tile'
-    if (index === 1) tile.classList.add('is-first-neighbor', 'is-concealed')
     tile.dataset.index = String(index)
     const image = document.createElement('img')
     image.src = asset(clip.poster)
@@ -264,23 +263,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     tile.video.remove()
     tile.video = null
   }
-  function freezeLastFrame(clipIndex) {
-    const tile = tiles[clipIndex]
-    const video = tile.video
-    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
-    const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(2, Math.round(video.videoWidth * scale))
-    canvas.height = Math.max(2, Math.round(video.videoHeight * scale))
-    try {
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
-      tile.querySelector('img').src = canvas.toDataURL('image/jpeg', 0.88)
-    } catch {
-      const sample = sampleClips.indexOf(clips[clipIndex])
-      if (sample !== -1) tile.querySelector('img').src = asset(`test-videos/mobile-relay/last-${sample}.jpg`)
-    }
-  }
-
   function playWithTimeout(video) {
     let timeout
     const deadline = new Promise((_, reject) => {
@@ -345,17 +327,8 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       return
     }
 
-    if (index === 0) {
-      const reveal = () => {
-        if (video.currentTime >= (clips[0].exitAt ?? clipDuration(video, 0))) {
-          tiles[1]?.classList.remove('is-concealed')
-        }
-      }
-      video.addEventListener('timeupdate', reveal, { signal })
-    }
     video.addEventListener('ended', () => {
       if (sequenceIndex === index && !scrolling) {
-        tiles[index + 1].classList.remove('is-concealed')
         scrollport.scrollTo({ left: (index + 1) * tileWidth, behavior: reducedMotion ? 'instant' : 'smooth' })
       }
     }, { once: true, signal })
@@ -432,7 +405,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   }
 
   function watchEnding(video, signal) {
-    const previousTile = tiles[clips.length - 2]
     const endingLoop = document.createElement('video')
     endingLoop.muted = true
     endingLoop.defaultMuted = true
@@ -446,7 +418,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       if (clipDuration(video, clips.length - 1) - video.currentTime <= 4.5) showEndingPoem()
     }, { signal })
     video.addEventListener('ended', () => {
-      previousTile?.classList.add('is-fading-out')
       showEndingPoem()
       void showEndingInvite(signal)
       endingLoop.play().then(() => endingLoop.classList.add('is-playing')).catch(() => {
@@ -458,7 +429,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       endingLoop.removeAttribute('src')
       endingLoop.load()
       endingLoop.remove()
-      previousTile?.classList.remove('is-fading-out')
       endingPoem.classList.remove('is-visible')
       endingPoem.querySelectorAll('.poem-line').forEach(line => line.classList.remove('is-visible'))
       endingInvite.onclick = null
@@ -494,14 +464,11 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     if (index !== from) {
       playbackWatch?.abort()
       tiles[from].classList.remove('is-current')
-      freezeLastFrame(from)
       unloadClip(from)
       sequenceIndex = index
       updateJump()
       lastLoggedClip = -1
-      tiles[index].classList.remove('is-concealed')
       tiles[index].classList.add('is-current')
-      if (index === 0) tiles[1]?.classList.add('is-concealed')
       const video = loadClip(index)
       video.classList.add('is-playing')
       watchCurrentClip(video, index)

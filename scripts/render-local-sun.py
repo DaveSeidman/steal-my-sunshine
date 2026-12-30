@@ -136,8 +136,7 @@ def render(source, directory):
             raise RuntimeError("The recording could not be read")
         ffmpeg("-i", silent, "-i", normalized, "-map", "0:v:0", "-map", "1:a:0?", "-c", "copy",
                "-movflags", "+faststart", directory / "sunshine.mp4")
-        poster_at = next(i for i, point in enumerate(track) if point is not None) / FPS
-        ffmpeg("-ss", poster_at, "-i", directory / "sunshine.mp4", "-frames:v", "1",
+        ffmpeg("-i", directory / "sunshine.mp4", "-frames:v", "1",
                "-q:v", "3", directory / "sunshine.jpg")
     return {"duration": count / FPS, "trackedFrames": followed, "frames": count}
 

@@ -25,7 +25,6 @@
       text-shadow: 0 .25dvh 1dvh #08070a;
     }
     .card-title h1 { margin: 0; font-size: 2.85dvh; font-weight: 750; line-height: 1.12 }
-    .card-title span { display: block; margin-top: .5dvh; color: #fff; font-size: 1.7dvh; font-weight: 500; text-transform: uppercase }
     .opening { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 3dvh; background: radial-gradient(ellipse at 50% 45%, #32200f 0%, #100e12 50%, #08070a 100%); opacity: 1; transition: opacity 320ms ease }
     .opening.is-dismissed { opacity: 0; pointer-events: none }
     .opening[hidden] { display: none }
@@ -104,14 +103,11 @@
     .rail-window::-webkit-scrollbar { display: none }
     .rail { display: flex; width: max-content; height: 100%; padding-inline: calc((100vw - var(--tile-width)) / 2) }
     .tile { position: relative; flex: 0 0 var(--tile-width); width: var(--tile-width); height: 100dvh; overflow: hidden; background: #111014; scroll-snap-align: center; scroll-snap-stop: always }
-    .tile.is-first-neighbor { transition: opacity 240ms ease }
-    .tile.is-concealed { opacity: 0 }
     .tile img { display: block; width: 100%; height: 100%; object-fit: cover; background: #111014 }
     .tile video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; opacity: 0 }
     .tile :is(img, video) { filter: blur(min(6px, var(--tile-blur, .5dvh))) }
     .tile video.is-playing { opacity: 1 }
     .tile::before { content: ""; position: absolute; z-index: 8; inset: 0; background: #000; opacity: var(--tile-shade, .5); pointer-events: none }
-    .tile.is-fading-out::before { opacity: 1; transition: opacity 3s ease }
     .progress-track { position: absolute; z-index: 4; left: 12%; bottom: max(8dvh, env(safe-area-inset-bottom, 0px) + 7dvh); width: 76%; height: .36dvh; overflow: hidden; border-radius: .5dvh; background: rgb(255 255 255 / 34%); opacity: 0; pointer-events: none; box-shadow: 0 .12dvh .6dvh rgb(0 0 0 / 55%); transition: opacity 500ms ease }
     .tile.has-playback .progress-track { opacity: 1 }
     .progress-track span { display: block; width: 100%; height: 100%; border-radius: inherit; background: #fff4d3; transform: scaleX(var(--progress, 0)); transform-origin: left center; will-change: transform }
@@ -227,14 +223,13 @@
       .ending-poem { padding-inline: 1.5dvh }
     }
     @media (prefers-reduced-motion: reduce) {
-      .opening, .ending-poem, .poem-line, .start-chain, .sound-hint, .tile.is-first-neighbor { transition-duration: 1ms }
       .start-chain.is-visible::before { animation: none }
     }
   </style>
 </head>
 <body>
   <header class="card-title">
-    <h1>Steal My Sunshine <span>A Very Seidman Holiday Card</span></h1>
+    <h1>A VERY SEIDMAN HOLIDAY CARD</h1>
   </header>
   <main class="stage" id="stage" aria-label="Steal My Sunshine family video relay">
     <div class="rail-window" tabindex="0" role="region" aria-label="Video clips, scroll sideways to browse" inert><div class="rail" id="rail"></div></div>

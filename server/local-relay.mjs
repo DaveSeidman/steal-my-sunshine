@@ -84,7 +84,7 @@ export function createLocalRelay({ directory, password, python }) {
     UPDATE entries SET status = 'queued' WHERE status = 'processing';
   `)
   const columns = database.prepare('PRAGMA table_info(entries)').all()
-  for (const column of ['displayName', 'city', 'slug']) {
+  for (const column of ['displayName', 'city', 'slug', 'poem']) {
     if (!columns.some(info => info.name === column)) database.exec(`ALTER TABLE entries ADD COLUMN ${column} TEXT`)
   }
   database.exec('CREATE UNIQUE INDEX IF NOT EXISTS entries_slug ON entries (slug COLLATE NOCASE)')
@@ -265,7 +265,7 @@ export function createLocalRelay({ directory, password, python }) {
         if (sample) return sample
         const base = `/api/local-relay/media/${entry.id}`
         return {
-          id: entry.id, duration: entry.duration, familyName: entry.displayName || 'Guest family', city: entry.city, audioGain: 0.5,
+          id: entry.id, duration: entry.duration, familyName: entry.displayName || 'Guest family', city: entry.city, poem: entry.poem, audioGain: 0.5,
           src: `${base}/video?hash=${mediaToken}`, poster: `${base}/poster?hash=${mediaToken}`,
         }
       })

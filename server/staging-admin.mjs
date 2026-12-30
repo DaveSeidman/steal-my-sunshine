@@ -428,7 +428,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
       let imported
       if (replaces) {
         imported = await pool.query(`UPDATE pilot_recordings p
-          SET submission_id=$2, source=$3, result=$4, display_name=$5, city=$6, duration=$7, poster=$8,
+          SET submission_id=$2, source=$3, result=$4, display_name=$5, city=$6, duration=$7, poster=$8, poster_at_start=false,
             updated_at=now()
           FROM staging_recipients s
           WHERE s.id=$1 AND s.active AND p.invite_hash=coalesce(s.legacy_hash,s.access_hash)

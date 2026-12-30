@@ -16,6 +16,7 @@ export const clips = [
     exitAt: 5.79,
     audioGain: 0,
     familyName: 'The Dinner Crew',
+    poem: 'Over the plates went a bright little spark,\nOn toward our house before it got dark.',
   },
   {
     src: 'test-videos/clay-subway.mp4',
@@ -25,6 +26,7 @@ export const clips = [
     exitAt: 5.72,
     audioGain: 0,
     familyName: 'The Subway Crew',
+    poem: 'Up from the station and into the air,\nThe Sun zoomed homeward without paying fare.',
   },
   {
     src: 'test-videos/clay-friend-group.mp4',
@@ -34,6 +36,7 @@ export const clips = [
     exitAt: 5.79,
     audioGain: 0,
     familyName: 'The Friends’ Night Out Crew',
+    poem: 'Out with their friends, they caught one bright beam,\nAnd tossed it toward Coconut’s next little dream.',
   },
   {
     src: 'test-videos/coconut-clay-window-sunrise.mp4',

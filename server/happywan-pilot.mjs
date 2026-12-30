@@ -52,7 +52,8 @@ export function createHappyWanPilot(env) {
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS clay_still bytea;
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS holiday_story text;
   ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS clay_review boolean NOT NULL DEFAULT false;
-  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS still_attempt integer NOT NULL DEFAULT 1;`)
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS still_attempt integer NOT NULL DEFAULT 1;
+  ALTER TABLE pilot_recordings ADD COLUMN IF NOT EXISTS poster_at_start boolean DEFAULT false;`)
   initialized.catch(error => console.error('Pilot storage initialization:', error.code ?? error.name))
   const staging = createStagingAdmin(pool, env, invites, initialized)
 
@@ -209,13 +210,34 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       const poster = join(folder, 'poster.jpg')
       const { stdout } = await ff(ffprobe.path, ['-v', 'error', '-show_entries', 'format=duration',
         '-of', 'default=noprint_wrappers=1:nokey=1', final])
-      await ff(ffmpeg.path, ['-v', 'error', '-i', final, '-ss', '1', '-frames:v', '1', poster])
-      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, duration=$3, poster=$4, clay_still=NULL, updated_at=now() WHERE invite_hash=$1",
+      await ff(ffmpeg.path, ['-v', 'error', '-i', final, '-frames:v', '1', poster])
+      await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, duration=$3, poster=$4, poster_at_start=true, clay_still=NULL, updated_at=now() WHERE invite_hash=$1",
         [job.invite_hash, await readFile(final), Number(stdout), await readFile(poster)])
     } else {
       await pool.query("UPDATE pilot_recordings SET state='ready', result=$2, clay_still=NULL, updated_at=now() WHERE invite_hash=$1",
         [job.invite_hash, await readFile(final)])
     }
+  }
+
+  async function refreshPoster() {
+    const { rows: [clip] } = await pool.query(`SELECT submission_id,result FROM pilot_recordings
+      WHERE state='ready' AND result IS NOT NULL AND poster_at_start IS FALSE ORDER BY updated_at LIMIT 1`)
+    if (!clip) return
+    const folder = await mkdtemp(join(tmpdir(), 'sunshine-poster-'))
+    let poster
+    try {
+      const input = join(folder, 'clip.mp4')
+      const output = join(folder, 'poster.jpg')
+      await writeFile(input, clip.result)
+      await ff(ffmpeg.path, ['-v', 'error', '-nostdin', '-protocol_whitelist', 'file,pipe', '-i', input, '-frames:v', '1', output])
+      poster = await readFile(output)
+    } catch (error) {
+      console.error('Pilot poster:', error.code ?? error.name)
+    } finally {
+      await rm(folder, { recursive: true, force: true })
+    }
+    await pool.query(`UPDATE pilot_recordings SET poster=coalesce($2,poster), poster_at_start=$3
+      WHERE submission_id=$1 AND poster_at_start IS FALSE`, [clip.submission_id, poster ?? null, poster ? true : null])
   }
 
   let running = false
@@ -252,6 +274,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
           await rm(folder, { recursive: true, force: true })
         }
       }
+      if (staging) await refreshPoster()
     } catch (error) {
       console.error('Pilot queue:', error.code ?? error.name)
     } finally {
