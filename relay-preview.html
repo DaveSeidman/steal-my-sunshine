@@ -104,11 +104,10 @@
     .tile { position: relative; flex: 0 0 var(--tile-width); width: var(--tile-width); height: 100dvh; overflow: hidden; background: #111014; scroll-snap-align: center; scroll-snap-stop: always }
     .tile.is-first-neighbor { transition: opacity 240ms ease }
     .tile.is-concealed { opacity: 0 }
-    .tile img { display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; transition: filter 700ms ease, transform 700ms ease }
-    .tile video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; opacity: 0; transition: filter 700ms ease }
+    .tile img { display: block; width: 100%; height: 100%; object-fit: cover; background: #111014 }
+    .tile video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; background: #111014; opacity: 0 }
+    .tile :is(img, video) { filter: blur(min(6px, var(--tile-blur, .5dvh))) }
     .tile video.is-playing { opacity: 1 }
-    .tile.is-upcoming img { filter: blur(.5dvh) brightness(.72); transform: scale(1.025) }
-    .tile.is-upcoming video { filter: blur(.5dvh) brightness(.72) }
     .tile::before { content: ""; position: absolute; z-index: 8; inset: 0; background: #000; opacity: var(--tile-shade, .5); pointer-events: none }
     .tile.is-fading-out::before { opacity: 1; transition: opacity 3s ease }
     .progress-track { position: absolute; z-index: 4; left: 12%; bottom: max(8dvh, env(safe-area-inset-bottom, 0px) + 7dvh); width: 76%; height: .36dvh; overflow: hidden; border-radius: .5dvh; background: rgb(255 255 255 / 34%); opacity: 0; pointer-events: none; box-shadow: 0 .12dvh .6dvh rgb(0 0 0 / 55%); transition: opacity 500ms ease }

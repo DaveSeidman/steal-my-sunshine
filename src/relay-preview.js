@@ -161,16 +161,20 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     startButton.classList.add('is-visible')
   }, 500 + (poemLines.length - 1) * 1500 + 2200)
 
-  function updateShades() {
+  function updateTileAppearance() {
     if (!tileWidth) return
     const position = scrollport.scrollLeft / tileWidth
     const neighbors = new Set([Math.floor(position), Math.ceil(position)])
     for (const index of litTiles) {
-      if (!neighbors.has(index)) tiles[index]?.style.removeProperty('--tile-shade')
+      if (neighbors.has(index)) continue
+      tiles[index]?.style.removeProperty('--tile-shade')
+      tiles[index]?.style.removeProperty('--tile-blur')
     }
     for (const index of neighbors) {
       const distance = Math.min(1, Math.abs(position - index))
-      tiles[index]?.style.setProperty('--tile-shade', String(.5 * (1 - (1 - distance) ** 2)))
+      const effect = .5 * (1 - (1 - distance) ** 2)
+      tiles[index]?.style.setProperty('--tile-shade', String(effect))
+      tiles[index]?.style.setProperty('--tile-blur', `${effect}dvh`)
     }
     litTiles = neighbors
   }
@@ -180,7 +184,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
     if (Math.abs(width - tileWidth) < .01) return
     tileWidth = width
     scrollport.scrollTo({ left: sequenceIndex * tileWidth, behavior: 'instant' })
-    updateShades()
+    updateTileAppearance()
   }
 
   function clipDuration(video, index) {
@@ -447,7 +451,6 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
   function preload(index) {
     for (const tile of tiles) {
       const i = Number(tile.dataset.index)
-      tile.classList.toggle('is-upcoming', i === index + 1)
       if (tile.video && i !== index && i !== index + 1) unloadClip(i)
     }
     if (tiles[index + 1]) loadClip(index + 1)
@@ -477,7 +480,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       unloadClip(from)
       sequenceIndex = index
       lastLoggedClip = -1
-      tiles[index].classList.remove('is-concealed', 'is-upcoming')
+      tiles[index].classList.remove('is-concealed')
       tiles[index].classList.add('is-current')
       if (index === 0) tiles[1]?.classList.add('is-concealed')
       const video = loadClip(index)
@@ -491,13 +494,13 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       else if (index === clips.length - 1) void tiles[index].querySelector('video[loop]')?.play().catch(() => {})
       else scrollport.scrollTo({ left: (index + 1) * tileWidth, behavior: reducedMotion ? 'instant' : 'smooth' })
     }
-    updateShades()
+    updateTileAppearance()
   }
 
   scrollport.addEventListener('scroll', () => {
     if (!scrollFrame) scrollFrame = requestAnimationFrame(() => {
       scrollFrame = undefined
-      updateShades()
+      updateTileAppearance()
     })
     if (!started) return
     if (!scrolling) {
