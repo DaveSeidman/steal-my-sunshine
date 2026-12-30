@@ -66,7 +66,7 @@ if (reducedMotion) {
     if (beach.paused || beach.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) showBeachGif()
   }, 1500)
   const poemStart = animateWelcomeHeadline() + 120
-  const poemLines = document.querySelectorAll('.delivery-intro, .poem p')
+  const poemLines = document.querySelectorAll('.poem p')
   const lineStagger = 550
   poemLines.forEach((line, index) => {
     line.classList.add('is-waiting')
