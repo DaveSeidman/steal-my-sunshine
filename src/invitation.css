@@ -120,7 +120,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .photo-sparkles span:nth-child(2) { left: 39%; top: 18%; animation-delay: -.7s }
 .photo-sparkles span:nth-child(3) { left: 62%; top: 36%; animation-delay: -1.2s }
 .photo-sparkles span:nth-child(4) { left: 80%; top: 12%; animation-delay: -.4s }
-.photo-sun-loader { width: clamp(2.6rem, 7dvh, 3.5rem); aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 0 .55rem #ffd67c75) }
+.photo-sun-loader { width: clamp(5.2rem, 14dvh, 7rem); aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 0 .55rem #ffd67c75) }
 .photo-sun-loader .sun-loader-ray { opacity: .2; transform-box: view-box; transform-origin: 50px 50px; animation: sun-ray-sequence 1.25s ease-in-out infinite }
 .photo-sun-loader path { fill: #ffcf78 }
 .photo-sun-loader g:nth-child(1) .sun-loader-ray { animation-delay: 0s }
@@ -135,7 +135,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .photo-sun-loader g:nth-child(10) .sun-loader-ray { animation-delay: .945s }
 .photo-sun-loader g:nth-child(11) .sun-loader-ray { animation-delay: 1.05s }
 .photo-sun-loader g:nth-child(12) .sun-loader-ray { animation-delay: 1.155s }
-@keyframes sun-ray-sequence { 0%, 100% { opacity: .2; transform: scale(.72) } 48%, 60% { opacity: .95; transform: scale(1) } }
+@keyframes sun-ray-sequence { 0%, 100% { opacity: .16; transform: scale(.92) } 48%, 60% { opacity: .95; transform: scale(1) } }
 @keyframes photo-sparkle { 0%, 100% { opacity: 0; transform: translateY(1dvh) scale(.65) rotate(-12deg) } 45%, 62% { opacity: 1; transform: translateY(-1dvh) scale(1) rotate(12deg) } }
 .photo-frame .photo-face-count {
   top: 1.5dvh;
