@@ -142,6 +142,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 .review-fields :is(input, textarea):focus-visible { outline: .15rem solid #ffdfa0; outline-offset: .12rem }
 .holiday-story { grid-column: 1 / -1 }
 .clay-review { display: grid; justify-items: center; gap: 1dvh }
+.local-animation-result { display: block; width: min(100%, 62dvh); max-height: 55dvh; object-fit: contain; border-radius: 1.6dvh; background: #100b12 }
 .pilot-consent { font-size: .85rem; line-height: 1.3 }
 #photo-status:empty { display: none }
 .guide { container-type: inline-size }

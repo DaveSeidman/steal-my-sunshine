@@ -76,11 +76,14 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   const still = element<HTMLImageElement>('clay-still')
   const approve = element<HTMLButtonElement>('approve-still')
   const retry = element<HTMLButtonElement>('retry-still')
+  const createAnimation = element<HTMLButtonElement>('create-animation')
+  const animationResult = element<HTMLVideoElement>('local-animation-result')
   const status = element('photo-status')
   const consent = element<HTMLLabelElement>('pilot-consent')
   const consentInput = consent.querySelector<HTMLInputElement>('input')!
   const local = !import.meta.env.PROD
-  const demo = local || new URLSearchParams(location.search).get('preview') === '1'
+  const demo = new URLSearchParams(location.search).get('preview') === '1'
+  const localFal = local && !demo
   const endpoint = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
   consent.hidden = demo
   consentInput.required = !demo
@@ -88,6 +91,7 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   let stillAttempt = 1
   let polling = 0
   let demoAttempt = 1
+  let localJobId: string | undefined
   let replacing = false
   let revision = 0
   let sending = false
@@ -117,12 +121,21 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     void startClayPreview()
   }
 
-  type StillStatus = { state: string; attempt?: number; image?: string }
+type StillStatus = { state: string; attempt?: number; image?: string; error?: string }
 
   async function stillRequest(action?: 'approve'): Promise<StillStatus> {
     if (demo) {
       if (action === 'approve') return { state: 'accepted' }
       return { state: 'review', attempt: demoAttempt, image: import.meta.env.BASE_URL + 'test-videos/relay-posters/clay-dinner.jpg' }
+    }
+    if (localFal) {
+      if (action === 'approve') return { state: 'accepted' }
+      if (!localJobId) return { state: 'none' }
+      const response = await fetch(`/api/local-clay/${localJobId}/status`, { signal: AbortSignal.timeout(15000) })
+      if (!response.ok) throw new Error('Couldn’t check the clay preview.')
+      const current = await response.json() as StillStatus
+      if (current.state === 'review') current.image = `/api/local-clay/${localJobId}/still`
+      return current
     }
     const response = await fetch(new URL('/api/pilot/still', endpoint), {
       method: action ? 'POST' : 'GET',
@@ -162,11 +175,17 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     status.textContent = ''
     try {
       if (demo) {
-        if (local) {
-          const response = await fetch('/api/preview-submissions', { method: 'POST' })
-          if (!response.ok) throw new Error('Couldn’t start the preview. Try again.')
-        }
         await new Promise(resolve => window.setTimeout(resolve, 900))
+      } else if (localFal) {
+        const response = await fetch('/api/local-clay/still', {
+          method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: selected.blob,
+          signal: AbortSignal.timeout(120_000),
+        })
+        const receipt = await response.json().catch(() => null)
+        if (!response.ok || typeof receipt?.id !== 'string') {
+          throw new Error(receipt?.error ?? 'Couldn’t start the clay still render. Try again.')
+        }
+        localJobId = receipt.id
       } else {
         if (!token || !endpoint) throw new Error('Open the personalized link from your invitation to send your photo.')
         const response = await fetch(new URL('/api/pilot', endpoint), {
@@ -209,7 +228,8 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     const check = ++polling
     stopCamera()
     try {
-      for (let poll = 0; poll < 24; poll++) {
+      const maxPolls = localFal ? 180 : 24
+      for (let poll = 0; poll < maxPolls; poll++) {
         const current = result ?? await stillRequest()
         if (check !== polling) return
         if (current.state === 'accepted') { finish(); return }
@@ -221,6 +241,7 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
           still.src = current.image
           still.alt = demo ? 'Sample claymation preview' : 'Your claymation preview'
           still.hidden = approve.hidden = clayStory.hidden = false
+          createAnimation.hidden = true
           retry.hidden = stillAttempt >= 2
           retry.textContent = 'Try a different photo'
           retry.onclick = chooseReplacement
@@ -229,7 +250,7 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
         }
         if (current.state === 'failed') throw new Error('We couldn’t make your preview. Get in touch and we’ll help.')
         result = undefined
-        await new Promise(resolve => window.setTimeout(resolve, 3000))
+        await new Promise(resolve => window.setTimeout(resolve, localFal ? 5000 : 3000))
         if (check !== polling) return
       }
       throw new Error('Your preview is taking a little longer.')
@@ -267,6 +288,12 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
       name.reportValidity()
       return
     }
+    if (localFal) {
+      approve.hidden = retry.hidden = true
+      createAnimation.hidden = false
+      status.textContent = 'Your clay still is ready. Start the animation when you’re ready.'
+      return
+    }
     approve.disabled = retry.disabled = true
     try { await showClay(await stillRequest('approve')) }
     catch { status.textContent = 'Couldn’t save your choice. Try again.' }
@@ -274,6 +301,41 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   }
 
   approve.onclick = () => void decide()
+
+  createAnimation.addEventListener('click', async () => {
+    if (!localJobId) return
+    createAnimation.disabled = true
+    status.textContent = 'Starting your clay animation…'
+    try {
+      const response = await fetch(`/api/local-clay/${localJobId}/animate`, {
+        method: 'POST', signal: AbortSignal.timeout(120_000),
+      })
+      if (!response.ok) {
+        const result = await response.json().catch(() => null)
+        throw new Error(result?.error ?? 'Couldn’t start the animation. Try again.')
+      }
+      for (let attempt = 0; attempt < 240; attempt++) {
+        await new Promise(resolve => window.setTimeout(resolve, 5000))
+        const check = await fetch(`/api/local-clay/${localJobId}/status`, { signal: AbortSignal.timeout(15000) })
+        const result = await check.json().catch(() => null) as StillStatus | null
+        if (!check.ok) throw new Error(result?.error ?? 'Couldn’t check the animation.')
+        if (result?.state === 'complete') {
+          animationResult.src = `/api/local-clay/${localJobId}/animation`
+          animationResult.hidden = false
+          await animationResult.play().catch(() => {})
+          status.textContent = 'Your clay animation is ready.'
+          createAnimation.hidden = true
+          return
+        }
+        if (result?.state === 'failed') throw new Error(result.error ?? 'Fal could not finish the animation.')
+        status.textContent = 'Your animation is rendering… This can take a few minutes.'
+      }
+      throw new Error('The animation is still rendering. You can leave this page open and try again shortly.')
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Couldn’t start the animation.'
+      createAnimation.disabled = false
+    }
+  })
 
   async function trackFaces(current: number) {
     try {
