@@ -101,8 +101,23 @@ function showStep(id: string) {
   target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
 }
 
-const photo = setupPhoto(pilotToken, () => {
+const photo = setupPhoto(pilotToken, (state, message) => {
   document.getElementById('camera-thanks')!.hidden = false
+  const thanksMessage = document.getElementById('thanks-message')!
+  const thanksProgress = document.getElementById('thanks-progress')!
+  if (state === 'processing') {
+    thanksMessage.textContent = 'We’re making your clay animation now. Keep this page open and we’ll show it here when it’s ready.'
+    thanksProgress.hidden = true
+  } else if (state === 'ready') {
+    thanksMessage.textContent = 'Your clay animation is ready!'
+    thanksProgress.hidden = true
+  } else if (state === 'failed') {
+    thanksProgress.textContent = message ?? 'The animation ran into a snag. Please try again.'
+    thanksProgress.hidden = false
+  } else {
+    thanksMessage.innerHTML = 'We’ll send an email when it’s done,<br>So you can watch your turn with the Sun!'
+    thanksProgress.hidden = true
+  }
   showStep('photo-finish')
 })
 

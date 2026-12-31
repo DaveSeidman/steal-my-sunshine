@@ -55,7 +55,10 @@ async function createFaceDetector() {
   })
 }
 
-export function setupPhoto(token: string | null, onSubmitted: () => void) {
+export function setupPhoto(
+  token: string | null,
+  onSubmitted: (state?: 'submitted' | 'processing' | 'ready' | 'failed', message?: string) => void,
+) {
   const element = <T extends HTMLElement>(id: string) => document.getElementById(id)! as T
   const form = element<HTMLFormElement>('photo-form')
   const file = element<HTMLInputElement>('photo-file')
@@ -304,6 +307,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     if (!localJobId) return
     createAnimation.disabled = true
     status.textContent = 'Starting your clay animation…'
+    let started = false
     try {
       const response = await fetch(`/api/local-clay/${localJobId}/animate`, {
         method: 'POST', signal: AbortSignal.timeout(120_000),
@@ -312,6 +316,8 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
         const result = await response.json().catch(() => null)
         throw new Error(result?.error ?? 'Couldn’t start the animation. Try again.')
       }
+      started = true
+      onSubmitted('processing')
       for (let attempt = 0; attempt < 240; attempt++) {
         await new Promise(resolve => window.setTimeout(resolve, 5000))
         const check = await fetch(`/api/local-clay/${localJobId}/status`, { signal: AbortSignal.timeout(15000) })
@@ -320,9 +326,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
         if (result?.state === 'complete') {
           animationResult.src = `/api/local-clay/${localJobId}/animation`
           animationResult.hidden = false
-          await animationResult.play().catch(() => {})
-          status.textContent = 'Your clay animation is ready.'
-          createAnimation.hidden = true
+          onSubmitted('ready')
           return
         }
         if (result?.state === 'failed') throw new Error(result.error ?? 'Fal could not finish the animation.')
@@ -330,8 +334,12 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       }
       throw new Error('The animation is still rendering. You can leave this page open and try again shortly.')
     } catch (error) {
-      status.textContent = error instanceof Error ? error.message : 'Couldn’t start the animation.'
-      createAnimation.disabled = false
+      const message = error instanceof Error ? error.message : 'Couldn’t start the animation.'
+      if (started) onSubmitted('failed', message)
+      else {
+        status.textContent = message
+        createAnimation.disabled = false
+      }
     }
   })
 

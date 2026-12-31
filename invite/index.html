@@ -56,18 +56,18 @@
           <div id="photo-processing" class="photo-processing" role="status" aria-live="polite" hidden>
             <div class="photo-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
             <svg class="photo-sun-loader" viewBox="0 0 100 100" aria-hidden="true">
-              <g><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(30 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(60 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(90 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(120 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(150 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(180 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(210 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(240 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(270 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(300 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
-              <g transform="rotate(330 50 50)"><line x1="50" y1="50" x2="50" y2="13"></line></g>
+              <g transform="rotate(0 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(30 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(60 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(90 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(120 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(150 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(180 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(210 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(240 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(270 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(300 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
+              <g transform="rotate(330 50 50)"><g class="sun-loader-ray"><line x1="50" y1="30" x2="50" y2="17"></line></g></g>
               <circle class="sun-loader-center" cx="50" cy="50" r="4"></circle>
             </svg>
             <span>Making Magic…</span>
@@ -99,7 +99,6 @@
           <button class="button" id="approve-still" type="button" hidden>Looks good <span class="button-arrow" aria-hidden="true">→</span></button>
           <button class="button" id="create-animation" type="button" hidden>Let’s Go!</button>
         </div>
-        <video id="local-animation-result" class="local-animation-result" playsinline controls hidden aria-label="Your generated claymation animation"></video>
       </div>
       <p id="photo-status" role="status"></p>
       <a class="watch-card" href="%BASE_URL%final/?watch=1">I don't want to help or be part of the card but I still want to see it!</a>
@@ -107,7 +106,9 @@
     <section class="setup photo-finish" id="photo-finish" aria-labelledby="thanks-title" hidden>
       <div class="camera-thanks" id="camera-thanks" hidden>
         <h2 id="thanks-title" tabindex="-1">Thanks for helping with our special delivery…</h2>
-        <p>We’ll send an email when it’s done,<br>So you can watch your turn with the Sun!</p>
+        <p id="thanks-message">We’ll send an email when it’s done,<br>So you can watch your turn with the Sun!</p>
+        <p id="thanks-progress" role="status" aria-live="polite" hidden></p>
+        <video id="local-animation-result" class="local-animation-result" playsinline controls hidden aria-label="Your generated claymation animation"></video>
       </div>
     </section>
   </main>
