@@ -24,6 +24,7 @@
 }
 
 * { box-sizing: border-box }
+button, .button { -webkit-tap-highlight-color: transparent }
 html, body, main { height: 100%; overflow: hidden }
 main { position: relative; height: 100dvh }
 body, p, h1, h2 { margin: 0 }
