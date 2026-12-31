@@ -32,7 +32,7 @@ body, p, h1, h2 { margin: 0 }
 main > section.is-entering { opacity: 0; transform: translateY(.8dvh) }
 main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-events: none }
 .hero { display: grid; grid-template-columns: 1fr .85fr; height: 100%; isolation: isolate; overflow: hidden; background: #211521 }
-.hero-copy { grid-column: 1; grid-row: 1; align-self: center; z-index: 1; padding: 7dvh max(5vw, calc((100vw - 72rem) / 2)) }
+.hero-copy { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: flex-start; align-self: center; z-index: 1; padding: 7dvh max(5vw, calc((100vw - 72rem) / 2)) }
 .hero-media { grid-column: 2; grid-row: 1; position: relative; background: #24161a }
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
@@ -40,7 +40,7 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .eyebrow.is-revealing { overflow: clip }
 .eyebrow.is-revealing span { display: inline-block; animation: eyebrow-reveal 620ms cubic-bezier(.19, 1, .22, 1) 80ms both }
 h1, h2 { font-family: system-ui, sans-serif; font-weight: 500; line-height: 1.06 }
-h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing: -.04em; text-wrap: balance }
+h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing: -.04em; text-wrap: balance }
 #invite-title, #thanks-title { font-family: "Story Script", cursive; font-weight: 400; letter-spacing: 0; line-height: 1.05 }
 .title-word { display: inline-block }
 .title-letter { position: relative; animation: title-reveal var(--reveal-duration) ease-out var(--reveal-delay) both }
@@ -71,7 +71,8 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
   100% { opacity: 0; transform: translate(-50%, -85%) rotate(26deg) scale(1.18) }
 }
 .poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
-.poem { margin-bottom: 3dvh; container-type: inline-size; font: 300 1rem/1.6 system-ui, sans-serif }
+.intro-story { display: flex; flex-direction: column; width: 100%; gap: 2.2dvh; margin-top: 3dvh }
+.poem { margin-bottom: 0; container-type: inline-size; font: 300 1rem/1.6 system-ui, sans-serif }
 .poem p { margin: .45em 0; font-size: min(2.05dvh, 4.8cqw, 1.25rem); transition: opacity 420ms ease, transform 420ms ease }
 .poem strong { font-weight: 750 }
 .button { display: inline-flex; align-items: center; gap: .65em; min-height: 2.75rem; padding: .75em 1.35em; border: 1px solid #ffdb95; border-radius: 5dvh; background: #ffcc74; color: #2d1921; font: 700 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer }
@@ -100,7 +101,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 .setup-heading h2 { margin: 0 }
 .setup-verse { display: grid; gap: 1.1dvh }
 .setup-verse p { margin: 0 }
-.setup-eyebrow { color: #ffdfa0; font: 700 min(1.2dvh, .7rem)/1 system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase }
+.setup-eyebrow { position: absolute; inset: max(1.5dvh, env(safe-area-inset-top)) 0 auto; color: #ffdfa0; font: 700 min(1.2dvh, .7rem)/1 system-ui, sans-serif; letter-spacing: .18em; text-align: center; text-transform: uppercase }
 .setup p { color: #ead8c9; font-size: clamp(.88rem, 2.35dvh, 1.1rem); line-height: 1.45 }
 .photo-frame { position: relative; display: none; width: min(100%, 62dvh); height: min(45dvh, 28rem); overflow: hidden; border-radius: 1.6dvh; background: #100b12 }
 .photo-frame:has(:is(video, img):not([hidden])) { display: block }
@@ -173,7 +174,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 
 @media (max-width: 750px) {
   .hero { grid-template-columns: 1fr }
-  .hero-copy { padding: max(2dvh, env(safe-area-inset-top)) 6vw max(2dvh, env(safe-area-inset-bottom)); text-align: center }
+  .hero-copy { align-items: center; padding: max(2dvh, env(safe-area-inset-top)) 6vw max(10dvh, env(safe-area-inset-bottom)); text-align: center }
   .intro-actions { justify-content: center }
   .hero-media { grid-column: 1; grid-row: 1 }
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }

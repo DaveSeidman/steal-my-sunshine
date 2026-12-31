@@ -240,7 +240,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
           still.hidden = approve.hidden = clayStory.hidden = false
           createAnimation.hidden = true
           retry.hidden = stillAttempt >= 3
-          retry.textContent = 'Use a different photo'
+          retry.textContent = 'Try again'
           retry.onclick = chooseReplacement
           status.textContent = demo ? 'This is a sample clay preview.' : ''
           return
@@ -272,6 +272,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     preview.hidden = true
     processing.hidden = true
     uploadControls.hidden = false
+    choose.disabled = take.disabled = false
     form.hidden = uploadInstructions.hidden = false
     clayReview.hidden = true
     take.textContent = 'Take a Photo'
