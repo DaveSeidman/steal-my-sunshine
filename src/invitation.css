@@ -73,7 +73,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   100% { opacity: 0; transform: translate(-50%, -85%) rotate(26deg) scale(1.18) }
 }
 .poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
-.intro-story { display: flex; flex-direction: column; width: 100%; gap: 2.2dvh; margin-top: 3dvh }
+.intro-top { display: flex; flex-direction: column; width: 100%; gap: 2dvh }
 .poem { margin-bottom: 0; container-type: inline-size; font: 300 1rem/1.6 system-ui, sans-serif }
 .poem p { margin: .45em 0; font-size: min(2.05dvh, 4.8cqw, 1.25rem); transition: opacity 420ms ease, transform 420ms ease }
 .poem strong { font-weight: 750 }
@@ -81,7 +81,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .button:focus-visible { outline: .2rem solid #fff2dc; outline-offset: .24rem }
 .button:disabled { opacity: .65; cursor: wait }
 .button-secondary { border-color: #ffdfa076; background: var(--invite-background); color: #ffdfa0 }
-.intro-actions { display: flex; justify-content: flex-start; transition: opacity 420ms ease }
+.intro-actions { display: flex; justify-content: flex-start; margin-top: auto; transition: opacity 420ms ease }
 .button-arrow { font-size: .9em }
 .intro-actions.is-waiting { opacity: 0; visibility: hidden }
 .watch-card { position: fixed; z-index: 20; left: 50%; bottom: max(1.4dvh, env(safe-area-inset-bottom)); display: block; width: max-content; max-width: 90vw; transform: translateX(-50%); padding: .4em .7em; border-radius: 1em; background: #1a111bc9; color: #ffdfa0; font-size: clamp(.68rem, 1.65dvh, .9rem); line-height: 1.35; text-align: center; text-underline-offset: .2em; white-space: normal; text-wrap: balance }
