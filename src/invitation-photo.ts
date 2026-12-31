@@ -83,7 +83,7 @@ export function setupPhoto(
   const animationResult = element<HTMLVideoElement>('local-animation-result')
   const status = element('photo-status')
   const local = !import.meta.env.PROD
-  const demo = new URLSearchParams(location.search).get('preview') === '1'
+  const demo = new URLSearchParams(location.search).get('mock') === '1'
   const localFal = local && !demo
   const endpoint = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
   let draft: { blob: Blob; url: string; id: string } | undefined
