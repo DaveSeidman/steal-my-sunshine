@@ -155,6 +155,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   text-shadow: 0 2px 18px #0009;
 }
 .photo-form, .clay-story { display: grid; gap: 1.2dvh; justify-items: center }
+#photo-form > .step-controls { margin-top: 1.6dvh }
 .step-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .8dvh }
 .step-controls .button { padding-inline: .8em; font-size: clamp(.8rem, 2dvh, 1rem) }
 .review-fields { display: grid; width: 100%; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1dvh; text-align: left }
