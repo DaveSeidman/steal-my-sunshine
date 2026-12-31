@@ -8,10 +8,10 @@
   <meta name="theme-color" content="#1b121c">
   <title>Steal My Sunshine!</title>
   <link rel="icon" type="image/png" href="/steal-my-sunshine/favicon.png">
-  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-DLUop2eb.js"></script>
+  <script type="module" crossorigin src="/steal-my-sunshine/assets/invitation-BOZ6qJZC.js"></script>
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/invitation-link-DPMABNgn.js">
   <link rel="modulepreload" crossorigin href="/steal-my-sunshine/assets/staging-link-BDwnqcPV.js">
-  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-BhlL6qUR.css">
+  <link rel="stylesheet" crossorigin href="/steal-my-sunshine/assets/invitation-bKcpP77w.css">
 </head>
 <body>
   <main>
@@ -26,8 +26,8 @@
         <p class="eyebrow"><span>A Very Seidman Holiday Card</span></p>
         <h1 id="invite-title" tabindex="-1">Help us with a Special Delivery!</h1>
         <div class="poem">
-          <p>On Longboat Key, the Seidman’s stay,<br>to relax and spend their holiday.</p>
-          <p>But then one day Lorence went nuts,<br>He stole the Sun, then made a fuss.</p>
+          <p>On Longboat Key, the Seidmans stay,<br>to relax and spend their holiday.</p>
+          <p>But then one day Lorence went nuts!<br>He stole the Sun, then made a fuss.</p>
           <p>About how we must send it home,<br>“there’s someone we left all alone!”</p>
           <p>He tossed it straight to lisabelle<br>Who found it hot, she almost fell</p>
           <p>Philippe was quick to make the catch<br>And send it off to Chrystelle fast</p>
@@ -41,6 +41,7 @@
 
     <section class="setup guide" id="how" aria-labelledby="setup-title" hidden>
       <div class="setup-heading" id="upload-instructions">
+        <p class="setup-eyebrow">Instructions</p>
         <h2 id="setup-title" tabindex="-1">Now we need YOU to keep it going!</h2>
         <p>No matter if it’s hot or snowing!</p>
         <p>Upload a photo of y’all together,<br>We’ll do the rest, it is our pleasure</p>
@@ -52,21 +53,24 @@
           <img id="photo-preview" class="photo-preview" alt="Your photo for the holiday card" hidden>
           <p id="photo-face-count" class="photo-face-count" role="status" hidden></p>
           <p id="photo-countdown" class="photo-countdown" role="status" hidden></p>
+          <div id="photo-processing" class="photo-processing" role="status" aria-live="polite" hidden>
+            <div class="photo-sparkles" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
+            <span class="photo-spinner" aria-hidden="true"></span>
+            <span>Making your clay preview…</span>
+          </div>
         </div>
+        <label class="pilot-consent" id="pilot-consent">
+          <input type="checkbox">
+          I agree to have fal.ai turn this photo into a claymation clip and to share the clip, caption, and a verse based on our holiday story in the card.
+        </label>
         <div class="step-controls">
           <button class="button" id="choose-photo" type="button">Upload a Photo</button>
           <button class="button button-secondary" id="take-photo" type="button">We’re all here, take a photo!</button>
-          <button class="button button-secondary" id="back-to-clay" type="button" hidden>Back to clay preview</button>
         </div>
-        <fieldset class="photo-review" id="photo-review" hidden disabled>
-          <details id="photo-crop">
-            <summary>Crop photo</summary>
-            <div class="crop-controls">
-              <label>Zoom <input id="crop-zoom" type="range" min="1" max="3" step=".05" value="1"></label>
-              <label>Left or right <input id="crop-x" type="range" min="0" max="1" step=".02" value=".5"></label>
-              <label>Up or down <input id="crop-y" type="range" min="0" max="1" step=".02" value=".5"></label>
-            </div>
-          </details>
+      </form>
+      <div class="clay-review" id="clay-review" hidden>
+        <div class="photo-frame"><img id="clay-still" alt="Your claymation preview" hidden></div>
+        <div class="clay-story" id="clay-story" hidden>
           <div class="review-fields">
             <label>Name
               <input type="text" id="clip-name" name="displayName" autocomplete="name" placeholder="Family or individual" maxlength="80" required>
@@ -75,16 +79,6 @@
               <input type="text" id="clip-city" name="city" autocomplete="address-level2" maxlength="80">
             </label>
           </div>
-          <label class="pilot-consent" id="pilot-consent">
-            <input type="checkbox">
-            I agree to have fal.ai turn this photo into a claymation clip and to share the clip, caption, and a verse based on our holiday story in the card.
-          </label>
-          <button class="button" id="submit-photo" type="submit">Make my clay preview</button>
-        </fieldset>
-      </form>
-      <div class="clay-review" id="clay-review" hidden>
-        <div class="photo-frame"><img id="clay-still" alt="Your claymation preview" hidden></div>
-        <div class="review-fields" id="clay-story" hidden>
           <label class="holiday-story">That’s great! Now tell us how you spent<br>Your holiday, and how it went
             <textarea id="holiday-story" name="holidayStory" rows="3" maxlength="400" placeholder="We took a train through West Yorkshire that looked like it was headed for Hogwarts."></textarea>
           </label>
