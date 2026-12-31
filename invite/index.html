@@ -77,8 +77,8 @@
         </div>
       </form>
       <div class="clay-review" id="clay-review" hidden>
-        <div class="photo-frame"><img id="clay-still" alt="Your claymation preview" hidden></div>
-        <div class="clay-story" id="clay-story" hidden>
+        <div class="photo-frame">
+          <img id="clay-still" alt="Your claymation preview" hidden>
           <div class="review-fields">
             <label>Name
               <input type="text" id="clip-name" name="displayName" autocomplete="name" placeholder="Family or individual" maxlength="80" required>
@@ -87,6 +87,8 @@
               <input type="text" id="clip-city" name="city" autocomplete="address-level2" maxlength="80">
             </label>
           </div>
+        </div>
+        <div class="clay-story" id="clay-story" hidden>
           <p class="holiday-story">The AI elves will make your crew<br>Pass that Sun the whole way through.</p>
           <label class="holiday-story">That’s great! Now tell us how you spent<br>Your holiday, and how it went
             <textarea id="holiday-story" name="holidayStory" rows="3" maxlength="400" placeholder="We took a train through West Yorkshire that looked like it was headed for Hogwarts."></textarea>
@@ -94,8 +96,7 @@
         </div>
         <div class="step-controls">
           <button class="button button-secondary" id="retry-still" type="button" hidden>Try again</button>
-          <button class="button" id="approve-still" type="button" hidden>Looks good <span class="button-arrow" aria-hidden="true">→</span></button>
-          <button class="button" id="create-animation" type="button" hidden>Let’s Go!</button>
+          <button class="button" id="approve-still" type="button" hidden>Pass the Sunshine On <span class="button-arrow" aria-hidden="true">→</span></button>
         </div>
       </div>
       <p id="photo-status" role="status"></p>

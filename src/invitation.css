@@ -162,6 +162,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .step-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .8dvh }
 .step-controls .button { padding-inline: .8em; font-size: clamp(.8rem, 2dvh, 1rem) }
 .review-fields { display: grid; width: 100%; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1dvh; text-align: left }
+.clay-review .review-fields { position: absolute; z-index: 2; top: 1.2dvh; right: 1.2dvh; left: 1.2dvh; width: auto; padding: .8dvh; border-radius: 1dvh; background: #1a111bd9; backdrop-filter: blur(.8dvh) }
 .review-fields label { display: grid; gap: .3dvh; font-size: .85rem }
 .review-fields :is(input, textarea) { width: 100%; min-width: 0; padding: .4em .55em; border: 1px solid #695367; border-radius: .45rem; background: #291d2a; color: inherit; font: inherit; font-size: 1rem }
 .review-fields :is(input, textarea)::placeholder { color: #c7aebe }

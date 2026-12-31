@@ -79,7 +79,6 @@ export function setupPhoto(
   const still = element<HTMLImageElement>('clay-still')
   const approve = element<HTMLButtonElement>('approve-still')
   const retry = element<HTMLButtonElement>('retry-still')
-  const createAnimation = element<HTMLButtonElement>('create-animation')
   const animationResult = element<HTMLVideoElement>('local-animation-result')
   const status = element('photo-status')
   const local = !import.meta.env.PROD
@@ -241,7 +240,6 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
           still.src = current.image
           still.alt = demo ? 'Sample claymation preview' : 'Your claymation preview'
           still.hidden = approve.hidden = clayStory.hidden = false
-          createAnimation.hidden = true
           retry.hidden = stillAttempt >= 3
           retry.textContent = 'Try again'
           retry.onclick = chooseReplacement
@@ -290,9 +288,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       return
     }
     if (localFal) {
-      approve.hidden = retry.hidden = true
-      createAnimation.hidden = false
-      status.textContent = 'Your clay still is ready. Start the animation when you’re ready.'
+      void createLocalAnimation()
       return
     }
     approve.disabled = retry.disabled = true
@@ -303,9 +299,9 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
 
   approve.onclick = () => void decide()
 
-  createAnimation.addEventListener('click', async () => {
+  async function createLocalAnimation() {
     if (!localJobId) return
-    createAnimation.disabled = true
+    approve.disabled = retry.disabled = true
     status.textContent = 'Starting your clay animation…'
     let started = false
     try {
@@ -338,10 +334,10 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       if (started) onSubmitted('failed', message)
       else {
         status.textContent = message
-        createAnimation.disabled = false
+        approve.disabled = retry.disabled = false
       }
     }
-  })
+  }
 
   async function trackFaces(current: number) {
     try {
