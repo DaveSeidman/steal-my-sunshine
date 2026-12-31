@@ -68,8 +68,9 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
   100% { opacity: 0; transform: translate(-50%, -85%) rotate(26deg) scale(1.18) }
 }
 .poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
-.poem { margin-bottom: 3dvh; container-type: inline-size; font: 1rem/1.45 system-ui, sans-serif }
-.poem p { margin: .25em 0; font-size: min(2.05dvh, 4.8cqw, 1.25rem); transition: opacity 420ms ease, transform 420ms ease }
+.poem { margin-bottom: 3dvh; container-type: inline-size; font: 1rem/1.6 system-ui, sans-serif }
+.poem p { margin: .45em 0; font-size: min(2.05dvh, 4.8cqw, 1.25rem); transition: opacity 420ms ease, transform 420ms ease }
+.poem strong { font-weight: 750 }
 .button { display: inline-flex; align-items: center; gap: .65em; min-height: 2.75rem; padding: .75em 1.35em; border: 1px solid #ffdb95; border-radius: 5dvh; background: #ffcc74; color: #2d1921; font: 700 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer }
 .button:focus-visible { outline: .2rem solid #fff2dc; outline-offset: .24rem }
 .button:disabled { opacity: .65; cursor: wait }
