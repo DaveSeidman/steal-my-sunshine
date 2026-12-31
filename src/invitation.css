@@ -81,7 +81,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 .intro-actions { display: flex; justify-content: flex-start; transition: opacity 420ms ease }
 .button-arrow { font-size: .9em }
 .intro-actions.is-waiting { opacity: 0; visibility: hidden }
-.watch-card { position: fixed; z-index: 20; left: 50%; bottom: max(1.4dvh, env(safe-area-inset-bottom)); display: inline-block; max-width: 96vw; transform: translateX(-50%); padding: .4em .7em; border-radius: 1em; background: #1a111bc9; color: #ffdfa0; font-size: clamp(.68rem, 1.65dvh, .9rem); line-height: 1.35; text-align: center; text-underline-offset: .2em; white-space: nowrap }
+.watch-card { position: fixed; z-index: 20; left: 50%; bottom: max(1.4dvh, env(safe-area-inset-bottom)); display: block; width: max-content; max-width: 90vw; transform: translateX(-50%); padding: .4em .7em; border-radius: 1em; background: #1a111bc9; color: #ffdfa0; font-size: clamp(.68rem, 1.65dvh, .9rem); line-height: 1.35; text-align: center; text-underline-offset: .2em; white-space: normal; text-wrap: balance }
 .watch-card:focus-visible { outline: .15rem solid #fff2dc; outline-offset: .2rem }
 .setup {
   display: grid;
