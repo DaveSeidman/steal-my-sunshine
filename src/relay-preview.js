@@ -164,6 +164,7 @@ function initializeRelay(highlightIndex, clips, onWatch, skipToken) {
       if (scale < 1) verse.style.fontSize = `${baseSize * scale}px`
     }
   }
+  void document.fonts.load('16px "Story Script"').then(fitFamilyPoems)
 
   function updateJump() {
     jump.hidden = !started || !tiles[highlightIndex] || sequenceIndex === highlightIndex

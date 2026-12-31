@@ -64,29 +64,27 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   const countdown = element('photo-countdown')
   const choose = element<HTMLButtonElement>('choose-photo')
   const take = element<HTMLButtonElement>('take-photo')
-  const review = element<HTMLFieldSetElement>('photo-review')
+  const uploadControls = form.querySelector<HTMLElement>('.step-controls')!
+  const processing = element<HTMLElement>('photo-processing')
   const preview = element<HTMLImageElement>('photo-preview')
   const name = element<HTMLInputElement>('clip-name')
   const city = element<HTMLInputElement>('clip-city')
   const story = element<HTMLTextAreaElement>('holiday-story')
-  const crop = element<HTMLDetailsElement>('photo-crop')
-  const [zoom, cropX, cropY] = ['crop-zoom', 'crop-x', 'crop-y'].map(element<HTMLInputElement>)
   const clayReview = element('clay-review')
   const uploadInstructions = element('upload-instructions')
   const clayStory = element('clay-story')
-  const back = element<HTMLButtonElement>('back-to-clay')
   const still = element<HTMLImageElement>('clay-still')
   const approve = element<HTMLButtonElement>('approve-still')
   const retry = element<HTMLButtonElement>('retry-still')
-  const submit = element<HTMLButtonElement>('submit-photo')
   const status = element('photo-status')
   const consent = element<HTMLLabelElement>('pilot-consent')
+  const consentInput = consent.querySelector<HTMLInputElement>('input')!
   const local = !import.meta.env.PROD
   const demo = local || new URLSearchParams(location.search).get('preview') === '1'
   const endpoint = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
   consent.hidden = demo
-  consent.querySelector('input')!.required = !demo
-  let draft: { blob: Blob; url: string; id: string; image: HTMLImageElement } | undefined
+  consentInput.required = !demo
+  let draft: { blob: Blob; url: string; id: string } | undefined
   let stillAttempt = 1
   let polling = 0
   let demoAttempt = 1
@@ -112,37 +110,12 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   function showDraft(blob: Blob) {
     stopCamera()
     if (draft) URL.revokeObjectURL(draft.url)
-    const image = new Image()
-    draft = { blob, url: URL.createObjectURL(blob), id: crypto.randomUUID(), image }
-    image.src = draft.url
-    zoom.value = '1'
-    cropX.value = cropY.value = '.5'
-    crop.open = false
+    draft = { blob, url: URL.createObjectURL(blob), id: crypto.randomUUID() }
     preview.src = draft.url
-    preview.hidden = review.hidden = false
-    review.disabled = false
-    submit.disabled = !demo && !token
-    take.disabled = choose.disabled = false
+    preview.hidden = false
     take.textContent = 'Retake Photo'
-    status.textContent = demo || token ? '' : 'Open the personalized link from your invitation to send your photo.'
+    void startClayPreview()
   }
-
-  function croppedPhoto() {
-    const image = draft?.image
-    if (!image?.naturalWidth || zoom.valueAsNumber === 1) return null
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(image.naturalWidth / zoom.valueAsNumber)
-    canvas.height = Math.round(image.naturalHeight / zoom.valueAsNumber)
-    canvas.getContext('2d')!.drawImage(image,
-      (image.naturalWidth - canvas.width) * cropX.valueAsNumber,
-      (image.naturalHeight - canvas.height) * cropY.valueAsNumber, canvas.width, canvas.height,
-      0, 0, canvas.width, canvas.height)
-    return canvas
-  }
-
-  for (const control of [zoom, cropX, cropY]) control.addEventListener('input', () => {
-    if (draft) preview.src = croppedPhoto()?.toDataURL('image/jpeg', .92) ?? draft.url
-  })
 
   type StillStatus = { state: string; attempt?: number; image?: string }
 
@@ -156,7 +129,13 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
       headers: { Authorization: `Bearer ${token}`, ...(action && {
         'Content-Type': 'application/x-www-form-urlencoded',
       }) },
-      body: action ? new URLSearchParams({ action, attempt: String(stillAttempt), story: story.value.trim() }) : undefined,
+      body: action ? new URLSearchParams({
+        action,
+        attempt: String(stillAttempt),
+        story: story.value.trim(),
+        name: name.value.trim(),
+        city: city.value.trim(),
+      }) : undefined,
       signal: AbortSignal.timeout(15000),
     })
     if (!response.ok) throw new Error('Couldn’t reach your preview.')
@@ -167,23 +146,77 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     if (draft) URL.revokeObjectURL(draft.url)
     draft = undefined
     form.reset()
+    name.value = city.value = story.value = ''
     status.textContent = ''
     onSubmitted()
+  }
+
+  async function startClayPreview() {
+    if (!draft || sending) return
+    const current = ++polling
+    const selected = draft
+    sending = true
+    processing.hidden = false
+    uploadControls.hidden = true
+    choose.disabled = take.disabled = true
+    status.textContent = ''
+    try {
+      if (demo) {
+        if (local) {
+          const response = await fetch('/api/preview-submissions', { method: 'POST' })
+          if (!response.ok) throw new Error('Couldn’t start the preview. Try again.')
+        }
+        await new Promise(resolve => window.setTimeout(resolve, 900))
+      } else {
+        if (!token || !endpoint) throw new Error('Open the personalized link from your invitation to send your photo.')
+        const response = await fetch(new URL('/api/pilot', endpoint), {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'image/jpeg',
+            'X-Submission-ID': selected.id,
+            'X-Submission-Name': '',
+            'X-Submission-City': '',
+            'X-Clay-Review': '1',
+            ...(replacing && { 'X-Replace-Still': '1' }),
+          },
+          body: selected.blob,
+          signal: AbortSignal.timeout(120_000),
+        })
+        const receipt = await response.json().catch(() => null)
+        if (!response.ok || receipt?.status !== 'received' || receipt.id !== selected.id) {
+          throw new Error(receipt?.error ?? 'Couldn’t send your photo. Try again.')
+        }
+      }
+      if (current !== polling) return
+      if (demo && replacing) demoAttempt++
+      replacing = false
+      sending = false
+      void showClay()
+    } catch (error) {
+      if (current !== polling) return
+      sending = false
+      processing.hidden = true
+      uploadControls.hidden = false
+      choose.disabled = take.disabled = false
+      status.textContent = error instanceof Error && !(error instanceof TypeError)
+        ? error.message
+        : 'Couldn’t reach the upload service. Try again.'
+    }
   }
 
   async function showClay(result?: StillStatus) {
     const check = ++polling
     stopCamera()
-    form.hidden = uploadInstructions.hidden = true
-    clayReview.hidden = false
-    approve.hidden = retry.hidden = still.hidden = clayStory.hidden = true
-    status.textContent = 'Making your clay preview…'
     try {
       for (let poll = 0; poll < 24; poll++) {
         const current = result ?? await stillRequest()
         if (check !== polling) return
         if (current.state === 'accepted') { finish(); return }
         if (current.state === 'review' && current.image) {
+          processing.hidden = true
+          form.hidden = uploadInstructions.hidden = true
+          clayReview.hidden = false
           stillAttempt = current.attempt ?? 1
           still.src = current.image
           still.alt = demo ? 'Sample claymation preview' : 'Your claymation preview'
@@ -202,6 +235,10 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
       throw new Error('Your preview is taking a little longer.')
     } catch (error) {
       if (check !== polling) return
+      processing.hidden = true
+      form.hidden = uploadInstructions.hidden = true
+      clayReview.hidden = false
+      approve.hidden = still.hidden = clayStory.hidden = true
       status.textContent = error instanceof Error ? error.message : 'Your preview is taking a little longer.'
       retry.textContent = 'Check again'
       retry.hidden = false
@@ -211,26 +248,25 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
 
   function chooseReplacement() {
     replacing = true
-    name.required = false
+    polling++
     if (draft) URL.revokeObjectURL(draft.url)
     draft = undefined
-    preview.hidden = review.hidden = true
-    review.disabled = true
-    form.hidden = uploadInstructions.hidden = back.hidden = false
+    preview.hidden = true
+    processing.hidden = true
+    uploadControls.hidden = false
+    form.hidden = uploadInstructions.hidden = false
     clayReview.hidden = true
     take.textContent = 'We’re all here, take a photo!'
     status.textContent = ''
     choose.focus()
   }
 
-  back.onclick = () => {
-    revision++
-    replacing = false
-    name.required = true
-    void showClay()
-  }
-
   async function decide() {
+    if (!name.value.trim()) {
+      name.setCustomValidity('Enter a name for your clip.')
+      name.reportValidity()
+      return
+    }
     approve.disabled = retry.disabled = true
     try { await showClay(await stillRequest('approve')) }
     catch { status.textContent = 'Couldn’t save your choice. Try again.' }
@@ -276,8 +312,6 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     stopCamera()
     take.disabled = true
     const priorPreview = Boolean(draft)
-    review.hidden = true
-    review.disabled = true
     status.textContent = 'Opening your camera…'
     try {
       const next = await navigator.mediaDevices.getUserMedia({
@@ -301,7 +335,6 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
       if (revision !== current) return
       stopCamera()
       preview.hidden = !priorPreview
-      review.hidden = review.disabled = !priorPreview
       status.textContent = 'Camera unavailable. You can still upload a photo.'
     } finally {
       if (revision === current) take.disabled = false
@@ -344,8 +377,12 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     }, 50)
   }
 
-  choose.addEventListener('click', () => file.click())
-  take.addEventListener('click', takePhoto)
+  function canChoosePhoto() {
+    return demo || consentInput.reportValidity()
+  }
+
+  choose.addEventListener('click', () => { if (canChoosePhoto()) file.click() })
+  take.addEventListener('click', () => { if (canChoosePhoto()) takePhoto() })
   name.addEventListener('input', () => name.setCustomValidity(''))
   window.addEventListener('pagehide', () => {
     revision++
@@ -370,7 +407,6 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
     stopCamera()
     take.disabled = choose.disabled = true
     status.textContent = 'Preparing your photo…'
-    review.disabled = true
     try {
       const blob = await photoJpeg(photo)
       if (selection === revision) showDraft(blob)
@@ -381,65 +417,8 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
         : 'Couldn’t open that photo. Try a JPEG or PNG.'
     } finally {
       if (selection === revision) {
-        take.disabled = choose.disabled = false
-        review.disabled = !draft
+        if (!draft) take.disabled = choose.disabled = false
       }
-    }
-  })
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault()
-    if (!draft || sending) return
-    const displayName = name.value.trim()
-    if (!displayName && !replacing) {
-      name.setCustomValidity('Enter a name for your clip.')
-      name.reportValidity()
-      return
-    }
-    if (!demo && (!token || !endpoint)) return
-    sending = choose.disabled = take.disabled = review.disabled = true
-    status.textContent = 'Sending your photo…'
-    try {
-      if (demo) {
-        if (local) {
-          const response = await fetch('/api/preview-submissions', { method: 'POST' })
-          if (!response.ok) throw new Error('Couldn’t finish the preview. Try again.')
-        }
-      } else {
-        const canvas = croppedPhoto()
-        const photo = canvas ? await new Promise<Blob>((resolve, reject) =>
-          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Couldn’t prepare the crop.')), 'image/jpeg', .92)) : draft.blob
-        const response = await fetch(new URL('/api/pilot', endpoint), {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'image/jpeg',
-            'X-Submission-ID': draft.id,
-            'X-Submission-Name': encodeURIComponent(displayName),
-            'X-Submission-City': encodeURIComponent(city.value.trim()),
-            'X-Clay-Review': '1',
-            ...(replacing && { 'X-Replace-Still': '1' }),
-          },
-          body: photo,
-          signal: AbortSignal.timeout(120_000),
-        })
-        const receipt = await response.json().catch(() => null)
-        if (!response.ok || receipt?.status !== 'received' || receipt.id !== draft.id) {
-          throw new Error(receipt?.error ?? 'Couldn’t send your photo. Try again.')
-        }
-      }
-      if (demo && replacing) demoAttempt++
-      replacing = false
-      name.required = true
-      back.hidden = true
-      void showClay()
-    } catch (error) {
-      status.textContent = error instanceof Error && !(error instanceof TypeError)
-        ? error.message
-        : 'Couldn’t reach the upload service. Try again.'
-    } finally {
-      sending = choose.disabled = take.disabled = false
-      review.disabled = !draft
     }
   })
 

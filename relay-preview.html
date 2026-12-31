@@ -7,10 +7,12 @@
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="%BASE_URL%favicon.png">
   <style>
+    @font-face { font-family: "Story Script"; font-style: normal; font-weight: 400; font-display: swap; src: url("%BASE_URL%fonts/story-script-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
+    @font-face { font-family: "Story Script"; font-style: normal; font-weight: 400; font-display: swap; src: url("%BASE_URL%fonts/story-script-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF }
     * { box-sizing: border-box }
     :root { --tile-width: min(100vw, 56.25dvh) }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #08070a; color: #fff6e6 }
-    body { font-family: Georgia, 'Times New Roman', serif; -webkit-user-select: none; user-select: none }
+    body { font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none }
     button, .ending-invite { -webkit-user-select: text; user-select: text }
     .stage { position: fixed; inset: 0; overflow: hidden; background: #08070a; isolation: isolate }
     .card-title {
@@ -18,7 +20,7 @@
       z-index: 31;
       inset: 0 0 auto;
       padding: calc(env(safe-area-inset-top, 0px) + 4.5dvh) 3dvh 3dvh;
-      font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+      font-family: system-ui, sans-serif;
       text-align: center;
       pointer-events: none;
       background: linear-gradient(180deg, rgb(8 7 10 / 65%), transparent);
@@ -127,7 +129,7 @@
       pointer-events: none;
       transition: opacity 700ms ease;
     }
-    .family-poem { position: absolute; z-index: 5; inset: auto 6% 17dvh; margin: 0; color: #fff6e6; text-align: center; white-space: pre; font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-size: min(1.9dvh, 1.2rem); text-shadow: 0 .2em .45em #000, 0 0 .7em #000; pointer-events: none }
+    .family-poem { position: absolute; z-index: 5; inset: auto 6% 17dvh; margin: 0; color: #fff6e6; text-align: center; white-space: pre; font-family: "Story Script", cursive; font-size: min(1.9dvh, 1.2rem); text-shadow: 0 .2em .45em #000, 0 0 .7em #000; pointer-events: none }
     .stage.is-scrolling :is(.ending-poem, .ending-invite) { visibility: hidden }
     .tile.is-your-clip {
       --highlight-media-ratio: .5625;
@@ -174,6 +176,7 @@
       container-type: inline-size;
       transform: translateX(-50%);
       text-align: center;
+      font-family: "Story Script", cursive;
       text-shadow: 0 .25dvh 1dvh #08070a;
       opacity: 0;
       visibility: hidden;
@@ -279,7 +282,7 @@
     <img class="opening-teaser-fallback" data-src="%BASE_URL%test-videos/clay-start-teaser.gif" alt="" aria-hidden="true">
     <div class="opening-content">
       <p class="poem-line">On Longboat Key, the Seidmans stay,<br>to relax and spend their holiday.</p>
-      <p class="poem-line">But then one day Lorence went nuts,<br>He stole the Sun, then made a fuss.</p>
+      <p class="poem-line">But then one day Lorence went nuts!<br>He stole the Sun, then made a fuss.</p>
       <p class="poem-line">About how we must send it home,<br>“there’s someone we left all alone!”</p>
       <p class="poem-line">He tossed it straight to lisabelle<br>Who found it hot, she almost fell</p>
       <p class="poem-line">Philippe was quick to make the catch<br>And send it off to Chrystelle fast</p>

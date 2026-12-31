@@ -344,17 +344,25 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
         const action = fields.get('action')
         const attempt = Number(fields.get('attempt'))
         const story = fields.get('story')?.trim() ?? ''
+        const displayName = fields.get('name')?.trim() ?? ''
+        const city = fields.get('city')?.trim() ?? ''
         if (!validStory(story)) return json(response, 422, { error: 'Keep your holiday story to 400 characters.' })
         if (!['approve', 'retry'].includes(action) || ![1, 2].includes(attempt)) {
           return json(response, 422, { error: 'Choose whether to approve the preview or try another.' })
         }
+        if (action === 'approve' && (!displayName || displayName.length > 80 || city.length > 80
+          || /[\u0000-\u001f\u007f]/.test(displayName + city))) {
+          return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
+        }
         const changed = await pool.query(`UPDATE pilot_recordings
           SET state='received', clay_review=$3,
+            display_name=CASE WHEN $3 THEN display_name ELSE $4 END,
+            city=CASE WHEN $3 THEN city ELSE $5 END,
             clay_still=CASE WHEN $3 THEN NULL ELSE clay_still END,
-            holiday_story=CASE WHEN $3 THEN holiday_story ELSE coalesce($4,holiday_story) END,
+            holiday_story=CASE WHEN $3 THEN holiday_story ELSE coalesce($6,holiday_story) END,
             still_attempt=still_attempt+CASE WHEN $3 THEN 1 ELSE 0 END, updated_at=now()
           WHERE invite_hash=$1 AND still_attempt=$2 AND state='awaiting_still' AND clay_review
-          AND (NOT $3 OR still_attempt<2)`, [storageHash, attempt, action === 'retry', story || null])
+          AND (NOT $3 OR still_attempt<2)`, [storageHash, attempt, action === 'retry', displayName, city, story || null])
         if (changed.rowCount) void processQueue()
       }
       const { rows: [row] } = await pool.query(`SELECT state, still_attempt, clay_review,
@@ -375,7 +383,10 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
     const replacement = request.headers['x-replace-still'] === '1'
     if (!['image/jpeg', 'video/mp4', 'video/webm'].includes(type)) return json(response, 415, { error: 'Choose a JPEG photo, MP4, or WebM.' })
     const caption = readSubmissionCaption(request.headers)
-    if (!caption && !(replacement && request.headers['x-submission-name'] === '')) {
+    const clayPhotoReview = type === 'image/jpeg' && request.headers['x-clay-review'] === '1'
+    const blankClayCaption = clayPhotoReview && request.headers['x-submission-name'] === ''
+      && request.headers['x-submission-city'] === ''
+    if (!caption && !blankClayCaption && !(replacement && request.headers['x-submission-name'] === '')) {
       return json(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
     }
     if (replacement && type !== 'image/jpeg') return json(response, 415, { error: 'Choose a replacement photo.' })
@@ -385,7 +396,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       return json(response, 422, { error: 'Keep your holiday story under 401 characters.' })
     }
     if (Number(request.headers['content-length']) > maxUpload) return json(response, 413, { error: 'This file is larger than 32 MB.' })
-    if (receiving >= 2) return json(response, 503, { error: 'Uploads are busy. Try Submit again.' })
+    if (receiving >= 2) return json(response, 503, { error: 'Uploads are busy. Try again.' })
     receiving++
     try {
       const chunks = []
@@ -414,7 +425,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
           [storageHash, id, file, caption?.displayName ?? null, caption?.city ?? null])
       } else await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city, source_format, holiday_story, clay_review)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (invite_hash) DO NOTHING`,
-      [storageHash, id, file, caption.displayName, caption.city, photo ? 'photo' : 'video', story || null,
+      [storageHash, id, file, caption?.displayName ?? null, caption?.city ?? null, photo ? 'photo' : 'video', story || null,
         photo && request.headers['x-clay-review'] === '1'])
       const { rows: [row] } = await pool.query('SELECT submission_id FROM pilot_recordings WHERE invite_hash=$1', [storageHash])
       if (row?.submission_id !== id) return json(response, 409, {

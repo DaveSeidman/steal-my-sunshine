@@ -4,6 +4,9 @@ import { clips, endingLoopSource, relayMusicSource } from '../src/relay-timeline
 
 const relayAssets = [
   'favicon.png',
+  'fonts/OFL-story-script.txt',
+  'fonts/story-script-latin.woff2',
+  'fonts/story-script-latin-ext.woff2',
   'models/blaze-face-short-range.tflite',
   relayMusicSource,
   'test-videos/clay-start-teaser.mp4',
