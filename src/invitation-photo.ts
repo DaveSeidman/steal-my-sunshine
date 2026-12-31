@@ -239,8 +239,8 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
           still.alt = demo ? 'Sample claymation preview' : 'Your claymation preview'
           still.hidden = approve.hidden = clayStory.hidden = false
           createAnimation.hidden = true
-          retry.hidden = stillAttempt >= 2
-          retry.textContent = 'Try a different photo'
+          retry.hidden = stillAttempt >= 3
+          retry.textContent = 'Use a different photo'
           retry.onclick = chooseReplacement
           status.textContent = demo ? 'This is a sample clay preview.' : ''
           return
@@ -258,7 +258,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       clayReview.hidden = false
       approve.hidden = still.hidden = clayStory.hidden = true
       status.textContent = error instanceof Error ? error.message : 'Your preview is taking a little longer.'
-      retry.textContent = 'Check again'
+      retry.textContent = 'Try again'
       retry.hidden = false
       retry.onclick = () => void showClay()
     }

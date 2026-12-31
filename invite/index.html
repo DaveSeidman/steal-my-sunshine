@@ -73,20 +73,19 @@
               <input type="text" id="clip-city" name="city" autocomplete="address-level2" maxlength="80">
             </label>
           </div>
+          <p class="holiday-story">The AI elves will make your crew<br>Pass that Sun the whole way through.</p>
           <label class="holiday-story">That’s great! Now tell us how you spent<br>Your holiday, and how it went
             <textarea id="holiday-story" name="holidayStory" rows="3" maxlength="400" placeholder="We took a train through West Yorkshire that looked like it was headed for Hogwarts."></textarea>
           </label>
-          <p class="holiday-story">The AI elves will make your crew<br>Pass that Sun the whole way through.</p>
         </div>
         <div class="step-controls">
-          <button class="button" id="approve-still" type="button" hidden>Looks good!</button>
-          <button class="button button-secondary" id="retry-still" type="button" hidden>Try a different photo</button>
-          <button class="button" id="create-animation" type="button" hidden>Make the animation</button>
+          <button class="button button-secondary" id="retry-still" type="button" hidden>Use a different photo</button>
+          <button class="button" id="approve-still" type="button" hidden>Looks good <span class="button-arrow" aria-hidden="true">→</span></button>
+          <button class="button" id="create-animation" type="button" hidden>Let’s Go!</button>
         </div>
         <video id="local-animation-result" class="local-animation-result" playsinline controls hidden aria-label="Your generated claymation animation"></video>
       </div>
       <p id="photo-status" role="status"></p>
-      <a class="watch-card" href="%BASE_URL%final/?watch=1">I don't want to help or be part of the card but I still want to see it!</a>
     </section>
     <section class="setup photo-finish" id="photo-finish" aria-labelledby="thanks-title" hidden>
       <div class="camera-thanks" id="camera-thanks" hidden>
@@ -94,6 +93,7 @@
         <p>We’ll send an email when it’s done,<br>So you can watch your turn with the Sun!</p>
       </div>
     </section>
+    <a class="watch-card" href="%BASE_URL%final/?watch=1">I don't want to help or be part of the card but I still want to see it!</a>
   </main>
   <script type="module" src="/src/invitation.ts"></script>
 </body>

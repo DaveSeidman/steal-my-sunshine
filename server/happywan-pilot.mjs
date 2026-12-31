@@ -347,7 +347,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
         const displayName = fields.get('name')?.trim() ?? ''
         const city = fields.get('city')?.trim() ?? ''
         if (!validStory(story)) return json(response, 422, { error: 'Keep your holiday story to 400 characters.' })
-        if (!['approve', 'retry'].includes(action) || ![1, 2].includes(attempt)) {
+        if (!['approve', 'retry'].includes(action) || ![1, 2, 3].includes(attempt)) {
           return json(response, 422, { error: 'Choose whether to approve the preview or try another.' })
         }
         if (action === 'approve' && (!displayName || displayName.length > 80 || city.length > 80
@@ -362,7 +362,7 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
             holiday_story=CASE WHEN $3 THEN holiday_story ELSE coalesce($6,holiday_story) END,
             still_attempt=still_attempt+CASE WHEN $3 THEN 1 ELSE 0 END, updated_at=now()
           WHERE invite_hash=$1 AND still_attempt=$2 AND state='awaiting_still' AND clay_review
-          AND (NOT $3 OR still_attempt<2)`, [storageHash, attempt, action === 'retry', displayName, city, story || null])
+          AND (NOT $3 OR still_attempt<3)`, [storageHash, attempt, action === 'retry', displayName, city, story || null])
         if (changed.rowCount) void processQueue()
       }
       const { rows: [row] } = await pool.query(`SELECT state, still_attempt, clay_review,
@@ -420,8 +420,8 @@ One small solid amber clay Sun arcs into the shot from screen left, dropping fro
       if (replacement) {
         await pool.query(`UPDATE pilot_recordings
           SET submission_id=$2, source=$3, display_name=coalesce($4,display_name), city=coalesce($5,city),
-            state='received', clay_still=NULL, still_attempt=2, updated_at=now()
-          WHERE invite_hash=$1 AND submission_id<>$2 AND state='awaiting_still' AND clay_review AND still_attempt=1`,
+            state='received', clay_still=NULL, still_attempt=still_attempt+1, updated_at=now()
+          WHERE invite_hash=$1 AND submission_id<>$2 AND state='awaiting_still' AND clay_review AND still_attempt<3`,
           [storageHash, id, file, caption?.displayName ?? null, caption?.city ?? null])
       } else await pool.query(`INSERT INTO pilot_recordings (invite_hash, submission_id, source, display_name, city, source_format, holiday_story, clay_review)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (invite_hash) DO NOTHING`,

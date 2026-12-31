@@ -25,10 +25,13 @@
 
 * { box-sizing: border-box }
 html, body, main { height: 100%; overflow: hidden }
-main { height: 100dvh }
+main { position: relative; height: 100dvh }
 body, p, h1, h2 { margin: 0 }
 [hidden] { display: none !important }
-.hero { position: relative; display: grid; grid-template-columns: 1fr .85fr; height: 100%; isolation: isolate; overflow: hidden; background: #211521 }
+.hero, .setup { position: absolute; inset: 0; transition: opacity 240ms ease, transform 240ms ease }
+main > section.is-entering { opacity: 0; transform: translateY(.8dvh) }
+main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-events: none }
+.hero { display: grid; grid-template-columns: 1fr .85fr; height: 100%; isolation: isolate; overflow: hidden; background: #211521 }
 .hero-copy { grid-column: 1; grid-row: 1; align-self: center; z-index: 1; padding: 7dvh max(5vw, calc((100vw - 72rem) / 2)) }
 .hero-media { grid-column: 2; grid-row: 1; position: relative; background: #24161a }
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
@@ -78,7 +81,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 .intro-actions { display: flex; justify-content: flex-start; transition: opacity 420ms ease }
 .button-arrow { font-size: .9em }
 .intro-actions.is-waiting { opacity: 0; visibility: hidden }
-.watch-card { display: inline-block; color: #ffdfa0; font-size: min(clamp(.75rem, 1.85dvh, .95rem), 3.15cqw); line-height: 1.35; text-underline-offset: .2em; white-space: nowrap }
+.watch-card { position: fixed; z-index: 20; left: 50%; bottom: max(1.4dvh, env(safe-area-inset-bottom)); display: inline-block; max-width: 96vw; transform: translateX(-50%); padding: .4em .7em; border-radius: 1em; background: #1a111bc9; color: #ffdfa0; font-size: clamp(.68rem, 1.65dvh, .9rem); line-height: 1.35; text-align: center; text-underline-offset: .2em; white-space: nowrap }
 .watch-card:focus-visible { outline: .15rem solid #fff2dc; outline-offset: .2rem }
 .setup {
   display: grid;
@@ -148,7 +151,6 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 .local-animation-result { display: block; width: min(100%, 62dvh); max-height: 55dvh; object-fit: contain; border-radius: 1.6dvh; background: #100b12 }
 #photo-status:empty { display: none }
 .guide { container-type: inline-size }
-.watch-card { justify-self: center }
 .photo-finish { place-items: center; -webkit-tap-highlight-color: transparent }
 #thanks-title:focus { outline: none }
 .camera-thanks { display: grid; gap: 1.8dvh; max-width: min(100%, 62dvh) }
@@ -169,6 +171,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 }
 
 @media (prefers-reduced-motion: reduce) {
+  main > section { transition: none }
   .poem p { transition: none }
   .photo-spinner { animation: none }
   .photo-sparkles span { animation: none; opacity: 1 }

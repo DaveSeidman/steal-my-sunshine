@@ -78,9 +78,26 @@ if (reducedMotion) {
 }
 
 const steps = document.querySelectorAll<HTMLElement>('main > section')
+let activeStep = document.querySelector<HTMLElement>('main > section:not([hidden])')!
+let transitionTimer = 0
 function showStep(id: string) {
   const target = document.getElementById(id)!
-  for (const step of steps) step.hidden = step !== target
+  if (target === activeStep) return
+  window.clearTimeout(transitionTimer)
+  const previous = activeStep
+  target.hidden = false
+  target.setAttribute('aria-hidden', 'false')
+  target.inert = false
+  target.classList.add('is-entering')
+  previous.classList.add('is-leaving')
+  previous.setAttribute('aria-hidden', 'true')
+  previous.inert = true
+  requestAnimationFrame(() => target.classList.remove('is-entering'))
+  transitionTimer = window.setTimeout(() => {
+    previous.hidden = true
+    previous.classList.remove('is-leaving')
+    activeStep = target
+  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250)
   target.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
 }
 
