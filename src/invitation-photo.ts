@@ -79,14 +79,10 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
   const createAnimation = element<HTMLButtonElement>('create-animation')
   const animationResult = element<HTMLVideoElement>('local-animation-result')
   const status = element('photo-status')
-  const consent = element<HTMLLabelElement>('pilot-consent')
-  const consentInput = consent.querySelector<HTMLInputElement>('input')!
   const local = !import.meta.env.PROD
   const demo = new URLSearchParams(location.search).get('preview') === '1'
   const localFal = local && !demo
   const endpoint = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
-  consent.hidden = demo
-  consentInput.required = !demo
   let draft: { blob: Blob; url: string; id: string } | undefined
   let stillAttempt = 1
   let polling = 0
@@ -439,12 +435,8 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     }, 50)
   }
 
-  function canChoosePhoto() {
-    return demo || consentInput.reportValidity()
-  }
-
-  choose.addEventListener('click', () => { if (canChoosePhoto()) file.click() })
-  take.addEventListener('click', () => { if (canChoosePhoto()) takePhoto() })
+  choose.addEventListener('click', () => file.click())
+  take.addEventListener('click', takePhoto)
   name.addEventListener('input', () => name.setCustomValidity(''))
   window.addEventListener('pagehide', () => {
     revision++
