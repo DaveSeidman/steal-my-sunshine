@@ -103,7 +103,8 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .setup-heading h2 { margin: 0 }
 .setup-verse { display: grid; gap: 1.1dvh }
 .setup-verse p { margin: 0 }
-.setup-eyebrow { position: absolute; top: max(6dvh, calc(env(safe-area-inset-top) + 3dvh)); right: 0; left: 0; color: #ffdfa0; font: 700 min(1.2dvh, .7rem)/1 system-ui, sans-serif; letter-spacing: .18em; text-align: center; text-transform: uppercase }
+.setup-heading h2 { font-weight: 300 }
+.setup-heading h2 strong { font-weight: 750 }
 .setup p { color: #ead8c9; font-size: clamp(.88rem, 2.35dvh, 1.1rem); line-height: 1.45 }
 .photo-frame { position: relative; display: none; width: min(100%, 62dvh); height: min(45dvh, 28rem); overflow: hidden; border-radius: 1.6dvh; background: #100b12 }
 .photo-frame:has(:is(video, img):not([hidden])) { display: block }
