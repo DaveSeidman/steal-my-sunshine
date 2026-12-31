@@ -38,6 +38,7 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
 .eyebrow { color: #fff; font-size: clamp(.68rem, 1.9dvh, .86rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px .35rem #211521 }
+.persistent-title { position: fixed; z-index: 30; inset: max(1.6dvh, env(safe-area-inset-top)) 0 auto; text-align: center; pointer-events: none }
 .eyebrow.is-revealing { overflow: clip }
 .eyebrow.is-revealing span { display: inline-block; animation: eyebrow-reveal 620ms cubic-bezier(.19, 1, .22, 1) 80ms both }
 h1, h2 { font-family: system-ui, sans-serif; font-weight: 500; line-height: 1.06 }
@@ -102,7 +103,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .setup-heading h2 { margin: 0 }
 .setup-verse { display: grid; gap: 1.1dvh }
 .setup-verse p { margin: 0 }
-.setup-eyebrow { position: absolute; inset: max(1.5dvh, env(safe-area-inset-top)) 0 auto; color: #ffdfa0; font: 700 min(1.2dvh, .7rem)/1 system-ui, sans-serif; letter-spacing: .18em; text-align: center; text-transform: uppercase }
+.setup-eyebrow { position: absolute; top: max(6dvh, calc(env(safe-area-inset-top) + 3dvh)); right: 0; left: 0; color: #ffdfa0; font: 700 min(1.2dvh, .7rem)/1 system-ui, sans-serif; letter-spacing: .18em; text-align: center; text-transform: uppercase }
 .setup p { color: #ead8c9; font-size: clamp(.88rem, 2.35dvh, 1.1rem); line-height: 1.45 }
 .photo-frame { position: relative; display: none; width: min(100%, 62dvh); height: min(45dvh, 28rem); overflow: hidden; border-radius: 1.6dvh; background: #100b12 }
 .photo-frame:has(:is(video, img):not([hidden])) { display: block }
@@ -119,20 +120,19 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .photo-sparkles span:nth-child(4) { left: 80%; top: 12%; animation-delay: -.4s }
 .photo-sun-loader { width: clamp(2.6rem, 7dvh, 3.5rem); aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 0 .55rem #ffd67c75) }
 .photo-sun-loader .sun-loader-ray { opacity: .2; transform-box: view-box; transform-origin: 50px 50px; animation: sun-ray-sequence 1.25s ease-in-out infinite }
-.photo-sun-loader line { stroke: #ffcf78; stroke-width: 4; stroke-linecap: round }
+.photo-sun-loader path { fill: #ffcf78 }
 .photo-sun-loader g:nth-child(1) .sun-loader-ray { animation-delay: 0s }
-.photo-sun-loader g:nth-child(2) .sun-loader-ray { animation-delay: -.1s }
-.photo-sun-loader g:nth-child(3) .sun-loader-ray { animation-delay: -.2s }
-.photo-sun-loader g:nth-child(4) .sun-loader-ray { animation-delay: -.3s }
-.photo-sun-loader g:nth-child(5) .sun-loader-ray { animation-delay: -.4s }
-.photo-sun-loader g:nth-child(6) .sun-loader-ray { animation-delay: -.5s }
-.photo-sun-loader g:nth-child(7) .sun-loader-ray { animation-delay: -.6s }
-.photo-sun-loader g:nth-child(8) .sun-loader-ray { animation-delay: -.7s }
-.photo-sun-loader g:nth-child(9) .sun-loader-ray { animation-delay: -.8s }
-.photo-sun-loader g:nth-child(10) .sun-loader-ray { animation-delay: -.9s }
-.photo-sun-loader g:nth-child(11) .sun-loader-ray { animation-delay: -1s }
-.photo-sun-loader g:nth-child(12) .sun-loader-ray { animation-delay: -1.1s }
-.sun-loader-center { fill: #fff0c9; filter: drop-shadow(0 0 4px #ffbd54) }
+.photo-sun-loader g:nth-child(2) .sun-loader-ray { animation-delay: .105s }
+.photo-sun-loader g:nth-child(3) .sun-loader-ray { animation-delay: .21s }
+.photo-sun-loader g:nth-child(4) .sun-loader-ray { animation-delay: .315s }
+.photo-sun-loader g:nth-child(5) .sun-loader-ray { animation-delay: .42s }
+.photo-sun-loader g:nth-child(6) .sun-loader-ray { animation-delay: .525s }
+.photo-sun-loader g:nth-child(7) .sun-loader-ray { animation-delay: .63s }
+.photo-sun-loader g:nth-child(8) .sun-loader-ray { animation-delay: .735s }
+.photo-sun-loader g:nth-child(9) .sun-loader-ray { animation-delay: .84s }
+.photo-sun-loader g:nth-child(10) .sun-loader-ray { animation-delay: .945s }
+.photo-sun-loader g:nth-child(11) .sun-loader-ray { animation-delay: 1.05s }
+.photo-sun-loader g:nth-child(12) .sun-loader-ray { animation-delay: 1.155s }
 @keyframes sun-ray-sequence { 0%, 100% { opacity: .2; transform: scale(.72) } 48%, 60% { opacity: .95; transform: scale(1) } }
 @keyframes photo-sparkle { 0%, 100% { opacity: 0; transform: translateY(1dvh) scale(.65) rotate(-12deg) } 45%, 62% { opacity: 1; transform: translateY(-1dvh) scale(1) rotate(12deg) } }
 .photo-frame .photo-face-count {
