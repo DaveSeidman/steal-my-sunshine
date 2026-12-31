@@ -83,7 +83,7 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
 .setup {
   display: grid;
   align-content: safe center;
-  gap: 2dvh;
+  gap: 1.2dvh;
   width: min(100%, 78dvh);
   height: 100%;
   margin: auto;
@@ -92,9 +92,11 @@ h1 { margin: .65dvh 0 2.8dvh; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-sp
   text-align: center;
 }
 .setup h2 { font-size: clamp(1.15rem, 3.3dvh, 1.8rem); margin-bottom: 1.2dvh }
-.setup-heading { display: grid; justify-items: center; gap: .7dvh }
-.setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: clamp(.9rem, 2.35dvh, 1.1rem); line-height: 1.4 }
+.setup-heading { display: grid; justify-items: center; gap: .25dvh }
+.setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: clamp(1rem, 2.6dvh, 1.2rem); line-height: 1.5 }
 .setup-heading h2 { margin: 0 }
+.setup-verse { display: grid; gap: 1.1dvh }
+.setup-verse p { margin: 0 }
 .setup-eyebrow { color: #ffdfa0; font: 700 min(1.2dvh, .7rem)/1 system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase }
 .setup p { color: #ead8c9; font-size: clamp(.88rem, 2.35dvh, 1.1rem); line-height: 1.45 }
 .photo-frame { position: relative; display: none; width: min(100%, 62dvh); height: min(45dvh, 28rem); overflow: hidden; border-radius: 1.6dvh; background: #100b12 }

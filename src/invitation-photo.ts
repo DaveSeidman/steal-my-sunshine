@@ -109,6 +109,7 @@ export function setupPhoto(token: string | null, onSubmitted: () => void) {
 
   function showDraft(blob: Blob) {
     stopCamera()
+    uploadInstructions.hidden = true
     if (draft) URL.revokeObjectURL(draft.url)
     draft = { blob, url: URL.createObjectURL(blob), id: crypto.randomUUID() }
     preview.src = draft.url
@@ -273,7 +274,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     uploadControls.hidden = false
     form.hidden = uploadInstructions.hidden = false
     clayReview.hidden = true
-    take.textContent = 'We’re all here, take a photo!'
+    take.textContent = 'Take a Photo'
     status.textContent = ''
     choose.focus()
   }
