@@ -85,8 +85,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile #setup-title { font-size: 2.7dvh; line-height: 1.12; }
 .participation-tile .setup-verse { gap: .45dvh; }
 .participation-tile #photo-form, .participation-tile .clay-review { display: contents; width: 100%; margin-top: auto; }
-.participation-tile #photo-form .photo-frame, .participation-tile #clay-review .photo-frame { position: absolute; z-index: 2; top: 50%; left: 50%; width: min(78%, 31dvh); height: auto; aspect-ratio: 1; margin: 0; transform: translate(-50%, -50%); border-radius: 1.3dvh; }
-.participation-tile #clay-still { object-fit: cover; }
+.participation-tile #photo-form .photo-frame, .participation-tile #clay-review .photo-frame { position: absolute; z-index: 2; inset: 0 0 3.8dvh; width: 100%; height: auto; aspect-ratio: auto; margin: 0; transform: none; border-radius: 1.3dvh; }
+.participation-tile :is(#photo-camera, #photo-preview, #clay-still) { object-fit: cover; }
 .participation-tile.has-clay-review > .journey-family { visibility: hidden; }
 .participation-tile .clay-review .review-fields { position: absolute; z-index: 6; top: auto; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1.3fr 1fr; gap: .7dvh; width: 100%; height: 3.8dvh; padding: 0 .5dvh; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; }
 .participation-tile .review-fields label { min-width: 0; font-size: 0; }
@@ -283,7 +283,6 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   .journey-tile { height: min(163.56vw, 80dvh); }
   .participation-tile { padding-inline: 2.5vw; }
   .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: 2.2dvh; line-height: 1.28; }
-  .participation-tile .photo-frame, .participation-tile .clay-review .photo-frame { width: min(100%, 29dvh); }
   .guide { align-content: start; gap: 1dvh; padding-top: max(8dvh, calc(env(safe-area-inset-top) + 6dvh)); padding-bottom: max(8dvh, calc(env(safe-area-inset-bottom) + 6dvh)); }
   .guide .setup-heading { padding-right: 10vw; }
   .photo-frame { height: min(36dvh, 20rem); }
