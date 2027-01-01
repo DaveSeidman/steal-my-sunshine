@@ -77,7 +77,7 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile > :not(.silhouette-stage) { position: relative; z-index: 1; width: 100% }
 .participation-tile [hidden] { display: none !important }
 .participation-tile .silhouette-stage { inset: 0 0 3.8dvh; z-index: 0; overflow: hidden; border-radius: 1.3dvh; background: #402e49; box-shadow: 0 1rem 3rem #0009 }
-.participation-tile .silhouette-stage video { top: 21%; left: 5%; width: 90%; height: 58%; opacity: 1; object-fit: contain; mix-blend-mode: normal }
+.participation-tile .silhouette-stage video { top: 21%; left: 5%; width: 90%; height: 58%; opacity: 1; object-fit: contain; filter: brightness(.88); mix-blend-mode: normal }
 .participation-tile.has-photo .silhouette-stage { visibility: hidden }
 .participation-tile .setup-heading { padding: 0 1vw; }
 .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: 2.2dvh; line-height: 1.28; }
@@ -103,6 +103,11 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-progress { position: absolute; z-index: 5; left: 50%; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: 1.5dvh; font-variant-numeric: tabular-nums; transform: translateX(-50%) }
 .journey-progress.can-start { padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
 .journey-sound { position: absolute; z-index: 3; top: 5dvh; right: 5vw }
+.edge-tuner { position: absolute; z-index: 15; top: 1.5dvh; right: 1.5vw; width: min(31dvh, 78vw); padding: 1dvh 1.2dvh; border: 1px solid #ffe3a344; border-radius: 1dvh; background: #1a111bef; color: #fff2dc; font-size: 1.45dvh; box-shadow: 0 .4dvh 1.6dvh #0008 }
+.edge-tuner summary { cursor: pointer; font-weight: 700; }
+.edge-tuner label { display: grid; gap: .4dvh; margin-top: 1dvh; }
+.edge-tuner output { color: #ffd47f; font-variant-numeric: tabular-nums; }
+.edge-tuner input { width: 100%; margin: 0; accent-color: #ffd47f; }
 .eyebrow { color: #fff; font-size: clamp(.68rem, 1.9dvh, .86rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px .35rem #211521 }
 .eyebrow.is-revealing { overflow: clip }
 .eyebrow.is-revealing span { display: inline-block; animation: eyebrow-reveal 620ms cubic-bezier(.19, 1, .22, 1) 80ms both }

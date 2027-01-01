@@ -161,6 +161,9 @@ let endingRevealed = false
 let journeyScrollTimer = 0
 let journeyUnlocked = false
 let journeyStarted = false
+let journeyBlurMax = 5
+let journeyBlurRange = 1
+const journeyTotalCount = () => journeyClips.length + 2
 
 function updateJourneyDistance() {
   const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
@@ -173,13 +176,32 @@ function updateJourneyDistance() {
     const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
     const dimmer = media.querySelector<HTMLElement>('.journey-dimmer')
     if (dimmer) dimmer.style.opacity = `${Math.min(.86, distance * .78)}`
-    media.style.setProperty('--journey-blur', `${Math.min(4.5, distance * 4.5)}px`)
+    media.style.setProperty('--journey-blur', `${Math.min(journeyBlurMax, distance / journeyBlurRange * journeyBlurMax)}px`)
     tile.querySelectorAll<HTMLElement>('.journey-poem, .journey-family').forEach(text => {
       text.style.opacity = `${Math.max(.16, 1 - distance * .84)}`
     })
   })
 }
 window.addEventListener('resize', updateJourneyDistance, { passive: true })
+
+if (new URLSearchParams(location.search).get('tune') === '1') {
+  const tuner = document.createElement('details')
+  tuner.className = 'edge-tuner'
+  tuner.innerHTML = '<summary>Edge blur tuning</summary><label>Maximum blur <output>5 px</output><input name="blur-max" type="range" min="0" max="16" step="0.5" value="5"></label><label>Ramp distance <output>1.00 cards</output><input name="blur-range" type="range" min="0.25" max="2" step="0.05" value="1"></label>'
+  const maxInput = tuner.querySelector<HTMLInputElement>('[name="blur-max"]')!
+  const rangeInput = tuner.querySelector<HTMLInputElement>('[name="blur-range"]')!
+  maxInput.addEventListener('input', () => {
+    journeyBlurMax = Number(maxInput.value)
+    maxInput.previousElementSibling!.textContent = `${journeyBlurMax} px`
+    updateJourneyDistance()
+  })
+  rangeInput.addEventListener('input', () => {
+    journeyBlurRange = Number(rangeInput.value)
+    rangeInput.previousElementSibling!.textContent = `${journeyBlurRange.toFixed(2)} cards`
+    updateJourneyDistance()
+  })
+  document.querySelector<HTMLElement>('#journey')!.append(tuner)
+}
 
 async function loadJourneyClips() {
   if (!pilotToken && !import.meta.env.PROD) {
@@ -268,7 +290,7 @@ function playJourneyClip(index: number, center = false) {
   const journeyVideo = journeyTiles[index].querySelector<HTMLVideoElement>('video')!
   if (journeyVideo.ended) journeyVideo.currentTime = 0
   if (center) journeyTiles[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-  journeyProgress.textContent = `${index + 1} / ${journeyClips.length}`
+  journeyProgress.textContent = `${index + 1} / ${journeyTotalCount()}`
   startSoundtrack()
   journeyProgress.classList.remove('can-start')
   void journeyVideo.play().catch(() => {
@@ -286,7 +308,7 @@ function showParticipation() {
   journeyTiles.forEach(tile => tile.classList.remove('is-current'))
   participationTile?.classList.add('is-current')
   mysteryTile?.classList.remove('is-current')
-  journeyProgress.textContent = `${journeyClips.length + 1} / ${journeyClips.length + 1}`
+  journeyProgress.textContent = `${journeyClips.length + 1} / ${journeyTotalCount()}`
   journeyProgress.classList.remove('can-start')
   startSoundtrack()
   void photo.resume()
@@ -322,7 +344,7 @@ function showMysteryTeaser() {
   journeyTiles.forEach(tile => tile.classList.remove('is-current'))
   participationTile?.classList.remove('is-current')
   mysteryTile?.classList.add('is-current')
-  journeyProgress.textContent = `${journeyClips.length + 1} / ${journeyClips.length + 1}`
+  journeyProgress.textContent = `${journeyTotalCount()} / ${journeyTotalCount()}`
   journeyProgress.classList.remove('can-start')
   journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
   startSoundtrack()
@@ -333,7 +355,7 @@ journeyProgress.addEventListener('click', () => {
     const current = journeyTiles[journeyIndex]?.querySelector<HTMLVideoElement>('video')
     void current?.play().then(() => {
       journeyProgress.classList.remove('can-start')
-      journeyProgress.textContent = `${journeyIndex + 1} / ${journeyClips.length}`
+      journeyProgress.textContent = `${journeyIndex + 1} / ${journeyTotalCount()}`
     }).catch(() => {})
   }
 })
@@ -443,7 +465,7 @@ function buildJourney() {
   journeyTrack.classList.remove('is-locked')
   journeyTrack.scrollLeft = 0
   updateJourneyDistance()
-  journeyProgress.textContent = journeyStarted ? `${journeyIndex + 1} / ${journeyClips.length}` : ''
+  journeyProgress.textContent = journeyStarted ? `${journeyIndex + 1} / ${journeyTotalCount()}` : ''
   journeyTiles.forEach((tile, index) => tile.classList.toggle('is-current', journeyStarted ? index === journeyIndex : index === 0))
   fitWelcomeHeadline()
 }
