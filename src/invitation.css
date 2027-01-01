@@ -41,7 +41,7 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-track { --journey-card-width: min(92vw, 49dvh); position: absolute; inset: 0; display: flex; align-items: center; gap: 1rem; padding-inline: calc((100vw - var(--journey-card-width)) / 2); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; scroll-snap-type: x mandatory; scrollbar-width: none; contain: layout paint }
 .journey-track.is-locked { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y }
 .journey-track::-webkit-scrollbar { display: none }
-.journey-tile { position: relative; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); aspect-ratio: 9 / 16; max-height: 88dvh; overflow: visible; border-radius: 0; background: transparent; scroll-snap-align: center; scroll-snap-stop: always }
+.journey-tile { position: relative; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); height: min(163.56vw, 87.1dvh); aspect-ratio: 9 / 16; max-height: none; overflow: visible; border-radius: 0; background: transparent; scroll-snap-align: center; scroll-snap-stop: always }
 .journey-tile > .journey-media { position: absolute; inset: 0 0 3.8dvh; height: auto }
 .journey-tile:not(.participation-tile):not(.mystery-tile) { cursor: pointer }
 .journey-lead-in { visibility: hidden; box-shadow: none }
@@ -272,7 +272,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   .hero-media { grid-column: 1; grid-row: 1 }
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
   .journey-track { --journey-card-width: min(92vw, 45dvh); gap: 1rem; }
-  .journey-tile { max-height: 82dvh; }
+  .journey-tile { height: min(163.56vw, 80dvh); }
   .participation-tile { padding-inline: 2.5vw; }
   .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: 2.2dvh; line-height: 1.28; }
   .participation-tile .photo-frame, .participation-tile .clay-review .photo-frame { width: min(100%, 29dvh); }
