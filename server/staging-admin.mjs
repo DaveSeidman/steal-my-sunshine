@@ -326,7 +326,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
           && (await pool.query('SELECT * FROM staging_recipients WHERE media_hash=$1', [digest(capability)])).rows[0]
         : await lookup(hash, inviteCode)
       if (!preview && !viewer) { json(res, 403, { error: 'Invitation unavailable.' }); return true }
-      const canWatch = preview || (view === 'guest' ? viewer.skipped_at : !inviteCode && viewer.review === 'approved')
+      const canWatch = preview || (view === 'onboarding' ? Boolean(viewer) : view === 'guest' ? viewer.skipped_at : !inviteCode && viewer.review === 'approved')
       if (event && req.method === 'POST') {
         const name = event[1]
         if (name === 'watched' && !canWatch) { json(res, 403, { error: 'Payoff is unavailable.' }); return true }
@@ -354,7 +354,7 @@ export function createStagingAdmin(pool, env, legacy, mediaReady) {
           FROM staging_recipients s JOIN pilot_recordings p ON p.invite_hash=coalesce(s.legacy_hash,s.access_hash)
           WHERE s.review='approved' AND p.state='ready' AND p.result IS NOT NULL ORDER BY s.position,s.id`)
         const viewToken = preview ? previewMediaToken : mediaToken(viewer.id)
-        const mode = preview || view === 'guest' ? view : 'delivery'
+        const mode = preview || view === 'guest' || view === 'onboarding' ? view : 'delivery'
         const mediaUrl = (id, kind) => `${backend}/api/staging/media/${id}/${kind}?${new URLSearchParams({view:viewToken,mode})}`
         json(res, 200, {
           highlightId: mode === 'delivery' ? viewer.id : null,

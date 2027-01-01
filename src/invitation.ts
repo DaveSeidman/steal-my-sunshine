@@ -13,8 +13,24 @@ if (pilotToken) {
   if (replyEmail) payoff.searchParams.set('email', replyEmail)
   payoff.hash = new URLSearchParams({ skip: pilotToken }).toString()
   watch.href = payoff.href
-  watch.addEventListener('click', () => recordStagingEvent(pilotToken, 'skipped'))
 }
+const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
+watch.addEventListener('click', event => {
+  event.preventDefault()
+  document.querySelector<HTMLDialogElement>('#skip-dialog')!.showModal()
+})
+
+const skipDialog = document.querySelector<HTMLDialogElement>('#skip-dialog')!
+document.querySelector<HTMLButtonElement>('#stay-and-help')!.addEventListener('click', () => skipDialog.close())
+document.querySelector<HTMLButtonElement>('#confirm-skip')!.addEventListener('click', () => {
+  skipDialog.close()
+  const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
+  if (pilotToken) recordStagingEvent(pilotToken, 'skipped')
+  window.location.assign(watch.href)
+})
+skipDialog.addEventListener('click', event => {
+  if (event.target === skipDialog) skipDialog.close()
+})
 
 const beach = document.querySelector<HTMLVideoElement>('#beach')!
 const beachFallback = document.querySelector<HTMLImageElement>('#beach-fallback')!
@@ -27,7 +43,6 @@ function showBeachGif() {
 }
 
 function animateWelcomeHeadline() {
-  document.querySelector('.eyebrow')!.classList.add('is-revealing')
   const headline = document.querySelector<HTMLElement>('#invite-title')!
   const title = headline.textContent!.trim()
   headline.setAttribute('aria-label', title)
@@ -54,12 +69,30 @@ function animateWelcomeHeadline() {
     letters.append(group)
   }
   headline.replaceChildren(letters)
+  fitWelcomeHeadline()
   return startDelay + (index - 1) * stagger + revealDuration
 }
+
+function fitWelcomeHeadline() {
+  const headline = document.querySelector<HTMLElement>('#invite-title')!
+  headline.style.removeProperty('font-size')
+  if (window.innerWidth > 750) return
+  const measure = document.createElement('canvas').getContext('2d')
+  if (!measure) return
+  const style = getComputedStyle(headline)
+  const base = Number.parseFloat(style.fontSize)
+  measure.font = style.font
+  const textWidth = measure.measureText(headline.getAttribute('aria-label') ?? headline.textContent ?? '').width
+  const available = window.innerWidth * .9
+  if (textWidth > available) headline.style.fontSize = `${base * available / textWidth}px`
+}
+window.addEventListener('resize', fitWelcomeHeadline, { passive: true })
+void document.fonts.ready.then(fitWelcomeHeadline)
 
 if (reducedMotion) {
   beach.autoplay = false
   beach.pause()
+  fitWelcomeHeadline()
 } else {
   beach.play().catch(showBeachGif)
   window.setTimeout(() => {
@@ -121,10 +154,190 @@ const photo = setupPhoto(pilotToken, (state, message) => {
   showStep('photo-finish')
 })
 
+const journeyTrack = document.querySelector<HTMLElement>('#journey-track')!
+const journeyProgress = document.querySelector<HTMLElement>('#journey-progress')!
+const journeySound = document.querySelector<HTMLButtonElement>('.journey-sound')!
+const asset = (path: string) => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
+type JourneyClip = { src: string; poster: string; familyName?: string; city?: string; poem?: string }
+const starterClip: JourneyClip = {
+  src: 'test-videos/lorence-clay-locked-exit.mp4',
+  poster: 'test-videos/relay-posters/clay-start.jpg',
+  familyName: 'The Seidmans', city: 'Longboat Key',
+}
+const sampleJourney: JourneyClip[] = [
+  starterClip,
+  { src: 'test-videos/clay-dinner.mp4', poster: 'test-videos/relay-posters/clay-dinner.jpg', familyName: 'The Dinner Crew', poem: 'Over the plates went a bright little spark,\nOn toward our house before it got dark.' },
+  { src: 'test-videos/clay-subway.mp4', poster: 'test-videos/relay-posters/clay-subway.jpg', familyName: 'The Subway Crew', poem: 'Up from the station and into the air,\nThe Sun zoomed homeward without paying fare.' },
+  { src: 'test-videos/clay-friend-group.mp4', poster: 'test-videos/relay-posters/clay-friend-group.jpg', familyName: 'The Friends’ Night Out Crew', poem: 'Out with their friends, they caught one bright beam,\nAnd tossed it toward Coconut’s next little dream.' },
+]
+let journeyClips: JourneyClip[] = [...sampleJourney]
+let journeyIndex = 0
+let journeyTiles: HTMLElement[] = []
+let journeyScrollTimer = 0
+
+async function loadJourneyClips() {
+  if (!pilotToken) return
+  try {
+    const response = await fetch(new URL('/api/staging/reveal?mode=onboarding', import.meta.env.VITE_PILOT_API_ORIGIN), {
+      headers: { Authorization: `Bearer ${pilotToken}` },
+      signal: AbortSignal.timeout(12_000),
+    })
+    if (!response.ok) return
+    const manifest = await response.json() as { clips?: JourneyClip[] }
+    if (manifest.clips) journeyClips = [starterClip, ...manifest.clips]
+  } catch {
+    // Keep the local sample sequence available when the staging API is offline.
+  }
+}
+
+function loadJourneyTile(index: number) {
+  const tile = journeyTiles[index]
+  const clip = journeyClips[index]
+  if (!tile || !clip || tile.querySelector('video')) return
+  const video = document.createElement('video')
+  video.playsInline = true
+  video.muted = true
+  video.preload = 'auto'
+  video.poster = asset(clip.poster)
+  video.src = asset(clip.src)
+  video.setAttribute('aria-label', [clip.familyName, clip.city].filter(Boolean).join(', ') || 'Holiday card clip')
+  video.addEventListener('ended', () => {
+    if (journeyIndex !== index) return
+    if (index + 1 < journeyTiles.length) {
+      journeyTiles[index + 1].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    } else {
+      showStep('how')
+      void photo.resume()
+    }
+  })
+  tile.append(video)
+}
+
+function playJourneyClip(index: number) {
+  if (index >= journeyClips.length) {
+    showStep('how')
+    void photo.resume()
+    return
+  }
+  journeyIndex = index
+  const clip = journeyClips[index]
+  journeyTiles.forEach((tile, tileIndex) => tile.classList.toggle('is-current', tileIndex === index))
+  journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
+  loadJourneyTile(index)
+  loadJourneyTile(index + 1)
+  const journeyVideo = journeyTiles[index].querySelector<HTMLVideoElement>('video')!
+  journeyVideo.classList.remove('is-playing')
+  journeyVideo.currentTime = 0
+  journeySound.hidden = false
+  journeyProgress.textContent = `${index + 1} / ${journeyClips.length}`
+  journeyVideo.play().then(() => {
+    journeyVideo.classList.add('is-playing')
+  }).catch(() => {
+    journeyVideo.muted = true
+    journeyVideo.play().then(() => journeyVideo.classList.add('is-playing')).catch(() => {
+      journeyProgress.textContent = 'Tap to continue the sunshine'
+      journeyProgress.classList.add('can-start')
+    })
+  })
+}
+
+journeyProgress.addEventListener('click', () => {
+  if (journeyProgress.classList.contains('can-start')) {
+    journeyProgress.classList.remove('can-start')
+    const current = journeyTiles[journeyIndex]?.querySelector<HTMLVideoElement>('video')
+    current?.play().then(() => current.classList.add('is-playing')).catch(() => {})
+  }
+})
+journeySound.addEventListener('click', () => {
+  const current = journeyTiles[journeyIndex]?.querySelector<HTMLVideoElement>('video')
+  if (!current) return
+  current.muted = false
+  current.play().catch(() => { current.muted = true })
+  journeySound.hidden = true
+})
+
+function buildJourney() {
+  journeyTrack.replaceChildren()
+  journeyTiles = journeyClips.map((clip, index) => {
+    const tile = document.createElement('article')
+    tile.className = 'journey-tile'
+    tile.setAttribute('aria-label', `${index + 1} of ${journeyClips.length}`)
+    const poster = document.createElement('img')
+    poster.src = asset(clip.poster)
+    poster.alt = ''
+    poster.loading = index < 3 ? 'eager' : 'lazy'
+    poster.decoding = 'async'
+    tile.append(poster)
+    if (clip.poem || clip.familyName) {
+      const caption = document.createElement('p')
+      caption.className = 'journey-caption'
+      caption.textContent = clip.poem ?? [clip.familyName, clip.city].filter(Boolean).join(' · ')
+      tile.append(caption)
+    }
+    journeyTrack.append(tile)
+    return tile
+  })
+  journeyTrack.scrollLeft = 0
+  playJourneyClip(0)
+}
+
+journeyTrack.addEventListener('scroll', () => {
+  journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
+  window.clearTimeout(journeyScrollTimer)
+  journeyScrollTimer = window.setTimeout(() => {
+    const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
+    let closest = 0
+    let distance = Infinity
+    journeyTiles.forEach((tile, index) => {
+      const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
+      const nextDistance = Math.abs(center - tileCenter)
+      if (nextDistance < distance) { closest = index; distance = nextDistance }
+    })
+    if (closest !== journeyIndex) playJourneyClip(closest)
+  }, 140)
+}, { passive: true })
+
+const tease = document.querySelector<HTMLElement>('.final-tease')!
+const questionCloud = document.querySelector<HTMLElement>('.question-cloud')!
+for (let index = 0; index < 18; index++) {
+  const mark = document.createElement('span')
+  mark.textContent = '?'
+  mark.style.setProperty('--question-x', `${(index * 47) % 100}%`)
+  mark.style.setProperty('--question-delay', `${-((index * 3) % 12)}s`)
+  mark.style.setProperty('--question-speed', `${9 + ((index * 7) % 8)}s`)
+  questionCloud.append(mark)
+}
+let teaseStart = 0
+let teasePointer = 0
+tease.addEventListener('pointerdown', event => {
+  teaseStart = event.clientX
+  teasePointer = event.pointerId
+  tease.setPointerCapture(teasePointer)
+  tease.classList.add('is-pulling')
+})
+tease.addEventListener('pointermove', event => {
+  if (!tease.hasPointerCapture(teasePointer)) return
+  const pull = Math.max(-window.innerWidth * .24, Math.min(0, event.clientX - teaseStart))
+  tease.style.setProperty('--tease-pull', `${pull}px`)
+})
+const releaseTease = () => {
+  tease.classList.remove('is-pulling')
+  tease.style.setProperty('--tease-pull', '0px')
+}
+tease.addEventListener('pointerup', releaseTease)
+tease.addEventListener('pointercancel', releaseTease)
+
+const journeyReady = loadJourneyClips()
+
 for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]')) {
   control.addEventListener('click', () => {
     const step = control.dataset.step!
     if (step === 'how' && pilotToken) recordStagingEvent(pilotToken, 'onboarded')
+    if (step === 'how') {
+      showStep('journey')
+      void journeyReady.then(buildJourney)
+      return
+    }
     showStep(step)
     if (step === 'how') void photo.resume()
     if (step === 'intro' && !reducedMotion && beachFallback.hidden) {

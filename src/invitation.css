@@ -29,7 +29,7 @@ html, body, main { height: 100%; overflow: hidden }
 main { position: relative; height: 100dvh }
 body, p, h1, h2 { margin: 0 }
 [hidden] { display: none !important }
-.hero, .setup { position: absolute; inset: 0; transition: opacity 240ms ease, transform 240ms ease }
+.hero, .setup, .journey { position: absolute; inset: 0; transition: opacity 240ms ease, transform 240ms ease }
 main > section.is-entering { opacity: 0; transform: translateY(.8dvh) }
 main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-events: none }
 .hero { display: grid; grid-template-columns: 1fr .85fr; height: 100%; isolation: isolate; overflow: hidden; background: #211521 }
@@ -37,8 +37,22 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .hero-media { grid-column: 2; grid-row: 1; position: relative; background: #24161a }
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
+.journey { overflow: hidden; background: #100b12; isolation: isolate }
+.journey-track { position: absolute; inset: 0; display: flex; align-items: center; gap: 2vw; padding: 0 9vw; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch }
+.journey-track::-webkit-scrollbar { display: none }
+.journey-tile { position: relative; flex: 0 0 auto; width: min(82vw, 50dvh); height: auto; aspect-ratio: 9 / 16; max-height: 76dvh; overflow: hidden; border-radius: 1.3dvh; background: #211521; scroll-snap-align: center; scroll-snap-stop: always; box-shadow: 0 1rem 3rem #0009 }
+.journey-tile::after { content: ""; position: absolute; z-index: 3; inset: 48% 0 0; background: linear-gradient(transparent, #100b12d9); pointer-events: none }
+.journey-tile > img, .journey-tile > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.journey-tile > img { z-index: 1; transition: opacity .25s ease }
+.journey-tile > video { z-index: 2; opacity: .75; transition: opacity .35s ease; background: #100b12 }
+.journey-tile > video.is-playing { opacity: 1 }
+.journey-tile:has(video.is-playing) > img { opacity: 0 }
+.journey-tile.is-current { outline: .15rem solid #ffcc74 }
+.journey-caption { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: 8%; min-height: 1.5em; color: #fff2dc; font: 400 clamp(.9rem, 2.6dvh, 1.5rem)/1.35 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
+.journey-progress { position: absolute; z-index: 5; right: 3vw; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: .85rem; font-variant-numeric: tabular-nums }
+.journey-progress.can-start { padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
+.journey-sound { position: absolute; z-index: 3; top: 5dvh; right: 5vw }
 .eyebrow { color: #fff; font-size: clamp(.68rem, 1.9dvh, .86rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px .35rem #211521 }
-.persistent-title { position: fixed; z-index: 30; inset: max(1.6dvh, env(safe-area-inset-top)) 0 auto; text-align: center; pointer-events: none }
 .eyebrow.is-revealing { overflow: clip }
 .eyebrow.is-revealing span { display: inline-block; animation: eyebrow-reveal 620ms cubic-bezier(.19, 1, .22, 1) 80ms both }
 h1, h2 { font-family: system-ui, sans-serif; font-weight: 500; line-height: 1.06 }
@@ -75,7 +89,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .poem p.is-waiting { opacity: 0; transform: translateY(.6dvh) }
 .intro-top { display: flex; flex-direction: column; width: 100%; gap: 2dvh }
 .poem { margin-bottom: 0; container-type: inline-size; font: 300 1rem/1.6 system-ui, sans-serif }
-.poem p { margin: .45em 0; font-size: min(2.05dvh, 4.5cqw, 1.1rem); white-space: nowrap; transition: opacity 420ms ease, transform 420ms ease }
+.poem p { margin: .68em 0; font-size: min(2.05dvh, 4.5cqw, 1.1rem); line-height: 1.28; white-space: nowrap; transition: opacity 420ms ease, transform 420ms ease }
 .poem p { text-align: center }
 .poem strong { font-weight: 750 }
 .button { display: inline-flex; align-items: center; gap: .65em; min-height: 2.75rem; padding: .75em 1.35em; border: 1px solid #ffdb95; border-radius: 5dvh; background: #ffcc74; color: #2d1921; font: 700 1rem/1.2 system-ui, sans-serif; text-decoration: none; cursor: pointer }
@@ -172,6 +186,23 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .local-animation-result { display: block; width: min(100%, 62dvh); max-height: 55dvh; object-fit: contain; border-radius: 1.6dvh; background: #100b12 }
 #photo-status:empty { display: none }
 .guide { container-type: inline-size }
+.guide { isolation: isolate }
+.silhouette-stage { position: absolute; z-index: -1; inset: 0; overflow: hidden; background: var(--invite-background); pointer-events: none }
+.silhouette-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .18; mix-blend-mode: screen }
+.final-tease { --tease-pull: 0px; position: absolute; z-index: 0; top: 23dvh; right: -3vw; width: 25vw; height: 42dvh; overflow: hidden; border-radius: 1.5dvh; transform: translateX(var(--tease-pull)); transition: transform .42s cubic-bezier(.2,.9,.25,1); touch-action: pan-y; cursor: grab; box-shadow: 0 0 2rem #ffcc7460 }
+.final-tease.is-pulling { transition: none; cursor: grabbing }
+.final-tease > img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.72) }
+.question-cloud { position: absolute; inset: 0; overflow: hidden; background: #21152130 }
+.question-cloud span { position: absolute; left: var(--question-x); bottom: -12%; color: #ffdc94; font: 700 clamp(1.2rem, 4dvh, 2.8rem)/1 system-ui,sans-serif; text-shadow: 0 0 .5rem #ffb843; animation: question-rise var(--question-speed) linear var(--question-delay) infinite; opacity: .9 }
+@keyframes question-rise { from { transform: translate3d(0,0,0) rotate(-18deg); opacity: 0 } 8% { opacity: .92 } 82% { opacity: .9 } to { transform: translate3d(-1.2vw,-58dvh,0) rotate(26deg); opacity: 0 } }
+.setup-heading, .photo-form, .clay-review, #photo-status, .watch-card { position: relative; z-index: 1 }
+.watch-card { z-index: 3; bottom: max(1.4dvh, env(safe-area-inset-bottom)); }
+.skip-dialog { width: min(90vw, 34rem); padding: 1.4rem; border: 1px solid #70586e; border-radius: 1rem; background: #211521; color: #fff2dc; box-shadow: 0 1rem 4rem #0009 }
+.skip-dialog::backdrop { background: #08050bd1; backdrop-filter: blur(.3rem) }
+.skip-dialog h2 { font-size: clamp(1.35rem, 3.4dvh, 1.8rem); margin-bottom: .7rem }
+.skip-dialog p { margin-bottom: 1rem; color: #ead8c9; line-height: 1.5 }
+.skip-dialog .step-controls { justify-content: flex-end }
+.clay-review .step-controls { position: sticky; z-index: 4; bottom: max(.5dvh, env(safe-area-inset-bottom)); padding: .6rem; border-radius: 1rem; background: #1a111bd9; backdrop-filter: blur(.4rem) }
 .photo-finish { place-items: center; -webkit-tap-highlight-color: transparent }
 #thanks-title:focus { outline: none }
 .camera-thanks { display: grid; gap: 1.8dvh; max-width: min(100%, 62dvh) }
@@ -179,10 +210,22 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 
 @media (max-width: 750px) {
   .hero { grid-template-columns: 1fr }
-  .hero-copy { align-items: center; padding: max(8dvh, calc(env(safe-area-inset-top) + 5dvh)) 6vw max(5dvh, env(safe-area-inset-bottom)); text-align: center }
+  .hero-copy { align-items: center; padding: max(4dvh, calc(env(safe-area-inset-top) + 2dvh)) 6vw max(5dvh, env(safe-area-inset-bottom)); text-align: center }
+  #invite-title { width: 100%; margin-top: 0; white-space: nowrap; font-size: clamp(1.35rem, 7dvw, 3.7rem); }
+  .intro-top { gap: 2.4dvh }
+  .poem p { margin-block: .62em; line-height: 1.2; }
   .intro-actions { justify-content: center }
   .hero-media { grid-column: 1; grid-row: 1 }
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
+  .journey-track { gap: 3vw; padding-inline: 9vw; }
+  .journey-tile { width: 82vw; max-height: 70dvh; }
+  .journey-caption { bottom: 7%; }
+  .final-tease { top: 30dvh; right: -5vw; width: 24vw; height: 31dvh; opacity: .9 }
+  .guide { align-content: start; gap: 1dvh; padding-top: max(8dvh, calc(env(safe-area-inset-top) + 6dvh)); padding-bottom: max(8dvh, calc(env(safe-area-inset-bottom) + 6dvh)); }
+  .guide .setup-heading { padding-right: 10vw; }
+  .photo-frame { height: min(36dvh, 20rem); }
+  .clay-review { padding-bottom: 1dvh; }
+  .clay-review .step-controls { margin-bottom: env(safe-area-inset-bottom); }
 }
 
 @media (orientation: landscape) and (max-height: 550px) {
