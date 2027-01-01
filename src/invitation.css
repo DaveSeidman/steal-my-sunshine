@@ -90,7 +90,7 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .mystery-tile .journey-media > video { opacity: .4; transform: scale(1.06); }
 .journey-poem { position: absolute; z-index: 4; inset: auto 4% 4%; margin: 0; padding: 0; color: #fff2dc; font: 400 clamp(.78rem, 2.1dvh, 1.25rem)/1.25 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
 .journey-family { position: relative; z-index: 4; display: grid; flex: 0 0 auto; place-items: center; width: 100%; min-height: 2.8rem; margin: .45rem 0 0; padding: 0 .5rem; background: transparent; color: #fff2dc; font-size: clamp(.72rem, 1.8dvh, .95rem); font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance }
-.journey-progress { position: absolute; z-index: 5; right: 3vw; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: .85rem; font-variant-numeric: tabular-nums }
+.journey-progress { position: absolute; z-index: 5; left: 50%; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: .85rem; font-variant-numeric: tabular-nums; transform: translateX(-50%) }
 .journey-progress.can-start { padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
 .journey-sound { position: absolute; z-index: 3; top: 5dvh; right: 5vw }
 .eyebrow { color: #fff; font-size: clamp(.68rem, 1.9dvh, .86rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px .35rem #211521 }
