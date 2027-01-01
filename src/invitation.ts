@@ -1,4 +1,5 @@
 import './invitation.css'
+import { clips, relayMusicSource, type RelayClip } from './relay-timeline.mjs'
 import { setupPhoto } from './invitation-photo'
 import { recordStagingEvent, stagingToken } from './staging-link'
 import { readInvitationEmail } from './invitation-link'
@@ -142,19 +143,10 @@ const photo = setupPhoto(pilotToken, (state, message) => {
 const journeyTrack = document.querySelector<HTMLElement>('#journey-track')!
 const journeyProgress = document.querySelector<HTMLElement>('#journey-progress')!
 const asset = (path: string) => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
-type JourneyClip = { src: string; poster: string; familyName?: string; city?: string; poem?: string }
-const starterClip: JourneyClip = {
-  src: 'test-videos/lorence-clay-locked-exit.mp4',
-  poster: 'test-videos/relay-posters/clay-start.jpg',
-  familyName: 'The Seidmans', city: 'Longboat Key',
-}
-const sampleJourney: JourneyClip[] = [
-  starterClip,
-  { src: 'test-videos/clay-dinner.mp4', poster: 'test-videos/relay-posters/clay-dinner.jpg', familyName: 'The Dinner Crew', poem: 'Over the plates went a bright little spark,\nOn toward our house before it got dark.' },
-  { src: 'test-videos/clay-subway.mp4', poster: 'test-videos/relay-posters/clay-subway.jpg', familyName: 'The Subway Crew', poem: 'Up from the station and into the air,\nThe Sun zoomed homeward without paying fare.' },
-  { src: 'test-videos/clay-friend-group.mp4', poster: 'test-videos/relay-posters/clay-friend-group.jpg', familyName: 'The Friends’ Night Out Crew', poem: 'Out with their friends, they caught one bright beam,\nAnd tossed it toward Coconut’s next little dream.' },
-]
-let journeyClips: JourneyClip[] = [...sampleJourney]
+const soundtrack = document.querySelector<HTMLAudioElement>('#journey-soundtrack')!
+soundtrack.src = asset(relayMusicSource)
+const starterClip = clips[0]
+let journeyClips = clips.filter(clip => clip.familyName)
 let journeyIndex = 0
 let journeyTiles: HTMLElement[] = []
 let firstClipCopy: HTMLElement | null = null
@@ -173,10 +165,8 @@ function updateJourneyDistance() {
     if (!media) return
     const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
     const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
-    const falloff = Math.min(distance, 1.4)
-    media.style.setProperty('--distance-brightness', `${Math.max(.2, 1 - falloff * .7)}`)
-    media.style.setProperty('--distance-blur', `${Math.min(3.5, falloff * 2.5)}px`)
-    media.style.setProperty('--distance-opacity', `${Math.max(.48, 1 - falloff * .38)}`)
+    const falloff = Math.min(distance, 1.2)
+    media.style.setProperty('--distance-opacity', `${Math.max(.42, 1 - falloff * .5)}`)
   })
 }
 window.addEventListener('resize', updateJourneyDistance, { passive: true })
@@ -184,9 +174,14 @@ window.addEventListener('resize', updateJourneyDistance, { passive: true })
 async function loadJourneyClips() {
   if (!pilotToken && !import.meta.env.PROD) {
     try {
-      const response = await fetch('/api/local-relay?watch=1', { signal: AbortSignal.timeout(8_000) })
+      const response = await fetch('/api/local-relay?watch=1', {
+        mode: 'same-origin',
+        // The LAN preview needs an origin even when the browser omits Fetch Metadata.
+        referrerPolicy: 'strict-origin',
+        signal: AbortSignal.timeout(8_000),
+      })
       if (response.ok) {
-        const manifest = await response.json() as { clips?: JourneyClip[] }
+        const manifest = await response.json() as { clips?: RelayClip[] }
         if (manifest.clips) journeyClips = [starterClip, ...manifest.clips]
       }
     } catch {
@@ -201,7 +196,7 @@ async function loadJourneyClips() {
       signal: AbortSignal.timeout(12_000),
     })
     if (!response.ok) return
-    const manifest = await response.json() as { clips?: JourneyClip[] }
+    const manifest = await response.json() as { clips?: RelayClip[] }
     if (manifest.clips) journeyClips = [starterClip, ...manifest.clips]
   } catch {
     // Keep the local sample sequence available when the staging API is offline.
@@ -216,7 +211,6 @@ function loadJourneyTile(index: number) {
   video.playsInline = true
   video.muted = true
   video.preload = 'auto'
-  video.poster = asset(clip.poster)
   video.src = asset(clip.src)
   video.setAttribute('aria-label', [clip.familyName, clip.city].filter(Boolean).join(', ') || 'Holiday card clip')
   video.addEventListener('ended', () => {
@@ -231,7 +225,33 @@ function loadJourneyTile(index: number) {
       participationTile?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     }
   })
-  tile.querySelector('.journey-media')?.append(video)
+  const media = tile.querySelector<HTMLElement>('.journey-media')!
+  let glowFrame = 0
+  const glowStrength = reducedMotion ? .25 : .65
+  const pulse = (crossing: number) => {
+    const distance = Math.min(1, Math.abs(video.currentTime - crossing) / .5)
+    return glowStrength * (1 + Math.cos(Math.PI * distance)) / 2
+  }
+  const updateGlow = () => {
+    const entryAt = clip.entryAt ?? (index === 0 ? -1 : .25)
+    const exitAt = clip.exitAt ?? video.duration - .25
+    media.style.setProperty('--sun-in', String(pulse(entryAt)))
+    media.style.setProperty('--sun-out', String(Number.isFinite(exitAt) ? pulse(exitAt) : 0))
+    glowFrame = requestAnimationFrame(updateGlow)
+  }
+  video.addEventListener('playing', () => {
+    video.classList.add('has-frame')
+    cancelAnimationFrame(glowFrame)
+    updateGlow()
+  })
+  const clearGlow = () => {
+    cancelAnimationFrame(glowFrame)
+    media.style.removeProperty('--sun-in')
+    media.style.removeProperty('--sun-out')
+  }
+  video.addEventListener('pause', clearGlow)
+  video.addEventListener('ended', clearGlow)
+  media.append(video)
 }
 
 function playJourneyClip(index: number, center = false) {
@@ -245,18 +265,15 @@ function playJourneyClip(index: number, center = false) {
   loadJourneyTile(index)
   loadJourneyTile(index + 1)
   const journeyVideo = journeyTiles[index].querySelector<HTMLVideoElement>('video')!
-  journeyVideo.classList.remove('is-playing')
-  journeyVideo.currentTime = 0
+  if (journeyVideo.ended) journeyVideo.currentTime = 0
   if (center) journeyTiles[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
   journeyProgress.textContent = `${index + 1} / ${journeyClips.length}`
-  journeyVideo.play().then(() => {
-    journeyVideo.classList.add('is-playing')
-  }).catch(() => {
-    journeyVideo.muted = true
-    journeyVideo.play().then(() => journeyVideo.classList.add('is-playing')).catch(() => {
-      journeyProgress.textContent = 'Tap to continue the sunshine'
-      journeyProgress.classList.add('can-start')
-    })
+  if (soundtrack.paused) void soundtrack.play().catch(() => {})
+  journeyProgress.classList.remove('can-start')
+  void journeyVideo.play().catch(() => {
+    if (journeyIndex !== index || !journeyTiles[index].classList.contains('is-current')) return
+    journeyProgress.textContent = 'Tap to continue the sunshine'
+    journeyProgress.classList.add('can-start')
   })
 }
 
@@ -266,14 +283,18 @@ function showParticipation() {
   participationTile?.classList.add('is-current')
   mysteryTile?.classList.remove('is-current')
   journeyProgress.textContent = 'Your turn to shine!'
+  journeyProgress.classList.remove('can-start')
+  if (soundtrack.paused) void soundtrack.play().catch(() => {})
   void photo.resume()
 }
 
 journeyProgress.addEventListener('click', () => {
   if (journeyProgress.classList.contains('can-start')) {
-    journeyProgress.classList.remove('can-start')
     const current = journeyTiles[journeyIndex]?.querySelector<HTMLVideoElement>('video')
-    current?.play().then(() => current.classList.add('is-playing')).catch(() => {})
+    void current?.play().then(() => {
+      journeyProgress.classList.remove('can-start')
+      journeyProgress.textContent = `${journeyIndex + 1} / ${journeyClips.length}`
+    }).catch(() => {})
   }
 })
 
@@ -376,7 +397,6 @@ function buildJourney() {
 
 journeyTrack.addEventListener('scroll', () => {
   updateJourneyDistance()
-  journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
   if (!journeyUnlocked) return
   if (participationTile?.classList.contains('is-current')) {
     const promptCenter = participationTile.offsetLeft - journeyTrack.offsetLeft + participationTile.clientWidth / 2
@@ -395,7 +415,7 @@ journeyTrack.addEventListener('scroll', () => {
       const nextDistance = Math.abs(center - tileCenter)
       if (nextDistance < distance) { closest = index; distance = nextDistance }
     })
-    if (closest < journeyTiles.length && closest !== journeyIndex) {
+    if (closest < journeyTiles.length && !journeyTiles[closest].classList.contains('is-current')) {
       playJourneyClip(closest)
       return
     }
@@ -426,6 +446,7 @@ for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]'
     if (step === 'how') {
       if (journeyStarted) return
       journeyStarted = true
+      void soundtrack.play().catch(() => {})
       if (pilotToken) recordStagingEvent(pilotToken, 'onboarded')
       journeyUnlocked = false
       journeyTrack.classList.add('is-locked')
