@@ -56,22 +56,15 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
   content: "";
   position: absolute;
   z-index: 5;
-  inset: -.18dvh;
+  inset: -.45dvh;
   border-radius: inherit;
   pointer-events: none;
-  padding: .62dvh;
-  background: linear-gradient(115deg,
-    rgb(255 247 228 / .62) 0%,
-    rgb(255 216 131 / .28) 19%,
-    rgb(255 247 228 / .08) 48%,
-    rgb(255 216 131 / .24) 78%,
-    rgb(255 247 228 / .56) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  box-shadow: 0 0 1.1dvh rgb(255 231 176 / .12);
-  mix-blend-mode: normal;
+  background:
+    radial-gradient(ellipse 72% 24% at 50% 0%, rgb(255 232 176 / .24), transparent 76%),
+    radial-gradient(ellipse 72% 24% at 50% 100%, rgb(255 232 176 / .2), transparent 76%),
+    radial-gradient(ellipse 23% 68% at 0% 50%, rgb(255 246 218 / .24), transparent 76%),
+    radial-gradient(ellipse 23% 68% at 100% 50%, rgb(255 246 218 / .22), transparent 76%);
+  filter: blur(.8dvh);
 }
 .journey-tile .hero-copy { position: absolute; z-index: 5; inset: 0 0 3.25rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 0; padding: 2dvh 4%; text-align: center; transition: opacity .45s ease; }
 .journey-tile .hero-copy.is-playing { opacity: 0; pointer-events: none; }
