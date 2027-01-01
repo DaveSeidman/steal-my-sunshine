@@ -109,7 +109,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .mystery-tile .question-cloud { inset: 0 0 3.8dvh; border-radius: 1.3dvh; }
 .journey-poem { position: absolute; z-index: 6; inset: auto 4% 4%; margin: 0; padding: 0; color: #fff2dc; font: 400 2.1dvh/1.25 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line; transition: opacity .18s ease-out }
 .journey-family { position: absolute; z-index: 4; right: 0; bottom: 0; left: 0; display: grid; place-items: center; width: 100%; height: 3.8dvh; margin: 0; padding: 0 .5dvh; background: transparent; color: #fff2dc; font-size: 1.8dvh; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; transition: opacity .18s ease-out }
-.mystery-back { appearance: none; border: 0; cursor: pointer; font: inherit }
+.mystery-actions { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; gap: .8dvh; width: 100%; height: 3.8dvh; }
+.mystery-actions .button { min-width: 0; padding: .35em .65em; font-size: 1.5dvh; white-space: nowrap; }
 .journey-progress { display: none; position: absolute; z-index: 5; left: 50%; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: 1.5dvh; font-variant-numeric: tabular-nums; transform: translateX(-50%) }
 .journey-progress.can-start { display: block; padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
 .journey-sound { position: absolute; z-index: 3; top: 5dvh; right: 5vw }

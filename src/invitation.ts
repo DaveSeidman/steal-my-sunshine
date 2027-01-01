@@ -7,11 +7,15 @@ const pilotToken = stagingToken('pilot')
 if (pilotToken) {
   recordStagingEvent(pilotToken, 'clicked')
 }
-const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
-watch.addEventListener('click', event => {
-  event.preventDefault()
+const endingConfirm = document.querySelector<HTMLDialogElement>('#ending-confirm')!
+function requestEndingReveal() {
+  if (!endingRevealed && !endingConfirm.open) endingConfirm.showModal()
+}
+document.querySelector<HTMLButtonElement>('#confirm-ending')!.addEventListener('click', () => {
+  endingConfirm.close()
   revealEnding()
 })
+document.querySelector<HTMLButtonElement>('#cancel-ending')!.addEventListener('click', () => endingConfirm.close())
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -443,7 +447,7 @@ function buildJourney() {
     participationTile = document.createElement('article')
     participationTile.className = 'journey-tile participation-tile'
     participationTile.setAttribute('aria-label', 'We now need you to keep it going')
-    for (const selector of ['.silhouette-stage', '#upload-instructions', '#photo-form', '#clay-review', '#photo-status', '.watch-card']) {
+    for (const selector of ['.silhouette-stage', '#upload-instructions', '#photo-form', '#clay-review', '#photo-status']) {
       const node = guide.querySelector<HTMLElement>(selector)
       if (node) participationTile.append(node)
     }
@@ -487,12 +491,20 @@ function buildJourney() {
       questionCloud.append(mark)
     }
     mysteryTile.append(questionCloud)
+    const actions = document.createElement('div')
+    actions.className = 'mystery-actions'
     const backButton = document.createElement('button')
-    backButton.className = 'journey-family mystery-back'
+    backButton.className = 'button button-secondary mystery-back'
     backButton.type = 'button'
     backButton.textContent = '← Go back'
     backButton.addEventListener('click', () => participationTile?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }))
-    mysteryTile.append(backButton)
+    const revealButton = document.createElement('button')
+    revealButton.className = 'button mystery-reveal'
+    revealButton.type = 'button'
+    revealButton.textContent = 'Reveal ending'
+    revealButton.addEventListener('click', requestEndingReveal)
+    actions.append(backButton, revealButton)
+    mysteryTile.append(actions)
   }
   journeyTrack.append(mysteryTile)
 

@@ -104,7 +104,6 @@
         </div>
       </div>
       <p id="photo-status" role="status"></p>
-      <a class="watch-card" href="#ending">Reveal ending</a>
     </section>
     <section class="setup photo-finish" id="photo-finish" aria-labelledby="thanks-title" hidden>
       <div class="camera-thanks" id="camera-thanks" hidden>
@@ -115,6 +114,14 @@
       </div>
     </section>
   </main>
+  <dialog class="skip-dialog" id="ending-confirm" aria-labelledby="ending-confirm-title">
+    <h2 id="ending-confirm-title">Skip your turn?</h2>
+    <p>It only takes a photo to help bring the sunshine home. Are you sure you want to see the ending without adding yours?</p>
+    <div class="step-controls">
+      <button class="button button-secondary" id="cancel-ending" type="button">Keep my turn</button>
+      <button class="button" id="confirm-ending" type="button">Reveal ending</button>
+    </div>
+  </dialog>
   <script type="module" src="/src/invitation.ts"></script>
 </body>
 </html>
