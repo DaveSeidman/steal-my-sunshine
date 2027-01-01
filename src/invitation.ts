@@ -145,6 +145,31 @@ const journeyProgress = document.querySelector<HTMLElement>('#journey-progress')
 const asset = (path: string) => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
 const soundtrack = document.querySelector<HTMLAudioElement>('#journey-soundtrack')!
 soundtrack.src = asset(relayMusicSource)
+let soundtrackContext: AudioContext | null = null
+let soundtrackGain: GainNode | null = null
+let soundtrackHasStarted = false
+function startSoundtrack() {
+  if (!soundtrack.paused) return
+  try {
+    if (!soundtrackContext) {
+      soundtrackContext = new AudioContext()
+      const source = soundtrackContext.createMediaElementSource(soundtrack)
+      soundtrackGain = soundtrackContext.createGain()
+      soundtrackGain.gain.value = 1
+      source.connect(soundtrackGain).connect(soundtrackContext.destination)
+    }
+    if (!soundtrackHasStarted && soundtrackGain) {
+      const now = soundtrackContext.currentTime
+      soundtrackGain.gain.cancelScheduledValues(now)
+      soundtrackGain.gain.setValueAtTime(1.5, now)
+      soundtrackGain.gain.linearRampToValueAtTime(1, now + 3)
+    }
+    void soundtrackContext.resume().catch(() => {})
+  } catch {
+    // Native element playback remains available if Web Audio cannot initialize.
+  }
+  void soundtrack.play().then(() => { soundtrackHasStarted = true }).catch(() => {})
+}
 const starterClip = clips[0]
 let journeyClips = clips.filter(clip => clip.familyName)
 let journeyIndex = 0
@@ -269,7 +294,7 @@ function playJourneyClip(index: number, center = false) {
   if (journeyVideo.ended) journeyVideo.currentTime = 0
   if (center) journeyTiles[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
   journeyProgress.textContent = `${index + 1} / ${journeyClips.length}`
-  if (soundtrack.paused) void soundtrack.play().catch(() => {})
+  startSoundtrack()
   journeyProgress.classList.remove('can-start')
   void journeyVideo.play().catch(() => {
     if (journeyIndex !== index || !journeyTiles[index].classList.contains('is-current')) return
@@ -285,7 +310,7 @@ function showParticipation() {
   mysteryTile?.classList.remove('is-current')
   journeyProgress.textContent = 'Your turn to shine!'
   journeyProgress.classList.remove('can-start')
-  if (soundtrack.paused) void soundtrack.play().catch(() => {})
+  startSoundtrack()
   void photo.resume()
 }
 
@@ -466,7 +491,7 @@ for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]'
     if (step === 'how') {
       if (journeyStarted) return
       journeyStarted = true
-      void soundtrack.play().catch(() => {})
+      startSoundtrack()
       if (pilotToken) recordStagingEvent(pilotToken, 'onboarded')
       journeyUnlocked = true
       journeyTrack.classList.remove('is-locked')
