@@ -104,7 +104,7 @@
         </div>
       </div>
       <p id="photo-status" role="status"></p>
-      <a class="watch-card" href="%BASE_URL%final/?watch=1">Skip to the end without submitting a photo</a>
+      <a class="watch-card" href="#ending">Reveal ending</a>
     </section>
     <section class="setup photo-finish" id="photo-finish" aria-labelledby="thanks-title" hidden>
       <div class="camera-thanks" id="camera-thanks" hidden>
@@ -115,14 +115,6 @@
       </div>
     </section>
   </main>
-  <dialog class="skip-dialog" id="skip-dialog" aria-labelledby="skip-title">
-    <h2 id="skip-title">Leave the sunshine waiting?</h2>
-    <p>One quick photo helps the Sun make it home. Want to add yours before you skip to the ending?</p>
-    <div class="step-controls">
-      <button class="button button-secondary" id="stay-and-help" type="button">I’ll add a photo</button>
-      <button class="button" id="confirm-skip" type="button">Skip to the end</button>
-    </div>
-  </dialog>
   <script type="module" src="/src/invitation.ts"></script>
 </body>
 </html>

@@ -2,35 +2,15 @@ import './invitation.css'
 import { clips, relayMusicSource, type RelayClip } from './relay-timeline.mjs'
 import { setupPhoto } from './invitation-photo'
 import { recordStagingEvent, stagingToken } from './staging-link'
-import { readInvitationEmail } from './invitation-link'
 
 const pilotToken = stagingToken('pilot')
 if (pilotToken) {
   recordStagingEvent(pilotToken, 'clicked')
-  const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
-  const payoff = new URL(watch.href)
-  payoff.search = ''
-  const replyEmail = readInvitationEmail(location.search)
-  if (replyEmail) payoff.searchParams.set('email', replyEmail)
-  payoff.hash = new URLSearchParams({ skip: pilotToken }).toString()
-  watch.href = payoff.href
 }
 const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
 watch.addEventListener('click', event => {
   event.preventDefault()
-  document.querySelector<HTMLDialogElement>('#skip-dialog')!.showModal()
-})
-
-const skipDialog = document.querySelector<HTMLDialogElement>('#skip-dialog')!
-document.querySelector<HTMLButtonElement>('#stay-and-help')!.addEventListener('click', () => skipDialog.close())
-document.querySelector<HTMLButtonElement>('#confirm-skip')!.addEventListener('click', () => {
-  skipDialog.close()
-  const watch = document.querySelector<HTMLAnchorElement>('.watch-card')!
-  if (pilotToken) recordStagingEvent(pilotToken, 'skipped')
-  window.location.assign(watch.href)
-})
-skipDialog.addEventListener('click', event => {
-  if (event.target === skipDialog) skipDialog.close()
+  revealEnding()
 })
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -177,6 +157,7 @@ let journeyTiles: HTMLElement[] = []
 let firstClipCopy: HTMLElement | null = null
 let participationTile: HTMLElement | null = null
 let mysteryTile: HTMLElement | null = null
+let endingRevealed = false
 let journeyScrollTimer = 0
 let journeyUnlocked = false
 let journeyStarted = false
@@ -284,10 +265,38 @@ function showParticipation() {
   journeyTiles.forEach(tile => tile.classList.remove('is-current'))
   participationTile?.classList.add('is-current')
   mysteryTile?.classList.remove('is-current')
-  journeyProgress.textContent = 'Your turn to shine!'
   journeyProgress.classList.remove('can-start')
   startSoundtrack()
   void photo.resume()
+}
+
+function revealEnding() {
+  if (!mysteryTile) return
+  endingRevealed = true
+  if (pilotToken) recordStagingEvent(pilotToken, 'skipped')
+  mysteryTile.querySelector('.question-cloud')?.remove()
+  journeyTiles.forEach(tile => {
+    tile.classList.remove('is-current')
+    tile.querySelector('video')?.pause()
+  })
+  participationTile?.classList.remove('is-current')
+  mysteryTile.classList.add('is-current')
+  const video = mysteryTile.querySelector<HTMLVideoElement>('video')
+  if (!video) return
+  video.classList.add('is-revealed')
+  video.preload = 'auto'
+  if (video.ended || video.currentTime > 0) video.currentTime = 0
+  const left = mysteryTile.offsetLeft - journeyTrack.offsetLeft
+    + mysteryTile.clientWidth / 2 - journeyTrack.clientWidth / 2
+  journeyTrack.scrollTo({ left, behavior: 'smooth' })
+  startSoundtrack()
+  void video.play().catch(() => {})
+}
+
+function endTeaserScrollLimit() {
+  if (!mysteryTile) return 0
+  const mysteryLeft = mysteryTile.offsetLeft - journeyTrack.offsetLeft
+  return Math.max(0, mysteryLeft + mysteryTile.clientWidth * .22 - journeyTrack.clientWidth)
 }
 
 journeyProgress.addEventListener('click', () => {
@@ -375,6 +384,7 @@ function buildJourney() {
     endingVideo.poster = asset('test-videos/relay-posters/coconut-clay-window.jpg')
     endingVideo.src = asset('test-videos/coconut-clay-window-sunrise.mp4')
     endingVideo.setAttribute('aria-label', 'Coconut’s surprise ending, still under wraps')
+    endingVideo.addEventListener('loadeddata', () => endingVideo.classList.add('has-frame'), { once: true })
     endingMedia.append(endingVideo)
     mysteryTile.append(endingMedia)
     const questionCloud = document.createElement('div')
@@ -410,10 +420,8 @@ function buildJourney() {
 journeyTrack.addEventListener('scroll', () => {
   updateJourneyDistance()
   if (!journeyUnlocked) return
-  if (participationTile?.classList.contains('is-current')) {
-    const promptCenter = participationTile.offsetLeft - journeyTrack.offsetLeft + participationTile.clientWidth / 2
-    const maxPeek = promptCenter - journeyTrack.clientWidth / 2 + participationTile.clientWidth * .22
-    if (journeyTrack.scrollLeft > maxPeek) journeyTrack.scrollLeft = maxPeek
+  if (!endingRevealed && journeyTrack.scrollLeft > endTeaserScrollLimit()) {
+    journeyTrack.scrollLeft = endTeaserScrollLimit()
   }
   const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
   let approachingIndex = -1
@@ -426,7 +434,7 @@ journeyTrack.addEventListener('scroll', () => {
       approachingDistance = distance
     }
   })
-  if (approachingIndex >= 0 && approachingIndex !== journeyIndex
+  if (!endingRevealed && approachingIndex >= 0 && approachingIndex !== journeyIndex
     && approachingDistance < journeyTiles[approachingIndex].clientWidth * .68) {
     playJourneyClip(approachingIndex)
   }
@@ -450,10 +458,8 @@ journeyTrack.addEventListener('scroll', () => {
       showParticipation()
       return
     }
-    if (closest > journeyTiles.length && participationTile) {
-      const promptCenter = participationTile.offsetLeft - journeyTrack.offsetLeft + participationTile.clientWidth / 2
-      const maxPeek = promptCenter - journeyTrack.clientWidth / 2 + participationTile.clientWidth * .22
-      journeyTrack.scrollLeft = maxPeek
+    if (closest > journeyTiles.length && participationTile && !endingRevealed) {
+      journeyTrack.scrollLeft = endTeaserScrollLimit()
       showParticipation()
     }
   }, 140)
