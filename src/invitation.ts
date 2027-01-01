@@ -70,7 +70,9 @@ function fitWelcomeHeadline() {
   headline.style.removeProperty('font-size')
   if (window.innerWidth > 750 || !headline.clientWidth) return
   const available = headline.clientWidth * .96
-  const renderedWidth = headline.scrollWidth
+  const textRange = document.createRange()
+  textRange.selectNodeContents(headline)
+  const renderedWidth = textRange.getBoundingClientRect().width
   if (renderedWidth > available) {
     const base = Number.parseFloat(getComputedStyle(headline).fontSize)
     headline.style.fontSize = `${base * available / renderedWidth}px`
@@ -161,6 +163,23 @@ let mysteryTile: HTMLElement | null = null
 let journeyScrollTimer = 0
 let journeyUnlocked = false
 let journeyStarted = false
+
+function updateJourneyDistance() {
+  const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
+  const slides = [...journeyTiles,
+    ...(participationTile ? [participationTile] : []), ...(mysteryTile ? [mysteryTile] : [])]
+  slides.forEach(tile => {
+    const media = tile.querySelector<HTMLElement>('.journey-media')
+    if (!media) return
+    const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
+    const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
+    const falloff = Math.min(distance, 1.4)
+    media.style.setProperty('--distance-brightness', `${Math.max(.2, 1 - falloff * .7)}`)
+    media.style.setProperty('--distance-blur', `${Math.min(3.5, falloff * 2.5)}px`)
+    media.style.setProperty('--distance-opacity', `${Math.max(.48, 1 - falloff * .38)}`)
+  })
+}
+window.addEventListener('resize', updateJourneyDistance, { passive: true })
 
 async function loadJourneyClips() {
   if (!pilotToken && !import.meta.env.PROD) {
@@ -349,12 +368,14 @@ function buildJourney() {
   journeyUnlocked = false
   journeyTrack.classList.add('is-locked')
   journeyTrack.scrollLeft = leadIn.offsetWidth + Number.parseFloat(getComputedStyle(journeyTrack).columnGap || '0')
+  updateJourneyDistance()
   journeyProgress.textContent = journeyStarted ? `${journeyIndex + 1} / ${journeyClips.length}` : ''
   journeyTiles.forEach((tile, index) => tile.classList.toggle('is-current', journeyStarted ? index === journeyIndex : index === 0))
   fitWelcomeHeadline()
 }
 
 journeyTrack.addEventListener('scroll', () => {
+  updateJourneyDistance()
   journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
   if (!journeyUnlocked) return
   if (participationTile?.classList.contains('is-current')) {
