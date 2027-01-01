@@ -179,10 +179,17 @@ function updateJourneyDistance() {
     const media = tile.querySelector<HTMLElement>('.journey-media')
     const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
     const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
-    tile.style.setProperty('--journey-shade', `${Math.min(.86, distance * .78)}`)
+    if (tile.classList.contains('participation-tile')) {
+      tile.style.opacity = `${Math.max(.14, 1 - distance * .86)}`
+    }
     if (!media) return
+    const dimmer = media.querySelector<HTMLElement>('.journey-dimmer')
+    if (dimmer) dimmer.style.opacity = `${Math.min(.86, distance * .78)}`
     media.style.setProperty('--journey-blur', `${Math.min(journeyBlurMax, distance / journeyBlurRange * journeyBlurMax)}px`)
     media.style.setProperty('--edge-glow-distance-opacity', `${Math.max(.08, 1 - distance * .88)}`)
+    tile.querySelectorAll<HTMLElement>('.journey-poem, .journey-family').forEach(text => {
+      text.style.opacity = `${Math.max(.16, 1 - distance * .84)}`
+    })
   })
 }
 window.addEventListener('resize', updateJourneyDistance, { passive: true })
@@ -423,6 +430,10 @@ function buildJourney() {
       caption.textContent = clip.poem
       media.append(caption)
     }
+    const dimmer = document.createElement('div')
+    dimmer.className = 'journey-dimmer'
+    dimmer.setAttribute('aria-hidden', 'true')
+    media.append(dimmer)
     tile.append(media)
     if (clip.familyName) {
       const family = document.createElement('p')

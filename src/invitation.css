@@ -38,11 +38,10 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
 .journey { overflow: hidden; background: #100b12; isolation: isolate }
-.journey-track { --journey-card-width: min(92vw, 49dvh); position: absolute; inset: 0; display: flex; align-items: center; gap: 1rem; padding-inline: calc((100vw - var(--journey-card-width)) / 2); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; scroll-snap-type: x mandatory; scrollbar-width: none; contain: layout paint }
+.journey-track { --journey-card-width: min(92vw, 49dvh); position: absolute; inset: 0; display: flex; align-items: center; gap: 1rem; padding-inline: calc((100vw - var(--journey-card-width)) / 2); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; scrollbar-width: none; contain: layout paint; transform: translate3d(0, 0, 0); backface-visibility: hidden }
 .journey-track.is-locked { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y }
 .journey-track::-webkit-scrollbar { display: none }
-.journey-tile { position: relative; isolation: isolate; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); height: min(163.56vw, 87.1dvh); aspect-ratio: 9 / 16; max-height: none; overflow: visible; border-radius: 0; background: transparent; scroll-snap-align: center; scroll-snap-stop: always }
-.journey-tile::after { content: ""; position: absolute; z-index: 10; inset: 0; border-radius: 1.3dvh; background: #100b12; opacity: var(--journey-shade, 0); pointer-events: none; transition: opacity .16s ease-out; will-change: opacity }
+.journey-tile { position: relative; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); height: min(163.56vw, 87.1dvh); aspect-ratio: 9 / 16; max-height: none; overflow: visible; border-radius: 0; background: transparent; scroll-snap-align: center; scroll-snap-stop: always }
 .journey-tile > .journey-media { position: absolute; inset: 0 0 3.8dvh; height: auto }
 .journey-tile:not(.participation-tile):not(.mystery-tile) { cursor: pointer }
 .journey-lead-in { visibility: hidden; box-shadow: none }
@@ -50,8 +49,9 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-media::after { content: ""; position: absolute; z-index: 3; inset: 46% 0 0; background: linear-gradient(transparent, #08060ad9 78%); pointer-events: none }
 .journey-media > img, .journey-media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(var(--journey-blur, 0px)); transition: filter .18s ease-out }
 .journey-media > img { z-index: 1 }
-.journey-media > video { z-index: 2; opacity: 0 }
+.journey-media > video { z-index: 2; opacity: 0; transform: translate3d(0, 0, 0); backface-visibility: hidden }
 .journey-media > video.has-frame { opacity: 1 }
+.journey-dimmer { position: absolute; z-index: 4; inset: 0; background: #100b12; opacity: 0; pointer-events: none; transition: opacity .18s ease-out; transform: translate3d(0, 0, 0); backface-visibility: hidden }
 .journey-media::before {
   content: "";
   position: absolute;
@@ -77,7 +77,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-tile .poem p { margin-block: .48em; font-size: 1.9dvh; line-height: 1.16; }
 .journey-tile .intro-actions { justify-content: center; width: 100%; margin-top: .8dvh; }
 .journey-tile #invite-title { width: 100%; margin: 0; white-space: nowrap; font-size: 5.8dvh; }
-.participation-tile { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1dvh; padding: 2.4dvh 2vw 0; overflow: visible; border-radius: 0; background: transparent; text-align: center }
+.participation-tile { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1dvh; padding: 2.4dvh 2vw 0; overflow: visible; border-radius: 0; background: transparent; text-align: center; transition: opacity .18s ease-out }
+.participation-tile::after, .mystery-tile::after { display: none; }
 .participation-tile > :not(.silhouette-stage):not(.journey-family) { position: relative; z-index: 1; width: 100% }
 .participation-tile [hidden] { display: none !important }
 .participation-tile .silhouette-stage { inset: 0 0 3.8dvh; z-index: 0; overflow: hidden; border-radius: 1.3dvh; background: #402e49; box-shadow: 0 1rem 3rem #0009 }
