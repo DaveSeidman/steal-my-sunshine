@@ -69,7 +69,7 @@ function animateWelcomeHeadline() {
 function fitWelcomeHeadline() {
   const headline = document.querySelector<HTMLElement>('#invite-title')!
   headline.style.removeProperty('font-size')
-  if (window.innerWidth > 750 || !headline.clientWidth) return
+  if (!headline.clientWidth) return
   const available = headline.clientWidth * .96
   const textRange = document.createRange()
   textRange.selectNodeContents(headline)
