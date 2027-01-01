@@ -339,25 +339,6 @@ function buildJourney() {
       questionCloud.append(mark)
     }
     mysteryTile.append(questionCloud)
-    let pullStart = 0
-    let pullPointer = 0
-    questionCloud.addEventListener('pointerdown', event => {
-      pullStart = event.clientX
-      pullPointer = event.pointerId
-      questionCloud.setPointerCapture(pullPointer)
-      questionCloud.classList.add('is-pulling')
-    })
-    questionCloud.addEventListener('pointermove', event => {
-      if (!questionCloud.hasPointerCapture(pullPointer)) return
-      const pull = Math.max(-window.innerWidth * .24, Math.min(0, event.clientX - pullStart))
-      questionCloud.style.setProperty('--tease-pull', `${pull}px`)
-    })
-    const releaseQuestionCloud = () => {
-      questionCloud.classList.remove('is-pulling')
-      questionCloud.style.setProperty('--tease-pull', '0px')
-    }
-    questionCloud.addEventListener('pointerup', releaseQuestionCloud)
-    questionCloud.addEventListener('pointercancel', releaseQuestionCloud)
   }
   journeyTrack.append(mysteryTile)
 

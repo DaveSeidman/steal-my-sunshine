@@ -110,6 +110,7 @@ export function setupPhoto(
   }
 
   function showDraft(blob: Blob) {
+    document.querySelector('.participation-tile')?.classList.add('has-photo')
     stopCamera()
     uploadInstructions.hidden = true
     if (draft) URL.revokeObjectURL(draft.url)
@@ -392,6 +393,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       camera.hidden = false
       await camera.play()
       if (revision !== current) return
+      document.querySelector('.participation-tile')?.classList.add('has-photo')
       take.textContent = 'Take a Photo'
       status.textContent = ''
       void trackFaces(current)
