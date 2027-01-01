@@ -213,10 +213,7 @@ if (new URLSearchParams(location.search).get('tune') === '1') {
   spreadInput.addEventListener('input', () => {
     journeyGlowSpread = Number(spreadInput.value) / 100
     spreadInput.previousElementSibling!.textContent = `${spreadInput.value}%`
-    journey.style.setProperty('--edge-glow-top-x', `${72 * journeyGlowSpread}%`)
-    journey.style.setProperty('--edge-glow-top-y', `${24 * journeyGlowSpread}%`)
-    journey.style.setProperty('--edge-glow-side-x', `${23 * journeyGlowSpread}%`)
-    journey.style.setProperty('--edge-glow-side-y', `${68 * journeyGlowSpread}%`)
+    journey.style.setProperty('--edge-glow-spread', `${2.4 * journeyGlowSpread}dvh`)
   })
   document.querySelector<HTMLElement>('#journey')!.append(tuner)
 }
