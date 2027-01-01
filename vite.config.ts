@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite'
 import type { Plugin, Connect } from 'vite'
-import basicSsl from '@vitejs/plugin-basic-ssl'
 import { loadEnv } from 'vite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,9 +7,8 @@ import { createSubmissionsHandler } from './server/submissions.mjs'
 import { createLocalRelay } from './server/local-relay.mjs'
 import { createLocalClayPreview } from './server/local-clay-preview.mjs'
 
-const phoneTesting = process.env.LOCAL_HTTPS === '1'
 const pagesBuild = process.env.PAGES_BUILD === '1'
-const localServer = { host: phoneTesting ? '0.0.0.0' : '127.0.0.1', port: 8080, strictPort: true }
+const localServer = { host: true, port: 8080, strictPort: true }
 const previewRoutes: Record<string, string> = {
   '/preview-email-request': '/email-draft.html',
   '/preview-email-response': '/email-draft.html',
@@ -52,7 +50,7 @@ function mountLocalSubmissions(middlewares: Connect.Server, falKey?: string) {
     deliveryPreviewPath: '/preview-email-response/',
     onLocalSubmission: localRelay.accept,
     allowedOrigin: (origin: string, request: Parameters<Connect.NextHandleFunction>[0]) => {
-      const protocol = phoneTesting ? 'https:' : 'http:'
+      const protocol = request.socket.encrypted ? 'https:' : 'http:'
       return origin === `${protocol}//${request.headers.host}`
     },
   }))
@@ -86,7 +84,7 @@ export default defineConfig(({ mode }) => {
       process.env.VITE_PILOT_API_ORIGIN ?? 'https://steal-my-sunshine-uploads.onrender.com',
     ) }),
   },
-  plugins: phoneTesting ? [routes, submissions(env.FAL_KEY), basicSsl()] : [routes, submissions(env.FAL_KEY)],
+  plugins: [routes, submissions(env.FAL_KEY)],
   build: { rollupOptions: { input } },
   server: localServer,
   preview: localServer,
