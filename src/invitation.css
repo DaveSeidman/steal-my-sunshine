@@ -42,6 +42,7 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-track.is-locked { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y }
 .journey-track::-webkit-scrollbar { display: none }
 .journey-tile { position: relative; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); aspect-ratio: 9 / 16; max-height: 82dvh; overflow: visible; border-radius: 0; background: transparent; scroll-snap-align: center; scroll-snap-stop: always }
+.journey-tile:not(.participation-tile):not(.mystery-tile) { cursor: pointer }
 .journey-lead-in { visibility: hidden; box-shadow: none }
 .journey-media { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; overflow: hidden; border-radius: 1.3dvh; background: #211521; box-shadow: 0 1rem 3rem #0009 }
 .journey-media::after { content: ""; position: absolute; z-index: 3; inset: 46% 0 0; background: linear-gradient(transparent, #08060ad9 78%); pointer-events: none }
@@ -57,10 +58,10 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 .8rem rgb(255 195 125 / .26);
-  background:
-    radial-gradient(ellipse 15% 19% at left 25%, rgb(255 207 133 / var(--sun-in, 0)), transparent),
-    radial-gradient(ellipse 15% 19% at right 25%, rgb(255 207 133 / var(--sun-out, 0)), transparent);
+  border: .18dvh solid #fff2d8;
+  box-shadow: inset 0 0 .8rem rgb(255 244 220 / .4);
+  mix-blend-mode: screen;
+  mix-blend-mode: plus-lighter;
 }
 .journey-tile .hero-copy { position: absolute; z-index: 5; inset: 0 0 3.25rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 0; padding: 2dvh 4%; text-align: center; transition: opacity .45s ease; }
 .journey-tile .hero-copy.is-playing { opacity: 0; pointer-events: none; }
@@ -68,11 +69,11 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-tile .poem p { margin-block: .48em; font-size: 1.9dvh; line-height: 1.16; }
 .journey-tile .intro-actions { justify-content: center; width: 100%; margin-top: .8dvh; }
 .journey-tile #invite-title { width: 100%; margin: 0; white-space: nowrap; font-size: 5.8dvh; }
-.participation-tile { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1dvh; padding: 2.4dvh 2vw 3dvh; overflow: hidden; border-radius: 1.3dvh; background: #211521; text-align: center }
+.participation-tile { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1dvh; padding: 2.4dvh 2vw 3dvh; overflow: visible; border-radius: 0; background: transparent; text-align: center }
 .participation-tile::after, .mystery-tile::after { display: none; }
 .participation-tile > :not(.silhouette-stage) { position: relative; z-index: 1; width: 100% }
 .participation-tile [hidden] { display: none !important }
-.participation-tile .silhouette-stage { z-index: 0; background: var(--invite-background) }
+.participation-tile .silhouette-stage { inset: 0 0 4.4dvh; z-index: 0; overflow: hidden; border-radius: 1.3dvh; background: #211521; box-shadow: 0 1rem 3rem #0009 }
 .participation-tile .silhouette-stage video { top: 21%; left: 5%; width: 90%; height: 58%; opacity: .95; object-fit: contain; mix-blend-mode: normal }
 .participation-tile.has-photo .silhouette-stage { visibility: hidden }
 .participation-tile .setup-heading { padding: 0 1vw; }
@@ -86,11 +87,12 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile .holiday-story { font-size: 1.65dvh; line-height: 1.25; }
 .participation-tile .holiday-story br { display: none; }
 .participation-tile .holiday-story textarea { max-height: 8dvh; }
-.participation-tile #photo-form .step-controls, .participation-tile #clay-review .step-controls { position: absolute; z-index: 4; bottom: 5dvh; left: 50%; display: flex; flex-wrap: nowrap; gap: .6dvh; width: max-content; max-width: calc(100% - 2dvh); transform: translateX(-50%); }
+.participation-tile #photo-form .step-controls, .participation-tile #clay-review .step-controls { position: absolute; z-index: 4; bottom: 12dvh; left: 50%; display: flex; flex-wrap: nowrap; gap: .6dvh; width: max-content; max-width: calc(100% - 2dvh); transform: translateX(-50%); }
 .participation-tile .step-controls .button { padding: .65em .7em; font-size: 1.75dvh; white-space: nowrap; }
-.participation-tile > .watch-card { position: absolute; z-index: 4; bottom: .8dvh; left: 50%; width: max-content; max-width: calc(100% - 2dvh); margin: 0; padding: .2em .45em; transform: translateX(-50%); background: transparent; font-size: 1.45dvh; }
+.participation-tile > .watch-card { position: absolute; z-index: 4; bottom: 5dvh; left: 50%; width: max-content; max-width: calc(100% - 2dvh); margin: 0; padding: .2em .45em; transform: translateX(-50%); background: transparent; font-size: 1.45dvh; }
 .participation-tile #photo-status { font-size: 1.4dvh; }
 .mystery-tile .journey-media > video { opacity: .4; transform: scale(1.06); }
+.mystery-tile .question-cloud { inset: 0 0 4.4dvh; border-radius: 1.3dvh; }
 .journey-poem { position: absolute; z-index: 6; inset: auto 4% 4%; margin: 0; padding: 0; color: #fff2dc; font: 400 2.1dvh/1.25 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
 .journey-family { position: relative; z-index: 4; display: grid; flex: 0 0 auto; place-items: center; width: 100%; min-height: 3.2dvh; margin: .6dvh 0 0; padding: 0 .5dvh; background: transparent; color: #fff2dc; font-size: 1.8dvh; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance }
 .journey-progress { position: absolute; z-index: 5; left: 50%; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: 1.5dvh; font-variant-numeric: tabular-nums; transform: translateX(-50%) }

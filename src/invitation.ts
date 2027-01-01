@@ -252,31 +252,7 @@ function loadJourneyTile(index: number) {
     }
   })
   const media = tile.querySelector<HTMLElement>('.journey-media')!
-  let glowFrame = 0
-  const glowStrength = reducedMotion ? .25 : .65
-  const pulse = (crossing: number) => {
-    const distance = Math.min(1, Math.abs(video.currentTime - crossing) / .5)
-    return glowStrength * (1 + Math.cos(Math.PI * distance)) / 2
-  }
-  const updateGlow = () => {
-    const entryAt = clip.entryAt ?? (index === 0 ? -1 : .25)
-    const exitAt = clip.exitAt ?? video.duration - .25
-    media.style.setProperty('--sun-in', String(pulse(entryAt)))
-    media.style.setProperty('--sun-out', String(Number.isFinite(exitAt) ? pulse(exitAt) : 0))
-    glowFrame = requestAnimationFrame(updateGlow)
-  }
-  video.addEventListener('playing', () => {
-    video.classList.add('has-frame')
-    cancelAnimationFrame(glowFrame)
-    updateGlow()
-  })
-  const clearGlow = () => {
-    cancelAnimationFrame(glowFrame)
-    media.style.removeProperty('--sun-in')
-    media.style.removeProperty('--sun-out')
-  }
-  video.addEventListener('pause', clearGlow)
-  video.addEventListener('ended', clearGlow)
+  video.addEventListener('playing', () => video.classList.add('has-frame'))
   media.append(video)
 }
 
@@ -326,10 +302,6 @@ journeyProgress.addEventListener('click', () => {
 
 function buildJourney() {
   journeyTrack.replaceChildren()
-  const leadIn = document.createElement('article')
-  leadIn.className = 'journey-tile journey-lead-in'
-  leadIn.setAttribute('aria-hidden', 'true')
-  journeyTrack.append(leadIn)
   if (!firstClipCopy) {
     const hero = document.querySelector<HTMLElement>('#intro')!
     firstClipCopy = hero.querySelector<HTMLElement>('.hero-copy')!
@@ -383,6 +355,12 @@ function buildJourney() {
     guide.hidden = true
   }
   journeyTrack.append(participationTile)
+  if (!participationTile.querySelector(':scope > .journey-family')) {
+    const participationCaption = document.createElement('p')
+    participationCaption.className = 'journey-family'
+    participationCaption.textContent = 'Your Turn to Shine!'
+    participationTile.append(participationCaption)
+  }
 
   if (!mysteryTile) {
     mysteryTile = document.createElement('article')
@@ -413,12 +391,16 @@ function buildJourney() {
       questionCloud.append(mark)
     }
     mysteryTile.append(questionCloud)
+    const mysteryCaption = document.createElement('p')
+    mysteryCaption.className = 'journey-family'
+    mysteryCaption.setAttribute('aria-hidden', 'true')
+    mysteryTile.append(mysteryCaption)
   }
   journeyTrack.append(mysteryTile)
 
   journeyUnlocked = true
   journeyTrack.classList.remove('is-locked')
-  journeyTrack.scrollLeft = leadIn.offsetWidth + Number.parseFloat(getComputedStyle(journeyTrack).columnGap || '0')
+  journeyTrack.scrollLeft = 0
   updateJourneyDistance()
   journeyProgress.textContent = journeyStarted ? `${journeyIndex + 1} / ${journeyClips.length}` : ''
   journeyTiles.forEach((tile, index) => tile.classList.toggle('is-current', journeyStarted ? index === journeyIndex : index === 0))
