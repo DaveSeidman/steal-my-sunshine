@@ -42,6 +42,7 @@ function mountLocalSubmissions(middlewares: Connect.Server, falKey?: string) {
   const localClay = createLocalClayPreview({
     falKey,
     motionReference: join(process.cwd(), 'server', 'clay-motion-reference.mp4'),
+    addToLine: localRelay.acceptGenerated,
   })
   middlewares.use(localClay.handle)
   middlewares.use(localRelay.handle)

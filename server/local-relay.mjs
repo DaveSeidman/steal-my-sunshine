@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { chmod, mkdir, rename, rm, stat } from 'node:fs/promises'
+import { chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
@@ -165,6 +165,23 @@ export function createLocalRelay({ directory, password, python }) {
     return { statusUrl: `/api/local-relay/status?hash=${entry.token}` }
   }
 
+  async function acceptGenerated({ video, poster, displayName, city }) {
+    const id = randomUUID()
+    const token = 'sun-' + randomBytes(24).toString('hex')
+    const folder = join(directory, id)
+    await mkdir(folder, { mode: 0o700 })
+    const storage = { flag: 'wx', mode: 0o600, flush: true }
+    await Promise.all([
+      writeFile(join(folder, 'sunshine.mp4'), video, storage),
+      writeFile(join(folder, 'sunshine.jpg'), poster, storage),
+      writeFile(join(folder, 'submission.json'), JSON.stringify({ id, displayName, city: city || null, filename: 'generated.mp4' }), storage),
+    ])
+    database.prepare(`INSERT INTO entries (id, token, filename, position, status, displayName, city)
+      VALUES (?, ?, 'generated.mp4', (SELECT coalesce(max(position), 0) + 1 FROM entries), 'ready', ?, ?)`)
+      .run(id, token, displayName, city || null)
+    return { id, statusUrl: `/api/local-relay/status?hash=${token}` }
+  }
+
   function adminAuthorized(request) {
     const header = request.headers.authorization || ''
     if (!header.startsWith('Basic ') || header.length > 1024) return false
@@ -289,5 +306,5 @@ export function createLocalRelay({ directory, password, python }) {
   }
 
   schedule()
-  return { accept, handle }
+  return { accept, acceptGenerated, handle }
 }

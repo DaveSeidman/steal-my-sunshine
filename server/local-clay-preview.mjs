@@ -52,7 +52,7 @@ async function downloadMedia(source, limit) {
   return Buffer.concat(chunks)
 }
 
-export function createLocalClayPreview({ falKey, motionReference }) {
+export function createLocalClayPreview({ falKey, motionReference, addToLine }) {
   const fal = falKey ? createFalClient({ credentials: falKey, retry: { maxRetries: 0 } }) : null
   const jobs = new Map()
 
@@ -87,7 +87,9 @@ export function createLocalClayPreview({ falKey, motionReference }) {
     const stillRoute = /^\/api\/local-clay\/([0-9a-f-]{36})\/still$/.exec(path)
     const animationStart = /^\/api\/local-clay\/([0-9a-f-]{36})\/animate$/.exec(path)
     const animationRoute = /^\/api\/local-clay\/([0-9a-f-]{36})\/animation$/.exec(path)
-    if (!stillStart && !statusRoute && !stillRoute && !(animationStart && request.method === 'POST') && !animationRoute) return next()
+    const addToLineRoute = /^\/api\/local-clay\/([0-9a-f-]{36})\/add-to-line$/.exec(path)
+    if (!stillStart && !statusRoute && !stillRoute && !(animationStart && request.method === 'POST') && !animationRoute
+      && !(addToLineRoute && request.method === 'POST')) return next()
     const origin = request.headers.origin
     const expectedOrigin = `${request.socket.encrypted ? 'https' : 'http'}://${request.headers.host}`
     if (origin && origin !== expectedOrigin) return reply(response, 403, { error: 'Request origin not allowed.' })
@@ -116,9 +118,26 @@ export function createLocalClayPreview({ falKey, motionReference }) {
           return reply(response, 502, { error: job.error })
         }
       }
-      const id = statusRoute?.[1] ?? stillRoute?.[1] ?? animationStart?.[1] ?? animationRoute?.[1]
+      const id = statusRoute?.[1] ?? stillRoute?.[1] ?? animationStart?.[1] ?? animationRoute?.[1] ?? addToLineRoute?.[1]
       const job = jobs.get(id)
       if (!job) return reply(response, 404, { error: 'That local clay render has expired. Upload the photo again.' })
+      if (addToLineRoute) {
+        if (!addToLine) return reply(response, 503, { error: 'The local relay is unavailable.' })
+        if (job.state !== 'complete' || !job.video || !job.still) return reply(response, 409, { error: 'Finish the clay animation first.' })
+        if (job.lineEntry) return reply(response, 200, { status: 'ready', id: job.lineEntry })
+        if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
+          return reply(response, 415, { error: 'Send the clip name and city as JSON.' })
+        }
+        const caption = JSON.parse((await bytes(request, 4096)).toString('utf8'))
+        const displayName = typeof caption.displayName === 'string' ? caption.displayName.trim() : ''
+        const city = typeof caption.city === 'string' ? caption.city.trim() : ''
+        if (!displayName || displayName.length > 80 || city.length > 80 || /[\u0000-\u001f\u007f]/.test(displayName + city)) {
+          return reply(response, 422, { error: 'Enter a name and keep both caption fields under 81 characters.' })
+        }
+        const entry = await addToLine({ video: job.video, poster: job.still, displayName, city })
+        job.lineEntry = entry.id
+        return reply(response, 201, { status: 'ready', id: entry.id })
+      }
       if (animationStart && request.method === 'POST') {
         if (job.state !== 'review' || !job.still) return reply(response, 409, { error: 'Finish the clay still first.' })
         const motion = await readFile(motionReference)

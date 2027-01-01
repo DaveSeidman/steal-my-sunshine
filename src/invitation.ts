@@ -177,9 +177,12 @@ function updateJourneyDistance() {
     ...(participationTile ? [participationTile] : []), ...(mysteryTile ? [mysteryTile] : [])]
   slides.forEach(tile => {
     const media = tile.querySelector<HTMLElement>('.journey-media')
-    if (!media) return
     const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
     const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
+    if (tile.classList.contains('participation-tile')) {
+      tile.style.opacity = `${Math.max(.14, 1 - distance * .86)}`
+    }
+    if (!media) return
     const dimmer = media.querySelector<HTMLElement>('.journey-dimmer')
     if (dimmer) dimmer.style.opacity = `${Math.min(.86, distance * .78)}`
     media.style.setProperty('--journey-blur', `${Math.min(journeyBlurMax, distance / journeyBlurRange * journeyBlurMax)}px`)

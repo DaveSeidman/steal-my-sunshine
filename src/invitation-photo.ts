@@ -323,6 +323,16 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
         const result = await check.json().catch(() => null) as StillStatus | null
         if (!check.ok) throw new Error(result?.error ?? 'Couldn’t check the animation.')
         if (result?.state === 'complete') {
+          const added = await fetch(`/api/local-clay/${localJobId}/add-to-line`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ displayName: name.value.trim(), city: city.value.trim() }),
+            signal: AbortSignal.timeout(30_000),
+          })
+          if (!added.ok) {
+            const failure = await added.json().catch(() => null)
+            throw new Error(failure?.error ?? 'The animation finished, but could not be added to the sunshine line.')
+          }
           animationResult.src = `/api/local-clay/${localJobId}/animation`
           animationResult.hidden = false
           onSubmitted('ready')
