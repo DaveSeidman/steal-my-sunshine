@@ -408,6 +408,21 @@ journeyTrack.addEventListener('scroll', () => {
     const maxPeek = promptCenter - journeyTrack.clientWidth / 2 + participationTile.clientWidth * .22
     if (journeyTrack.scrollLeft > maxPeek) journeyTrack.scrollLeft = maxPeek
   }
+  const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
+  let approachingIndex = -1
+  let approachingDistance = Infinity
+  journeyTiles.forEach((tile, index) => {
+    const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
+    const distance = Math.abs(center - tileCenter)
+    if (distance < approachingDistance) {
+      approachingIndex = index
+      approachingDistance = distance
+    }
+  })
+  if (approachingIndex >= 0 && approachingIndex !== journeyIndex
+    && approachingDistance < journeyTiles[approachingIndex].clientWidth * .68) {
+    playJourneyClip(approachingIndex)
+  }
   window.clearTimeout(journeyScrollTimer)
   journeyScrollTimer = window.setTimeout(() => {
     const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
