@@ -64,6 +64,9 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
     inset 0 0 calc(var(--edge-glow-spread, 2.4dvh) * 2.5) rgb(255 205 100 / calc(var(--edge-glow-strength, .24) * var(--edge-glow-distance-opacity, 1) * .32));
   mix-blend-mode: plus-lighter;
 }
+.sun-crossing-glow { position: absolute; z-index: 6; top: 15%; width: 44%; height: 34%; border-radius: 50%; opacity: calc(var(--sun-crossing-pulse, 0) * var(--edge-glow-distance-opacity, 1)); pointer-events: none; mix-blend-mode: plus-lighter; transition: opacity .22s linear }
+.sun-crossing-glow--left { left: -14%; background: radial-gradient(ellipse at 32% 50%, rgb(255 239 170 / .9) 0%, rgb(255 186 64 / .45) 24%, transparent 72%); }
+.sun-crossing-glow--right { right: -14%; background: radial-gradient(ellipse at 68% 50%, rgb(255 239 170 / .9) 0%, rgb(255 186 64 / .45) 24%, transparent 72%); }
 .journey-tile .hero-copy { position: absolute; z-index: 5; inset: 0 0 3.25rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 0; padding: 2dvh 4%; text-align: center; transition: opacity .45s ease; }
 .journey-tile .hero-copy.is-playing { opacity: 0; pointer-events: none; }
 .journey-tile .intro-top { width: 100%; gap: 1.1dvh; }

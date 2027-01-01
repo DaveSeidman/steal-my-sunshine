@@ -262,6 +262,25 @@ function loadJourneyTile(index: number) {
   video.src = asset(clip.src)
   video.setAttribute('aria-label', [clip.familyName, clip.city].filter(Boolean).join(', ') || 'Holiday card clip')
   video.addEventListener('loadeddata', () => video.classList.add('has-frame'), { once: true })
+  const media = tile.querySelector<HTMLElement>('.journey-media')!
+  const leftCrossingGlow = document.createElement('span')
+  leftCrossingGlow.className = 'sun-crossing-glow sun-crossing-glow--left'
+  leftCrossingGlow.setAttribute('aria-hidden', 'true')
+  const rightCrossingGlow = document.createElement('span')
+  rightCrossingGlow.className = 'sun-crossing-glow sun-crossing-glow--right'
+  rightCrossingGlow.setAttribute('aria-hidden', 'true')
+  media.append(leftCrossingGlow, rightCrossingGlow)
+  const updateCrossingGlows = () => {
+    const glowAt = (crossingAt?: number) => {
+      if (crossingAt === undefined || !Number.isFinite(crossingAt)) return 0
+      const progress = Math.max(0, 1 - Math.abs(video.currentTime - crossingAt) / .7)
+      return progress * progress * (3 - 2 * progress)
+    }
+    leftCrossingGlow.style.setProperty('--sun-crossing-pulse', `${glowAt(clip.entryAt)}`)
+    rightCrossingGlow.style.setProperty('--sun-crossing-pulse', `${glowAt(clip.exitAt)}`)
+  }
+  video.addEventListener('timeupdate', updateCrossingGlows)
+  video.addEventListener('seeked', updateCrossingGlows)
   video.addEventListener('ended', () => {
     if (journeyIndex !== index) return
     if (index === 0) {
@@ -274,7 +293,6 @@ function loadJourneyTile(index: number) {
       participationTile?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     }
   })
-  const media = tile.querySelector<HTMLElement>('.journey-media')!
   video.addEventListener('playing', () => video.classList.add('has-frame'))
   media.append(video)
 }
@@ -286,6 +304,7 @@ function releaseJourneyVideo(tile: HTMLElement) {
   video.removeAttribute('src')
   video.load()
   video.remove()
+  tile.querySelectorAll('.sun-crossing-glow').forEach(glow => glow.remove())
 }
 
 function playJourneyClip(index: number, center = false) {
