@@ -272,6 +272,10 @@ function buildJourney() {
     const tile = document.createElement('article')
     tile.className = 'journey-tile'
     tile.setAttribute('aria-label', `${index + 1} of ${journeyClips.length + 2}`)
+    tile.addEventListener('click', event => {
+      if (!journeyUnlocked || (event.target instanceof Element && event.target.closest('button, a, input, textarea, select'))) return
+      tile.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    })
     const poster = document.createElement('img')
     poster.src = asset(clip.poster)
     poster.alt = ''
