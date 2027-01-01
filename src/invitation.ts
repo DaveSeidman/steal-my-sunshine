@@ -237,6 +237,15 @@ function loadJourneyTile(index: number) {
   media.append(video)
 }
 
+function releaseJourneyVideo(tile: HTMLElement) {
+  const video = tile.querySelector<HTMLVideoElement>('video')
+  if (!video) return
+  video.pause()
+  video.removeAttribute('src')
+  video.load()
+  video.remove()
+}
+
 function playJourneyClip(index: number, center = false) {
   if (index >= journeyClips.length) return
   journeyIndex = index
@@ -244,7 +253,12 @@ function playJourneyClip(index: number, center = false) {
   participationTile?.classList.remove('is-current')
   mysteryTile?.classList.remove('is-current')
   if (index === 0 && journeyStarted) firstClipCopy?.classList.add('is-playing')
-  journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
+  journeyTiles.forEach((tile, tileIndex) => {
+    const video = tile.querySelector<HTMLVideoElement>('video')
+    if (!video) return
+    if (Math.abs(tileIndex - index) > 1) releaseJourneyVideo(tile)
+    else if (tileIndex !== index) video.pause()
+  })
   loadJourneyTile(index)
   loadJourneyTile(index + 1)
   const journeyVideo = journeyTiles[index].querySelector<HTMLVideoElement>('video')!
@@ -261,7 +275,10 @@ function playJourneyClip(index: number, center = false) {
 }
 
 function showParticipation() {
-  journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
+  journeyTiles.forEach((tile, index) => {
+    if (index === journeyTiles.length - 1) tile.querySelector('video')?.pause()
+    else releaseJourneyVideo(tile)
+  })
   journeyTiles.forEach(tile => tile.classList.remove('is-current'))
   participationTile?.classList.add('is-current')
   mysteryTile?.classList.remove('is-current')
@@ -278,7 +295,10 @@ function revealEnding() {
   mysteryTile.querySelector('.question-cloud')?.remove()
   journeyTiles.forEach(tile => {
     tile.classList.remove('is-current')
-    tile.querySelector('video')?.pause()
+  })
+  journeyTiles.forEach((tile, index) => {
+    if (index === journeyTiles.length - 1) tile.querySelector('video')?.pause()
+    else releaseJourneyVideo(tile)
   })
   participationTile?.classList.remove('is-current')
   mysteryTile.classList.add('is-current')
@@ -294,10 +314,14 @@ function revealEnding() {
   void video.play().catch(() => {})
 }
 
-function endTeaserScrollLimit() {
-  if (!mysteryTile) return 0
-  const mysteryLeft = mysteryTile.offsetLeft - journeyTrack.offsetLeft
-  return Math.max(0, mysteryLeft + mysteryTile.clientWidth * .22 - journeyTrack.clientWidth)
+function showMysteryTeaser() {
+  journeyTiles.forEach(tile => tile.classList.remove('is-current'))
+  participationTile?.classList.remove('is-current')
+  mysteryTile?.classList.add('is-current')
+  journeyProgress.textContent = `${journeyClips.length + 1} / ${journeyClips.length + 1}`
+  journeyProgress.classList.remove('can-start')
+  journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
+  startSoundtrack()
 }
 
 journeyProgress.addEventListener('click', () => {
@@ -368,7 +392,7 @@ function buildJourney() {
   if (!participationTile.querySelector(':scope > .journey-family')) {
     const participationCaption = document.createElement('p')
     participationCaption.className = 'journey-family'
-    participationCaption.textContent = 'Your Turn to Shine!'
+    participationCaption.textContent = 'Your turn to shine!'
     participationTile.append(participationCaption)
   }
 
@@ -402,10 +426,12 @@ function buildJourney() {
       questionCloud.append(mark)
     }
     mysteryTile.append(questionCloud)
-    const mysteryCaption = document.createElement('p')
-    mysteryCaption.className = 'journey-family'
-    mysteryCaption.setAttribute('aria-hidden', 'true')
-    mysteryTile.append(mysteryCaption)
+    const backButton = document.createElement('button')
+    backButton.className = 'journey-family mystery-back'
+    backButton.type = 'button'
+    backButton.textContent = '← Go back'
+    backButton.addEventListener('click', () => participationTile?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }))
+    mysteryTile.append(backButton)
   }
   journeyTrack.append(mysteryTile)
 
@@ -421,9 +447,6 @@ function buildJourney() {
 journeyTrack.addEventListener('scroll', () => {
   updateJourneyDistance()
   if (!journeyUnlocked) return
-  if (!endingRevealed && journeyTrack.scrollLeft > endTeaserScrollLimit()) {
-    journeyTrack.scrollLeft = endTeaserScrollLimit()
-  }
   const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
   let approachingIndex = -1
   let approachingDistance = Infinity
@@ -459,9 +482,8 @@ journeyTrack.addEventListener('scroll', () => {
       showParticipation()
       return
     }
-    if (closest > journeyTiles.length && participationTile && !endingRevealed) {
-      journeyTrack.scrollLeft = endTeaserScrollLimit()
-      showParticipation()
+    if (closest > journeyTiles.length && !endingRevealed) {
+      showMysteryTeaser()
     }
   }, 140)
 }, { passive: true })
