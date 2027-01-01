@@ -58,8 +58,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  border: .1dvh solid rgb(255 247 228 / .58);
-  box-shadow: inset 0 0 .55rem rgb(255 244 220 / .18);
+  border: .28dvh solid rgb(255 247 228 / .32);
+  box-shadow: inset 0 0 .4rem rgb(255 244 220 / .08);
   mix-blend-mode: screen;
   mix-blend-mode: plus-lighter;
 }
