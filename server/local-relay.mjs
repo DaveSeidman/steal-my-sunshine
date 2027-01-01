@@ -13,6 +13,11 @@ const identifier = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 const mediaRoute = new RegExp(`^/api/local-relay/media/(${identifier})/(video|poster)$`)
 const adminMediaRoute = new RegExp(`^/admin/media/(${identifier})/(video|poster)$`)
 const tokenPattern = /^sun-[0-9a-f]{48}$/
+const privateIpv4 = value => /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(value)
+const localAddress = value => {
+  const address = (value ?? '').replace(/^::ffff:/, '')
+  return ['127.0.0.1', '::1'].includes(address) || privateIpv4(address)
+}
 const digest = text => createHash('sha256').update(text).digest()
 const matches = (a, b) => timingSafeEqual(digest(a), digest(b))
 const noStore = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
@@ -253,10 +258,16 @@ export function createLocalRelay({ directory, password, python }) {
         }
         return await sendEntryMedia(request, response, entry, looksLikeMedia[2])
       }
+      const host = request.headers.host ? `http://${request.headers.host}` : url.origin
+      const hostname = new URL(host).hostname
+      const referrerOrigin = request.headers.referer ? new URL(request.headers.referer).origin : null
+      const sameOrigin = request.headers.origin === host
+        || referrerOrigin === host
+        || (!request.headers.origin && request.headers['sec-fetch-site'] === 'same-origin')
+      const localHost = ['localhost', '127.0.0.1', '::1'].includes(hostname)
+        || hostname.endsWith('.local') || privateIpv4(hostname)
       const localWatch = url.searchParams.get('watch') === '1'
-        && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress)
-        && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(request.headers.host ? 'http://' + request.headers.host : url).hostname)
-        && (!request.headers['sec-fetch-site'] || request.headers['sec-fetch-site'] === 'same-origin')
+        && sameOrigin && localHost && localAddress(request.socket.remoteAddress)
       if (!localWatch && invited?.status !== 'ready') return json(response, 404, { error: 'This delivery link is unavailable.' })
       const ready = ordered.all().filter(entry => entry.status === 'ready')
       const mediaToken = localWatch ? ready[0]?.token : token

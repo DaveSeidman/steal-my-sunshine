@@ -11,13 +11,7 @@
 </head>
 <body>
   <main>
-    <section class="hero" id="intro" aria-labelledby="invite-title">
-      <div class="hero-media" aria-hidden="true">
-        <video id="beach" muted autoplay loop playsinline poster="%BASE_URL%test-videos/relay-posters/clay-start-teaser.jpg">
-          <source src="%BASE_URL%test-videos/clay-start-teaser.mp4" type="video/mp4">
-        </video>
-        <img id="beach-fallback" data-src="%BASE_URL%test-videos/clay-start-teaser.gif" alt="" hidden>
-      </div>
+    <section class="hero" id="intro" aria-labelledby="invite-title" hidden>
       <div class="hero-copy">
         <div class="intro-top">
         <h1 id="invite-title" tabindex="-1">Help us with a Special Delivery!</h1>
@@ -36,15 +30,15 @@
       </div>
     </section>
 
-    <section class="journey" id="journey" aria-label="The sunshine so far" hidden>
+    <section class="journey" id="journey" aria-label="The sunshine so far">
       <div class="journey-track" id="journey-track" aria-label="Swipe through the holiday card"></div>
       <p class="journey-progress" id="journey-progress" aria-live="polite"></p>
     </section>
 
     <section class="setup guide" id="how" aria-labelledby="setup-title" hidden>
       <div class="silhouette-stage" aria-hidden="true">
-        <video autoplay muted loop playsinline poster="%BASE_URL%test-videos/instructions/hot-potato-silhouettes.jpg">
-          <source src="%BASE_URL%test-videos/instructions/hot-potato-silhouettes.mp4" type="video/mp4">
+        <video autoplay muted loop playsinline poster="%BASE_URL%test-videos/instructions/hot-potato-shadows.jpg">
+          <source src="%BASE_URL%test-videos/instructions/hot-potato-shadows.mp4" type="video/mp4">
         </video>
       </div>
       <div class="setup-heading" id="upload-instructions">

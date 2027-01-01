@@ -44,16 +44,23 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-tile { position: relative; flex: 0 0 auto; width: min(82vw, 50dvh); height: auto; aspect-ratio: 9 / 16; max-height: 76dvh; overflow: hidden; border-radius: 1.3dvh; background: #211521; scroll-snap-align: center; scroll-snap-stop: always; box-shadow: 0 1rem 3rem #0009 }
 .journey-tile::after { content: ""; position: absolute; z-index: 3; inset: 48% 0 0; background: linear-gradient(transparent, #100b12d9); pointer-events: none }
 .journey-tile > img, .journey-tile > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.journey-tile:not(.participation-tile):not(.mystery-tile) > :is(img, video) { height: calc(100% - 3.25rem); }
 .journey-tile > img { z-index: 1; transition: opacity .25s ease }
 .journey-tile > video { z-index: 2; opacity: .75; transition: opacity .35s ease; background: #100b12 }
 .journey-tile > video.is-playing { opacity: 1 }
 .journey-tile:has(video.is-playing) > img { opacity: 0 }
 .journey-tile.is-current { outline: .15rem solid #ffcc74 }
+.journey-tile .hero-copy { position: absolute; z-index: 5; inset: 0 0 3.25rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 0; padding: 2dvh 4%; text-align: center; transition: opacity .45s ease; }
+.journey-tile .hero-copy.is-playing { opacity: 0; pointer-events: none; }
+.journey-tile .intro-top { width: 100%; gap: 1.1dvh; }
+.journey-tile .poem p { margin-block: .48em; font-size: min(2dvh, 4.2cqw, 1.05rem); line-height: 1.16; }
+.journey-tile .intro-actions { justify-content: center; width: 100%; margin-top: .8dvh; }
+.journey-tile #invite-title { width: 100%; margin: 0; white-space: nowrap; font-size: clamp(1.3rem, 6dvw, 3.2rem); }
 .participation-tile { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1dvh; padding: 2.4dvh 2vw 3dvh; overflow-x: hidden; overflow-y: auto; text-align: center; overscroll-behavior-y: contain }
 .participation-tile::after, .mystery-tile::after { display: none; }
 .participation-tile > :not(.silhouette-stage) { position: relative; z-index: 1; width: 100% }
 .participation-tile .silhouette-stage { z-index: 0; background: var(--invite-background) }
-.participation-tile .silhouette-stage video { opacity: .12; mix-blend-mode: screen }
+.participation-tile .silhouette-stage video { opacity: .9; mix-blend-mode: normal }
 .participation-tile .setup-heading { padding: 0 1vw; }
 .participation-tile #setup-title { font-size: clamp(1.05rem, 2.7dvh, 1.6rem); line-height: 1.12; }
 .participation-tile .setup-verse { gap: .45dvh; }
@@ -69,8 +76,9 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile .watch-card { position: static; z-index: 2; transform: none; width: auto; max-width: 100%; margin-top: .5dvh; padding: .2em .45em; background: transparent; font-size: clamp(.65rem, 1.45dvh, .8rem); }
 .participation-tile #photo-status { font-size: clamp(.7rem, 1.4dvh, .9rem); }
 .mystery-tile { cursor: grab; }
-.mystery-tile > video { filter: brightness(.7); }
-.journey-caption { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: 8%; min-height: 1.5em; color: #fff2dc; font: 400 clamp(.9rem, 2.6dvh, 1.5rem)/1.35 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
+.mystery-tile > video { filter: brightness(.43) blur(3.5px); transform: scale(1.06); }
+.journey-poem { position: absolute; z-index: 4; top: 4%; left: 4%; right: 4%; margin: 0; padding: .35em .45em; border-radius: .5em; background: #140e15b8; color: #fff2dc; font: 400 clamp(.78rem, 2.1dvh, 1.25rem)/1.25 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
+.journey-family { position: absolute; z-index: 4; inset: auto 0 0; display: grid; place-items: center; height: 3.25rem; margin: 0; padding: .3em .5em; background: #171319ed; color: #fff2dc; font-size: clamp(.72rem, 1.8dvh, .95rem); font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance }
 .journey-progress { position: absolute; z-index: 5; right: 3vw; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: .85rem; font-variant-numeric: tabular-nums }
 .journey-progress.can-start { padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
 .journey-sound { position: absolute; z-index: 3; top: 5dvh; right: 5vw }
@@ -211,10 +219,10 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .guide { isolation: isolate }
 .silhouette-stage { position: absolute; z-index: -1; inset: 0; overflow: hidden; background: var(--invite-background); pointer-events: none }
 .silhouette-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .18; mix-blend-mode: screen }
-.question-cloud { --tease-pull: 0px; position: absolute; z-index: 2; inset: 0; overflow: hidden; background: #2115218c; transform: translateX(var(--tease-pull)); transition: transform .42s cubic-bezier(.2,.9,.25,1); touch-action: pan-y; cursor: grab }
+.question-cloud { --tease-pull: 0px; position: absolute; z-index: 2; inset: 0; overflow: hidden; background: #2115219c; transform: translateX(var(--tease-pull)); transition: transform .42s cubic-bezier(.2,.9,.25,1); touch-action: pan-y; cursor: grab }
 .question-cloud.is-pulling { transition: none; cursor: grabbing }
-.question-cloud span { position: absolute; left: var(--question-x); bottom: -12%; color: #ffdc94; font: 700 clamp(1.2rem, 4dvh, 2.8rem)/1 system-ui,sans-serif; text-shadow: 0 0 .5rem #ffb843; animation: question-rise var(--question-speed) linear var(--question-delay) infinite; opacity: .9 }
-@keyframes question-rise { from { transform: translate3d(0,0,0) rotate(-18deg); opacity: 0 } 8% { opacity: .92 } 82% { opacity: .9 } to { transform: translate3d(-1.2vw,-58dvh,0) rotate(26deg); opacity: 0 } }
+.question-cloud span { position: absolute; left: var(--question-x); bottom: -12%; color: #ffdc94; font: 750 clamp(2.2rem, var(--question-size), 5.8rem)/1 system-ui,sans-serif; text-shadow: 0 0 .65rem #ffb843; animation: question-rise var(--question-speed) linear var(--question-delay) infinite; opacity: .96 }
+@keyframes question-rise { from { transform: translate3d(0,0,0) rotate(var(--question-angle)); opacity: 0 } 8% { opacity: .96 } 82% { opacity: .94 } to { transform: translate3d(-1.2vw,-58dvh,0) rotate(calc(var(--question-angle) * -1)); opacity: 0 } }
 .setup-heading, .photo-form, .clay-review, #photo-status, .watch-card { position: relative; z-index: 1 }
 .watch-card { z-index: 3; bottom: max(1.4dvh, env(safe-area-inset-bottom)); }
 .skip-dialog { width: min(90vw, 34rem); padding: 1.4rem; border: 1px solid #70586e; border-radius: 1rem; background: #211521; color: #fff2dc; box-shadow: 0 1rem 4rem #0009 }
@@ -239,7 +247,7 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
   .journey-track { gap: 3vw; padding-inline: 9vw; }
   .journey-tile { width: 82vw; max-height: 70dvh; }
-  .journey-caption { bottom: 7%; }
+  .journey-poem { top: 3%; }
   .participation-tile { padding-inline: 2.5vw; }
   .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: clamp(.85rem, 2.2dvh, 1rem); line-height: 1.28; }
   .participation-tile .photo-frame, .participation-tile .clay-review .photo-frame { width: min(100%, 29dvh); }
