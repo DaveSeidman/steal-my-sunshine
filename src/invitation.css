@@ -23,7 +23,7 @@
   font: 1rem/1.5 system-ui, sans-serif;
 }
 
-* { box-sizing: border-box }
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none }
 button, .button { -webkit-tap-highlight-color: transparent }
 html, body, main { height: 100%; overflow: hidden }
 main { position: relative; height: 100dvh }
@@ -38,17 +38,18 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
 .journey { overflow: hidden; background: #100b12; isolation: isolate }
-.journey-track { position: absolute; inset: 0; display: flex; align-items: center; gap: 2vw; padding: 0 9vw; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch }
+.journey-track { --journey-card-width: min(82vw, 42.75dvh); position: absolute; inset: 0; display: flex; align-items: center; gap: 1rem; padding-inline: calc((100vw - var(--journey-card-width)) / 2); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch }
 .journey-track.is-locked { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y }
 .journey-track::-webkit-scrollbar { display: none }
-.journey-tile { position: relative; flex: 0 0 auto; width: min(82vw, 50dvh); height: auto; aspect-ratio: 9 / 16; max-height: 76dvh; overflow: hidden; border-radius: 1.3dvh; background: #211521; scroll-snap-align: center; scroll-snap-stop: always; box-shadow: 0 1rem 3rem #0009 }
-.journey-tile::after { content: ""; position: absolute; z-index: 3; inset: 48% 0 0; background: linear-gradient(transparent, #100b12d9); pointer-events: none }
-.journey-tile > img, .journey-tile > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
-.journey-tile:not(.participation-tile):not(.mystery-tile) > :is(img, video) { height: calc(100% - 3.25rem); }
-.journey-tile > img { z-index: 1; transition: opacity .25s ease }
-.journey-tile > video { z-index: 2; opacity: .75; transition: opacity .35s ease; background: #100b12 }
-.journey-tile > video.is-playing { opacity: 1 }
-.journey-tile:has(video.is-playing) > img { opacity: 0 }
+.journey-tile { position: relative; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); aspect-ratio: 9 / 16; max-height: 76dvh; overflow: hidden; border-radius: 1.3dvh; background: #211521; scroll-snap-align: center; scroll-snap-stop: always; box-shadow: 0 1rem 3rem #0009 }
+.journey-lead-in { visibility: hidden; box-shadow: none }
+.journey-media { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; overflow: hidden; background: #211521 }
+.journey-media::after { content: ""; position: absolute; z-index: 3; inset: 46% 0 0; background: linear-gradient(transparent, #08060ad9 78%); pointer-events: none }
+.journey-media > img, .journey-media > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.journey-media > img { z-index: 1; transition: opacity .25s ease }
+.journey-media > video { z-index: 2; opacity: .75; transition: opacity .35s ease; background: #100b12 }
+.journey-media > video.is-playing { opacity: 1 }
+.journey-media:has(video.is-playing) > img { opacity: 0 }
 .journey-tile.is-current { outline: .15rem solid #ffcc74 }
 .journey-tile .hero-copy { position: absolute; z-index: 5; inset: 0 0 3.25rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 0; padding: 2dvh 4%; text-align: center; transition: opacity .45s ease; }
 .journey-tile .hero-copy.is-playing { opacity: 0; pointer-events: none; }
@@ -76,9 +77,9 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile .watch-card { position: static; z-index: 2; transform: none; width: auto; max-width: 100%; margin-top: .5dvh; padding: .2em .45em; background: transparent; font-size: clamp(.65rem, 1.45dvh, .8rem); }
 .participation-tile #photo-status { font-size: clamp(.7rem, 1.4dvh, .9rem); }
 .mystery-tile { cursor: grab; }
-.mystery-tile > video { filter: brightness(.43) blur(3.5px); transform: scale(1.06); }
-.journey-poem { position: absolute; z-index: 4; top: 4%; left: 4%; right: 4%; margin: 0; padding: .35em .45em; border-radius: .5em; background: #140e15b8; color: #fff2dc; font: 400 clamp(.78rem, 2.1dvh, 1.25rem)/1.25 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
-.journey-family { position: absolute; z-index: 4; inset: auto 0 0; display: grid; place-items: center; height: 3.25rem; margin: 0; padding: .3em .5em; background: #171319ed; color: #fff2dc; font-size: clamp(.72rem, 1.8dvh, .95rem); font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance }
+.mystery-tile .journey-media > video { filter: brightness(.43) blur(3.5px); transform: scale(1.06); }
+.journey-poem { position: absolute; z-index: 4; inset: auto 4% 4%; margin: 0; padding: 0; color: #fff2dc; font: 400 clamp(.78rem, 2.1dvh, 1.25rem)/1.25 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
+.journey-family { position: relative; z-index: 4; display: grid; flex: 0 0 3.25rem; place-items: center; width: 100%; margin: 0; padding: .3em .5em; border-top: 1px solid #ffdfa044; background: #171319; color: #fff2dc; font-size: clamp(.72rem, 1.8dvh, .95rem); font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance }
 .journey-progress { position: absolute; z-index: 5; right: 3vw; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: .85rem; font-variant-numeric: tabular-nums }
 .journey-progress.can-start { padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
 .journey-sound { position: absolute; z-index: 3; top: 5dvh; right: 5vw }
@@ -245,9 +246,8 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   .intro-actions { justify-content: center }
   .hero-media { grid-column: 1; grid-row: 1 }
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
-  .journey-track { gap: 3vw; padding-inline: 9vw; }
-  .journey-tile { width: 82vw; max-height: 70dvh; }
-  .journey-poem { top: 3%; }
+  .journey-track { --journey-card-width: min(82vw, 39.375dvh); gap: 1rem; }
+  .journey-tile { max-height: 70dvh; }
   .participation-tile { padding-inline: 2.5vw; }
   .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: clamp(.85rem, 2.2dvh, 1rem); line-height: 1.28; }
   .participation-tile .photo-frame, .participation-tile .clay-review .photo-frame { width: min(100%, 29dvh); }

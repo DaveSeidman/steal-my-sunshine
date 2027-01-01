@@ -68,16 +68,13 @@ function animateWelcomeHeadline() {
 function fitWelcomeHeadline() {
   const headline = document.querySelector<HTMLElement>('#invite-title')!
   headline.style.removeProperty('font-size')
-  if (window.innerWidth > 750) return
-  const measure = document.createElement('canvas').getContext('2d')
-  if (!measure) return
-  const style = getComputedStyle(headline)
-  const base = Number.parseFloat(style.fontSize)
-  measure.font = style.font
-  const textWidth = measure.measureText(headline.getAttribute('aria-label') ?? headline.textContent ?? '').width
-  const cardWidth = headline.closest('.journey-tile')?.clientWidth || window.innerWidth
-  const available = cardWidth * .9
-  if (textWidth > available) headline.style.fontSize = `${base * available / textWidth}px`
+  if (window.innerWidth > 750 || !headline.clientWidth) return
+  const available = headline.clientWidth * .96
+  const renderedWidth = headline.scrollWidth
+  if (renderedWidth > available) {
+    const base = Number.parseFloat(getComputedStyle(headline).fontSize)
+    headline.style.fontSize = `${base * available / renderedWidth}px`
+  }
 }
 window.addEventListener('resize', fitWelcomeHeadline, { passive: true })
 void document.fonts.ready.then(fitWelcomeHeadline)
@@ -215,7 +212,7 @@ function loadJourneyTile(index: number) {
       participationTile?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     }
   })
-  tile.append(video)
+  tile.querySelector('.journey-media')?.append(video)
 }
 
 function playJourneyClip(index: number, center = false) {
@@ -263,6 +260,10 @@ journeyProgress.addEventListener('click', () => {
 
 function buildJourney() {
   journeyTrack.replaceChildren()
+  const leadIn = document.createElement('article')
+  leadIn.className = 'journey-tile journey-lead-in'
+  leadIn.setAttribute('aria-hidden', 'true')
+  journeyTrack.append(leadIn)
   if (!firstClipCopy) {
     const hero = document.querySelector<HTMLElement>('#intro')!
     firstClipCopy = hero.querySelector<HTMLElement>('.hero-copy')!
@@ -276,13 +277,16 @@ function buildJourney() {
     poster.alt = ''
     poster.loading = index < 3 ? 'eager' : 'lazy'
     poster.decoding = 'async'
-    tile.append(poster)
+    const media = document.createElement('div')
+    media.className = 'journey-media'
+    media.append(poster)
     if (clip.poem) {
       const caption = document.createElement('p')
       caption.className = 'journey-poem'
       caption.textContent = clip.poem
-      tile.append(caption)
+      media.append(caption)
     }
+    tile.append(media)
     if (clip.familyName) {
       const family = document.createElement('p')
       family.className = 'journey-family'
@@ -310,6 +314,8 @@ function buildJourney() {
     mysteryTile = document.createElement('article')
     mysteryTile.className = 'journey-tile mystery-tile'
     mysteryTile.setAttribute('aria-label', 'The surprise ending')
+    const endingMedia = document.createElement('div')
+    endingMedia.className = 'journey-media'
     const endingVideo = document.createElement('video')
     endingVideo.playsInline = true
     endingVideo.muted = true
@@ -317,7 +323,8 @@ function buildJourney() {
     endingVideo.poster = asset('test-videos/relay-posters/coconut-clay-window.jpg')
     endingVideo.src = asset('test-videos/coconut-clay-window-sunrise.mp4')
     endingVideo.setAttribute('aria-label', 'Coconut’s surprise ending, still under wraps')
-    mysteryTile.append(endingVideo)
+    endingMedia.append(endingVideo)
+    mysteryTile.append(endingMedia)
     const questionCloud = document.createElement('div')
     questionCloud.className = 'question-cloud'
     questionCloud.setAttribute('aria-hidden', 'true')
@@ -356,7 +363,7 @@ function buildJourney() {
 
   journeyUnlocked = false
   journeyTrack.classList.add('is-locked')
-  journeyTrack.scrollLeft = 0
+  journeyTrack.scrollLeft = leadIn.offsetWidth + Number.parseFloat(getComputedStyle(journeyTrack).columnGap || '0')
   journeyProgress.textContent = journeyStarted ? `${journeyIndex + 1} / ${journeyClips.length}` : ''
   journeyTiles.forEach((tile, index) => tile.classList.toggle('is-current', journeyStarted ? index === journeyIndex : index === 0))
   fitWelcomeHeadline()
