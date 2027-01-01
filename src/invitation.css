@@ -39,6 +39,7 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
 .journey { overflow: hidden; background: #100b12; isolation: isolate }
 .journey-track { position: absolute; inset: 0; display: flex; align-items: center; gap: 2vw; padding: 0 9vw; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch }
+.journey-track.is-locked { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y }
 .journey-track::-webkit-scrollbar { display: none }
 .journey-tile { position: relative; flex: 0 0 auto; width: min(82vw, 50dvh); height: auto; aspect-ratio: 9 / 16; max-height: 76dvh; overflow: hidden; border-radius: 1.3dvh; background: #211521; scroll-snap-align: center; scroll-snap-stop: always; box-shadow: 0 1rem 3rem #0009 }
 .journey-tile::after { content: ""; position: absolute; z-index: 3; inset: 48% 0 0; background: linear-gradient(transparent, #100b12d9); pointer-events: none }
@@ -48,6 +49,27 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-tile > video.is-playing { opacity: 1 }
 .journey-tile:has(video.is-playing) > img { opacity: 0 }
 .journey-tile.is-current { outline: .15rem solid #ffcc74 }
+.participation-tile { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1dvh; padding: 2.4dvh 2vw 3dvh; overflow-x: hidden; overflow-y: auto; text-align: center; overscroll-behavior-y: contain }
+.participation-tile::after, .mystery-tile::after { display: none; }
+.participation-tile > :not(.silhouette-stage) { position: relative; z-index: 1; width: 100% }
+.participation-tile .silhouette-stage { z-index: 0; background: var(--invite-background) }
+.participation-tile .silhouette-stage video { opacity: .12; mix-blend-mode: screen }
+.participation-tile .setup-heading { padding: 0 1vw; }
+.participation-tile #setup-title { font-size: clamp(1.05rem, 2.7dvh, 1.6rem); line-height: 1.12; }
+.participation-tile .setup-verse { gap: .45dvh; }
+.participation-tile #photo-form, .participation-tile .clay-review { width: 100%; margin-top: auto; }
+.participation-tile .photo-frame, .participation-tile .clay-review .photo-frame { width: min(100%, 31dvh); height: auto; aspect-ratio: 1; }
+.participation-tile #clay-still { object-fit: cover; }
+.participation-tile .clay-story { gap: .7dvh; max-height: 21dvh; overflow-y: auto; }
+.participation-tile .holiday-story { font-size: clamp(.75rem, 1.55dvh, .95rem); line-height: 1.25; }
+.participation-tile .holiday-story br { display: none; }
+.participation-tile .holiday-story textarea { max-height: 8dvh; }
+.participation-tile .step-controls { gap: .5dvh; }
+.participation-tile .step-controls .button { padding: .65em .85em; }
+.participation-tile .watch-card { position: static; z-index: 2; transform: none; width: auto; max-width: 100%; margin-top: .5dvh; padding: .2em .45em; background: transparent; font-size: clamp(.65rem, 1.45dvh, .8rem); }
+.participation-tile #photo-status { font-size: clamp(.7rem, 1.4dvh, .9rem); }
+.mystery-tile { cursor: grab; }
+.mystery-tile > video { filter: brightness(.7); }
 .journey-caption { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: 8%; min-height: 1.5em; color: #fff2dc; font: 400 clamp(.9rem, 2.6dvh, 1.5rem)/1.35 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line }
 .journey-progress { position: absolute; z-index: 5; right: 3vw; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: .85rem; font-variant-numeric: tabular-nums }
 .journey-progress.can-start { padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
@@ -189,10 +211,8 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 .guide { isolation: isolate }
 .silhouette-stage { position: absolute; z-index: -1; inset: 0; overflow: hidden; background: var(--invite-background); pointer-events: none }
 .silhouette-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .18; mix-blend-mode: screen }
-.final-tease { --tease-pull: 0px; position: absolute; z-index: 0; top: 23dvh; right: -3vw; width: 25vw; height: 42dvh; overflow: hidden; border-radius: 1.5dvh; transform: translateX(var(--tease-pull)); transition: transform .42s cubic-bezier(.2,.9,.25,1); touch-action: pan-y; cursor: grab; box-shadow: 0 0 2rem #ffcc7460 }
-.final-tease.is-pulling { transition: none; cursor: grabbing }
-.final-tease > img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.72) }
-.question-cloud { position: absolute; inset: 0; overflow: hidden; background: #21152130 }
+.question-cloud { --tease-pull: 0px; position: absolute; z-index: 2; inset: 0; overflow: hidden; background: #2115218c; transform: translateX(var(--tease-pull)); transition: transform .42s cubic-bezier(.2,.9,.25,1); touch-action: pan-y; cursor: grab }
+.question-cloud.is-pulling { transition: none; cursor: grabbing }
 .question-cloud span { position: absolute; left: var(--question-x); bottom: -12%; color: #ffdc94; font: 700 clamp(1.2rem, 4dvh, 2.8rem)/1 system-ui,sans-serif; text-shadow: 0 0 .5rem #ffb843; animation: question-rise var(--question-speed) linear var(--question-delay) infinite; opacity: .9 }
 @keyframes question-rise { from { transform: translate3d(0,0,0) rotate(-18deg); opacity: 0 } 8% { opacity: .92 } 82% { opacity: .9 } to { transform: translate3d(-1.2vw,-58dvh,0) rotate(26deg); opacity: 0 } }
 .setup-heading, .photo-form, .clay-review, #photo-status, .watch-card { position: relative; z-index: 1 }
@@ -220,7 +240,9 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   .journey-track { gap: 3vw; padding-inline: 9vw; }
   .journey-tile { width: 82vw; max-height: 70dvh; }
   .journey-caption { bottom: 7%; }
-  .final-tease { top: 30dvh; right: -5vw; width: 24vw; height: 31dvh; opacity: .9 }
+  .participation-tile { padding-inline: 2.5vw; }
+  .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: clamp(.85rem, 2.2dvh, 1rem); line-height: 1.28; }
+  .participation-tile .photo-frame, .participation-tile .clay-review .photo-frame { width: min(100%, 29dvh); }
   .guide { align-content: start; gap: 1dvh; padding-top: max(8dvh, calc(env(safe-area-inset-top) + 6dvh)); padding-bottom: max(8dvh, calc(env(safe-area-inset-bottom) + 6dvh)); }
   .guide .setup-heading { padding-right: 10vw; }
   .photo-frame { height: min(36dvh, 20rem); }

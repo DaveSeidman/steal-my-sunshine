@@ -156,7 +156,6 @@ const photo = setupPhoto(pilotToken, (state, message) => {
 
 const journeyTrack = document.querySelector<HTMLElement>('#journey-track')!
 const journeyProgress = document.querySelector<HTMLElement>('#journey-progress')!
-const journeySound = document.querySelector<HTMLButtonElement>('.journey-sound')!
 const asset = (path: string) => path.startsWith('/') || path.startsWith('https://') ? path : import.meta.env.BASE_URL + path
 type JourneyClip = { src: string; poster: string; familyName?: string; city?: string; poem?: string }
 const starterClip: JourneyClip = {
@@ -173,7 +172,10 @@ const sampleJourney: JourneyClip[] = [
 let journeyClips: JourneyClip[] = [...sampleJourney]
 let journeyIndex = 0
 let journeyTiles: HTMLElement[] = []
+let participationTile: HTMLElement | null = null
+let mysteryTile: HTMLElement | null = null
 let journeyScrollTimer = 0
+let journeyUnlocked = false
 
 async function loadJourneyClips() {
   if (!pilotToken) return
@@ -203,32 +205,32 @@ function loadJourneyTile(index: number) {
   video.setAttribute('aria-label', [clip.familyName, clip.city].filter(Boolean).join(', ') || 'Holiday card clip')
   video.addEventListener('ended', () => {
     if (journeyIndex !== index) return
+    if (index === 0) {
+      journeyUnlocked = true
+      journeyTrack.classList.remove('is-locked')
+    }
     if (index + 1 < journeyTiles.length) {
       journeyTiles[index + 1].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     } else {
-      showStep('how')
-      void photo.resume()
+      participationTile?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     }
   })
   tile.append(video)
 }
 
 function playJourneyClip(index: number) {
-  if (index >= journeyClips.length) {
-    showStep('how')
-    void photo.resume()
-    return
-  }
+  if (index >= journeyClips.length) return
   journeyIndex = index
   const clip = journeyClips[index]
   journeyTiles.forEach((tile, tileIndex) => tile.classList.toggle('is-current', tileIndex === index))
+  participationTile?.classList.remove('is-current')
+  mysteryTile?.classList.remove('is-current')
   journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
   loadJourneyTile(index)
   loadJourneyTile(index + 1)
   const journeyVideo = journeyTiles[index].querySelector<HTMLVideoElement>('video')!
   journeyVideo.classList.remove('is-playing')
   journeyVideo.currentTime = 0
-  journeySound.hidden = false
   journeyProgress.textContent = `${index + 1} / ${journeyClips.length}`
   journeyVideo.play().then(() => {
     journeyVideo.classList.add('is-playing')
@@ -241,19 +243,21 @@ function playJourneyClip(index: number) {
   })
 }
 
+function showParticipation() {
+  journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
+  journeyTiles.forEach(tile => tile.classList.remove('is-current'))
+  participationTile?.classList.add('is-current')
+  mysteryTile?.classList.remove('is-current')
+  journeyProgress.textContent = 'Your turn to shine!'
+  void photo.resume()
+}
+
 journeyProgress.addEventListener('click', () => {
   if (journeyProgress.classList.contains('can-start')) {
     journeyProgress.classList.remove('can-start')
     const current = journeyTiles[journeyIndex]?.querySelector<HTMLVideoElement>('video')
     current?.play().then(() => current.classList.add('is-playing')).catch(() => {})
   }
-})
-journeySound.addEventListener('click', () => {
-  const current = journeyTiles[journeyIndex]?.querySelector<HTMLVideoElement>('video')
-  if (!current) return
-  current.muted = false
-  current.play().catch(() => { current.muted = true })
-  journeySound.hidden = true
 })
 
 function buildJourney() {
@@ -277,55 +281,97 @@ function buildJourney() {
     journeyTrack.append(tile)
     return tile
   })
+  const guide = document.querySelector<HTMLElement>('#how')!
+  participationTile = document.createElement('article')
+  participationTile.className = 'journey-tile participation-tile'
+  participationTile.setAttribute('aria-label', 'We now need you to keep it going')
+  for (const selector of ['.silhouette-stage', '#upload-instructions', '#photo-form', '#clay-review', '#photo-status', '.watch-card']) {
+    const node = guide.querySelector<HTMLElement>(selector)
+    if (node) participationTile.append(node)
+  }
+  guide.hidden = true
+  journeyTrack.append(participationTile)
+
+  mysteryTile = document.createElement('article')
+  mysteryTile.className = 'journey-tile mystery-tile'
+  mysteryTile.setAttribute('aria-label', 'The surprise ending')
+  const endingVideo = document.createElement('video')
+  endingVideo.playsInline = true
+  endingVideo.muted = true
+  endingVideo.preload = 'none'
+  endingVideo.poster = asset('test-videos/relay-posters/coconut-clay-window.jpg')
+  endingVideo.src = asset('test-videos/coconut-clay-window-sunrise.mp4')
+  endingVideo.setAttribute('aria-label', 'Coconut’s surprise ending, still under wraps')
+  mysteryTile.append(endingVideo)
+  const questionCloud = document.createElement('div')
+  questionCloud.className = 'question-cloud'
+  questionCloud.setAttribute('aria-hidden', 'true')
+  for (let index = 0; index < 22; index++) {
+    const mark = document.createElement('span')
+    mark.textContent = '?'
+    mark.style.setProperty('--question-x', `${(index * 47) % 100}%`)
+    mark.style.setProperty('--question-delay', `${-((index * 3) % 12)}s`)
+    mark.style.setProperty('--question-speed', `${9 + ((index * 7) % 8)}s`)
+    questionCloud.append(mark)
+  }
+  mysteryTile.append(questionCloud)
+  journeyTrack.append(mysteryTile)
+  let pullStart = 0
+  let pullPointer = 0
+  questionCloud.addEventListener('pointerdown', event => {
+    pullStart = event.clientX
+    pullPointer = event.pointerId
+    questionCloud.setPointerCapture(pullPointer)
+    questionCloud.classList.add('is-pulling')
+  })
+  questionCloud.addEventListener('pointermove', event => {
+    if (!questionCloud.hasPointerCapture(pullPointer)) return
+    const pull = Math.max(-window.innerWidth * .24, Math.min(0, event.clientX - pullStart))
+    questionCloud.style.setProperty('--tease-pull', `${pull}px`)
+  })
+  const releaseQuestionCloud = () => {
+    questionCloud.classList.remove('is-pulling')
+    questionCloud.style.setProperty('--tease-pull', '0px')
+  }
+  questionCloud.addEventListener('pointerup', releaseQuestionCloud)
+  questionCloud.addEventListener('pointercancel', releaseQuestionCloud)
+
+  journeyUnlocked = false
+  journeyTrack.classList.add('is-locked')
   journeyTrack.scrollLeft = 0
   playJourneyClip(0)
 }
 
 journeyTrack.addEventListener('scroll', () => {
   journeyTiles.forEach(tile => tile.querySelector('video')?.pause())
+  if (!journeyUnlocked) return
   window.clearTimeout(journeyScrollTimer)
   journeyScrollTimer = window.setTimeout(() => {
     const center = journeyTrack.scrollLeft + journeyTrack.clientWidth / 2
+    const slides = [...journeyTiles, ...(participationTile ? [participationTile] : []), ...(mysteryTile ? [mysteryTile] : [])]
     let closest = 0
     let distance = Infinity
-    journeyTiles.forEach((tile, index) => {
+    slides.forEach((tile, index) => {
       const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
       const nextDistance = Math.abs(center - tileCenter)
       if (nextDistance < distance) { closest = index; distance = nextDistance }
     })
-    if (closest !== journeyIndex) playJourneyClip(closest)
+    if (closest < journeyTiles.length && closest !== journeyIndex) {
+      playJourneyClip(closest)
+      return
+    }
+    if (closest === journeyTiles.length) {
+      showParticipation()
+      return
+    }
+    if (closest > journeyTiles.length && participationTile) {
+      const promptCenter = participationTile.offsetLeft - journeyTrack.offsetLeft + participationTile.clientWidth / 2
+      const maxPeek = promptCenter - journeyTrack.clientWidth / 2 + participationTile.clientWidth * .22
+      journeyTrack.scrollLeft = maxPeek
+      showParticipation()
+    }
   }, 140)
 }, { passive: true })
-
-const tease = document.querySelector<HTMLElement>('.final-tease')!
-const questionCloud = document.querySelector<HTMLElement>('.question-cloud')!
-for (let index = 0; index < 18; index++) {
-  const mark = document.createElement('span')
-  mark.textContent = '?'
-  mark.style.setProperty('--question-x', `${(index * 47) % 100}%`)
-  mark.style.setProperty('--question-delay', `${-((index * 3) % 12)}s`)
-  mark.style.setProperty('--question-speed', `${9 + ((index * 7) % 8)}s`)
-  questionCloud.append(mark)
-}
-let teaseStart = 0
-let teasePointer = 0
-tease.addEventListener('pointerdown', event => {
-  teaseStart = event.clientX
-  teasePointer = event.pointerId
-  tease.setPointerCapture(teasePointer)
-  tease.classList.add('is-pulling')
-})
-tease.addEventListener('pointermove', event => {
-  if (!tease.hasPointerCapture(teasePointer)) return
-  const pull = Math.max(-window.innerWidth * .24, Math.min(0, event.clientX - teaseStart))
-  tease.style.setProperty('--tease-pull', `${pull}px`)
-})
-const releaseTease = () => {
-  tease.classList.remove('is-pulling')
-  tease.style.setProperty('--tease-pull', '0px')
-}
-tease.addEventListener('pointerup', releaseTease)
-tease.addEventListener('pointercancel', releaseTease)
 
 const journeyReady = loadJourneyClips()
 
