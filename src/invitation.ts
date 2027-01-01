@@ -173,6 +173,7 @@ function updateJourneyDistance() {
     const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
     const dimmer = media.querySelector<HTMLElement>('.journey-dimmer')
     if (dimmer) dimmer.style.opacity = `${Math.min(.72, distance * .62)}`
+    media.style.setProperty('--journey-blur', `${Math.min(4.5, distance * 4.5)}px`)
   })
 }
 window.addEventListener('resize', updateJourneyDistance, { passive: true })
