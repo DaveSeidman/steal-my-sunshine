@@ -237,6 +237,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
           processing.hidden = true
           form.hidden = uploadInstructions.hidden = true
           clayReview.hidden = false
+          document.querySelector('.participation-tile')?.classList.add('has-clay-review')
           stillAttempt = current.attempt ?? 1
           still.src = current.image
           still.alt = demo ? 'Sample claymation preview' : 'Your claymation preview'
@@ -277,6 +278,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     choose.disabled = take.disabled = false
     form.hidden = uploadInstructions.hidden = false
     clayReview.hidden = true
+    document.querySelector('.participation-tile')?.classList.remove('has-clay-review')
     take.textContent = 'Take a Photo'
     status.textContent = ''
     choose.focus()

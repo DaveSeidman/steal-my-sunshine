@@ -75,11 +75,11 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-tile #invite-title { width: 100%; margin: 0; white-space: nowrap; font-size: 5.8dvh; }
 .participation-tile { isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1dvh; padding: 2.4dvh 2vw 0; overflow: visible; border-radius: 0; background: transparent; text-align: center }
 .participation-tile::after, .mystery-tile::after { display: none; }
-.participation-tile > :not(.silhouette-stage) { position: relative; z-index: 1; width: 100% }
+.participation-tile > :not(.silhouette-stage):not(.journey-family) { position: relative; z-index: 1; width: 100% }
 .participation-tile [hidden] { display: none !important }
 .participation-tile .silhouette-stage { inset: 0 0 3.8dvh; z-index: 0; overflow: hidden; border-radius: 1.3dvh; background: #402e49; box-shadow: 0 1rem 3rem #0009 }
 .participation-tile .silhouette-stage video { top: 21%; left: 5%; width: 90%; height: 58%; opacity: 1; object-fit: contain; filter: brightness(.88); mix-blend-mode: normal }
-.participation-tile.has-photo .silhouette-stage { visibility: hidden }
+.participation-tile.has-photo .silhouette-stage video { visibility: hidden }
 .participation-tile .setup-heading { padding: 0 1vw; }
 .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: 2.2dvh; line-height: 1.28; }
 .participation-tile #setup-title { font-size: 2.7dvh; line-height: 1.12; }
@@ -87,10 +87,18 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile #photo-form, .participation-tile .clay-review { display: contents; width: 100%; margin-top: auto; }
 .participation-tile #photo-form .photo-frame, .participation-tile #clay-review .photo-frame { position: absolute; z-index: 2; top: 50%; left: 50%; width: min(78%, 31dvh); height: auto; aspect-ratio: 1; margin: 0; transform: translate(-50%, -50%); border-radius: 1.3dvh; }
 .participation-tile #clay-still { object-fit: cover; }
-.participation-tile .clay-story { gap: .7dvh; max-height: 21dvh; overflow-y: auto; }
+.participation-tile.has-clay-review > .journey-family { visibility: hidden; }
+.participation-tile .clay-review .review-fields { position: absolute; z-index: 6; top: auto; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1.3fr 1fr; gap: .7dvh; width: 100%; height: 3.8dvh; padding: 0 .5dvh; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; }
+.participation-tile .review-fields label { min-width: 0; font-size: 0; }
+.participation-tile .review-fields input { height: 100%; padding: 0 .3dvh; border: 0; border-radius: 0; background: transparent; color: #fff2dc; font-size: 1.8dvh; font-weight: 600; text-align: center; }
+.participation-tile .review-fields input::placeholder { color: #fff2dc; opacity: .8; }
+.participation-tile .clay-story { display: contents; max-height: none; overflow: visible; }
+.participation-tile .clay-story > p { display: none; }
 .participation-tile .holiday-story { font-size: 1.65dvh; line-height: 1.25; }
 .participation-tile .holiday-story br { display: none; }
-.participation-tile .holiday-story textarea { max-height: 8dvh; }
+.participation-tile label.holiday-story { font-size: 0; }
+.participation-tile .holiday-story textarea { position: absolute; z-index: 6; right: 4%; bottom: 6.8dvh; left: 4%; width: 92%; height: 8dvh; max-height: 8dvh; margin: 0; padding: .2em; border: 0; border-radius: 0; background: transparent; color: #fff2dc; font: 400 2.1dvh/1.25 "Story Script", cursive; text-align: center; resize: none; }
+.participation-tile .holiday-story textarea::placeholder { color: #fff2dc; opacity: .82; }
 .participation-tile #photo-form .step-controls, .participation-tile #clay-review .step-controls { position: absolute; z-index: 4; bottom: 14dvh; left: 50%; display: flex; flex-wrap: nowrap; gap: .6dvh; width: max-content; max-width: calc(100% - 2dvh); transform: translateX(-50%); }
 .participation-tile .step-controls .button { padding: .65em .7em; font-size: 1.75dvh; white-space: nowrap; }
 .participation-tile > .watch-card { position: absolute; z-index: 4; bottom: 9dvh; left: 50%; width: max-content; max-width: calc(100% - 2dvh); margin: 0; padding: .2em .45em; transform: translateX(-50%); background: transparent; font-size: 1.45dvh; }
