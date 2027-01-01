@@ -60,10 +60,10 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 72% 24% at 50% 0%, rgb(255 232 176 / .24), transparent 76%),
-    radial-gradient(ellipse 72% 24% at 50% 100%, rgb(255 232 176 / .2), transparent 76%),
-    radial-gradient(ellipse 23% 68% at 0% 50%, rgb(255 246 218 / .24), transparent 76%),
-    radial-gradient(ellipse 23% 68% at 100% 50%, rgb(255 246 218 / .22), transparent 76%);
+    radial-gradient(ellipse var(--edge-glow-top-x, 72%) var(--edge-glow-top-y, 24%) at 50% 0%, rgb(255 232 176 / var(--edge-glow-strength, .24)), transparent 76%),
+    radial-gradient(ellipse var(--edge-glow-top-x, 72%) var(--edge-glow-top-y, 24%) at 50% 100%, rgb(255 232 176 / calc(var(--edge-glow-strength, .24) * .83)), transparent 76%),
+    radial-gradient(ellipse var(--edge-glow-side-x, 23%) var(--edge-glow-side-y, 68%) at 0% 50%, rgb(255 246 218 / var(--edge-glow-strength, .24)), transparent 76%),
+    radial-gradient(ellipse var(--edge-glow-side-x, 23%) var(--edge-glow-side-y, 68%) at 100% 50%, rgb(255 246 218 / calc(var(--edge-glow-strength, .24) * .92)), transparent 76%);
   filter: blur(.8dvh);
 }
 .journey-tile .hero-copy { position: absolute; z-index: 5; inset: 0 0 3.25rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 0; padding: 2dvh 4%; text-align: center; transition: opacity .45s ease; }

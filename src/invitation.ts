@@ -163,6 +163,8 @@ let journeyUnlocked = false
 let journeyStarted = false
 let journeyBlurMax = 5
 let journeyBlurRange = 1
+let journeyGlowStrength = 0.24
+let journeyGlowSpread = 1
 const journeyTotalCount = () => journeyClips.length + 2
 
 function updateJourneyDistance() {
@@ -187,9 +189,12 @@ window.addEventListener('resize', updateJourneyDistance, { passive: true })
 if (new URLSearchParams(location.search).get('tune') === '1') {
   const tuner = document.createElement('details')
   tuner.className = 'edge-tuner'
-  tuner.innerHTML = '<summary>Edge blur tuning</summary><label>Maximum blur <output>5 px</output><input name="blur-max" type="range" min="0" max="16" step="0.5" value="5"></label><label>Ramp distance <output>1.00 cards</output><input name="blur-range" type="range" min="0.25" max="2" step="0.05" value="1"></label>'
+  tuner.innerHTML = '<summary>Edge effect tuning</summary><label>Maximum blur <output>5 px</output><input name="blur-max" type="range" min="0" max="16" step="0.5" value="5"></label><label>Blur ramp distance <output>1.00 cards</output><input name="blur-range" type="range" min="0.25" max="2" step="0.05" value="1"></label><label>Glow strength <output>24%</output><input name="glow-strength" type="range" min="0" max="80" step="2" value="24"></label><label>Glow spread <output>100%</output><input name="glow-spread" type="range" min="50" max="200" step="5" value="100"></label>'
   const maxInput = tuner.querySelector<HTMLInputElement>('[name="blur-max"]')!
   const rangeInput = tuner.querySelector<HTMLInputElement>('[name="blur-range"]')!
+  const glowInput = tuner.querySelector<HTMLInputElement>('[name="glow-strength"]')!
+  const spreadInput = tuner.querySelector<HTMLInputElement>('[name="glow-spread"]')!
+  const journey = document.querySelector<HTMLElement>('#journey')!
   maxInput.addEventListener('input', () => {
     journeyBlurMax = Number(maxInput.value)
     maxInput.previousElementSibling!.textContent = `${journeyBlurMax} px`
@@ -199,6 +204,19 @@ if (new URLSearchParams(location.search).get('tune') === '1') {
     journeyBlurRange = Number(rangeInput.value)
     rangeInput.previousElementSibling!.textContent = `${journeyBlurRange.toFixed(2)} cards`
     updateJourneyDistance()
+  })
+  glowInput.addEventListener('input', () => {
+    journeyGlowStrength = Number(glowInput.value) / 100
+    glowInput.previousElementSibling!.textContent = `${glowInput.value}%`
+    journey.style.setProperty('--edge-glow-strength', `${journeyGlowStrength}`)
+  })
+  spreadInput.addEventListener('input', () => {
+    journeyGlowSpread = Number(spreadInput.value) / 100
+    spreadInput.previousElementSibling!.textContent = `${spreadInput.value}%`
+    journey.style.setProperty('--edge-glow-top-x', `${72 * journeyGlowSpread}%`)
+    journey.style.setProperty('--edge-glow-top-y', `${24 * journeyGlowSpread}%`)
+    journey.style.setProperty('--edge-glow-side-x', `${23 * journeyGlowSpread}%`)
+    journey.style.setProperty('--edge-glow-side-y', `${68 * journeyGlowSpread}%`)
   })
   document.querySelector<HTMLElement>('#journey')!.append(tuner)
 }
