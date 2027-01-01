@@ -174,6 +174,9 @@ function updateJourneyDistance() {
     const dimmer = media.querySelector<HTMLElement>('.journey-dimmer')
     if (dimmer) dimmer.style.opacity = `${Math.min(.72, distance * .62)}`
     media.style.setProperty('--journey-blur', `${Math.min(4.5, distance * 4.5)}px`)
+    tile.querySelectorAll<HTMLElement>('.journey-poem, .journey-family').forEach(text => {
+      text.style.opacity = `${Math.max(.35, 1 - distance * .65)}`
+    })
   })
 }
 window.addEventListener('resize', updateJourneyDistance, { passive: true })
