@@ -265,6 +265,7 @@ function showParticipation() {
   journeyTiles.forEach(tile => tile.classList.remove('is-current'))
   participationTile?.classList.add('is-current')
   mysteryTile?.classList.remove('is-current')
+  journeyProgress.textContent = `${journeyClips.length + 1} / ${journeyClips.length + 1}`
   journeyProgress.classList.remove('can-start')
   startSoundtrack()
   void photo.resume()

@@ -58,8 +58,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  border: .18dvh solid #fff2d8;
-  box-shadow: inset 0 0 .8rem rgb(255 244 220 / .4);
+  border: .1dvh solid rgb(255 247 228 / .58);
+  box-shadow: inset 0 0 .55rem rgb(255 244 220 / .18);
   mix-blend-mode: screen;
   mix-blend-mode: plus-lighter;
 }
@@ -73,8 +73,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile::after, .mystery-tile::after { display: none; }
 .participation-tile > :not(.silhouette-stage) { position: relative; z-index: 1; width: 100% }
 .participation-tile [hidden] { display: none !important }
-.participation-tile .silhouette-stage { inset: 0 0 4.4dvh; z-index: 0; overflow: hidden; border-radius: 1.3dvh; background: #211521; box-shadow: 0 1rem 3rem #0009 }
-.participation-tile .silhouette-stage video { top: 21%; left: 5%; width: 90%; height: 58%; opacity: .95; object-fit: contain; mix-blend-mode: normal }
+.participation-tile .silhouette-stage { inset: 0 0 4.4dvh; z-index: 0; overflow: hidden; border-radius: 1.3dvh; background: #402e49; box-shadow: 0 1rem 3rem #0009 }
+.participation-tile .silhouette-stage video { top: 21%; left: 5%; width: 90%; height: 58%; opacity: 1; object-fit: contain; mix-blend-mode: normal }
 .participation-tile.has-photo .silhouette-stage { visibility: hidden }
 .participation-tile .setup-heading { padding: 0 1vw; }
 .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: 2.2dvh; line-height: 1.28; }
