@@ -38,10 +38,10 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #211521, transparent 36%), linear-gradient(0deg, #21152180, transparent 55%) }
 .hero-media video, .hero-media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
 .journey { overflow: hidden; background: #100b12; isolation: isolate }
-.journey-track { --journey-card-width: min(88vw, 46.125dvh); position: absolute; inset: 0; display: flex; align-items: center; gap: 1rem; padding-inline: calc((100vw - var(--journey-card-width)) / 2); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; scroll-snap-type: x mandatory; scrollbar-width: none; contain: layout paint }
+.journey-track { --journey-card-width: min(92vw, 49dvh); position: absolute; inset: 0; display: flex; align-items: center; gap: 1rem; padding-inline: calc((100vw - var(--journey-card-width)) / 2); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; scroll-snap-type: x mandatory; scrollbar-width: none; contain: layout paint }
 .journey-track.is-locked { overflow-x: hidden; scroll-snap-type: none; touch-action: pan-y }
 .journey-track::-webkit-scrollbar { display: none }
-.journey-tile { position: relative; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); aspect-ratio: 9 / 16; max-height: 82dvh; overflow: visible; border-radius: 0; background: transparent; scroll-snap-align: center; scroll-snap-stop: always }
+.journey-tile { position: relative; display: flex; flex: 0 0 var(--journey-card-width); flex-direction: column; width: var(--journey-card-width); aspect-ratio: 9 / 16; max-height: 88dvh; overflow: visible; border-radius: 0; background: transparent; scroll-snap-align: center; scroll-snap-stop: always }
 .journey-tile > .journey-media { position: absolute; inset: 0 0 3.8dvh; height: auto }
 .journey-tile:not(.participation-tile):not(.mystery-tile) { cursor: pointer }
 .journey-lead-in { visibility: hidden; box-shadow: none }
@@ -101,8 +101,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .journey-poem { position: absolute; z-index: 6; inset: auto 4% 4%; margin: 0; padding: 0; color: #fff2dc; font: 400 2.1dvh/1.25 "Story Script", cursive; text-align: center; text-shadow: 0 .12em .6em #000; white-space: pre-line; transition: opacity .18s ease-out }
 .journey-family { position: absolute; z-index: 4; right: 0; bottom: 0; left: 0; display: grid; place-items: center; width: 100%; height: 3.8dvh; margin: 0; padding: 0 .5dvh; background: transparent; color: #fff2dc; font-size: 1.8dvh; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; transition: opacity .18s ease-out }
 .mystery-back { appearance: none; border: 0; cursor: pointer; font: inherit }
-.journey-progress { position: absolute; z-index: 5; left: 50%; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: 1.5dvh; font-variant-numeric: tabular-nums; transform: translateX(-50%) }
-.journey-progress.can-start { padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
+.journey-progress { display: none; position: absolute; z-index: 5; left: 50%; bottom: 2dvh; margin: 0; padding: .35em .65em; border-radius: 2em; background: #1a111bd9; color: #fff2dc; font-size: 1.5dvh; font-variant-numeric: tabular-nums; transform: translateX(-50%) }
+.journey-progress.can-start { display: block; padding: .45em .8em; border-radius: 2em; background: #1a111bd9; cursor: pointer }
 .journey-sound { position: absolute; z-index: 3; top: 5dvh; right: 5vw }
 .edge-tuner { position: absolute; z-index: 15; top: 1.5dvh; right: 1.5vw; width: min(31dvh, 78vw); padding: 1dvh 1.2dvh; border: 1px solid #ffe3a344; border-radius: 1dvh; background: #1a111bef; color: #fff2dc; font-size: 1.45dvh; box-shadow: 0 .4dvh 1.6dvh #0008 }
 .edge-tuner summary { cursor: pointer; font-weight: 700; }
@@ -271,8 +271,8 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
   .intro-actions { justify-content: center }
   .hero-media { grid-column: 1; grid-row: 1 }
   .hero-media::after { background: linear-gradient(0deg, #211521e0, #2115215c 90%) }
-  .journey-track { --journey-card-width: min(88vw, 42.75dvh); gap: 1rem; }
-  .journey-tile { max-height: 76dvh; }
+  .journey-track { --journey-card-width: min(92vw, 45dvh); gap: 1rem; }
+  .journey-tile { max-height: 82dvh; }
   .participation-tile { padding-inline: 2.5vw; }
   .participation-tile .setup-heading :is(h2, p:not(.setup-eyebrow)) { font-size: 2.2dvh; line-height: 1.28; }
   .participation-tile .photo-frame, .participation-tile .clay-review .photo-frame { width: min(100%, 29dvh); }
