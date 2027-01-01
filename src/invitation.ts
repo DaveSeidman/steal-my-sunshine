@@ -165,8 +165,8 @@ function updateJourneyDistance() {
     if (!media) return
     const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
     const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
-    const falloff = Math.min(distance, 1.2)
-    media.style.setProperty('--distance-opacity', `${Math.max(.42, 1 - falloff * .5)}`)
+    const dimmer = media.querySelector<HTMLElement>('.journey-dimmer')
+    if (dimmer) dimmer.style.opacity = `${Math.min(.72, distance * .62)}`
   })
 }
 window.addEventListener('resize', updateJourneyDistance, { passive: true })
@@ -213,6 +213,7 @@ function loadJourneyTile(index: number) {
   video.preload = 'auto'
   video.src = asset(clip.src)
   video.setAttribute('aria-label', [clip.familyName, clip.city].filter(Boolean).join(', ') || 'Holiday card clip')
+  video.addEventListener('loadeddata', () => video.classList.add('has-frame'), { once: true })
   video.addEventListener('ended', () => {
     if (journeyIndex !== index) return
     if (index === 0) {
@@ -330,6 +331,10 @@ function buildJourney() {
       caption.textContent = clip.poem
       media.append(caption)
     }
+    const dimmer = document.createElement('div')
+    dimmer.className = 'journey-dimmer'
+    dimmer.setAttribute('aria-hidden', 'true')
+    media.append(dimmer)
     tile.append(media)
     if (clip.familyName) {
       const family = document.createElement('p')
@@ -386,8 +391,8 @@ function buildJourney() {
   }
   journeyTrack.append(mysteryTile)
 
-  journeyUnlocked = false
-  journeyTrack.classList.add('is-locked')
+  journeyUnlocked = true
+  journeyTrack.classList.remove('is-locked')
   journeyTrack.scrollLeft = leadIn.offsetWidth + Number.parseFloat(getComputedStyle(journeyTrack).columnGap || '0')
   updateJourneyDistance()
   journeyProgress.textContent = journeyStarted ? `${journeyIndex + 1} / ${journeyClips.length}` : ''
@@ -448,8 +453,8 @@ for (const control of document.querySelectorAll<HTMLButtonElement>('[data-step]'
       journeyStarted = true
       void soundtrack.play().catch(() => {})
       if (pilotToken) recordStagingEvent(pilotToken, 'onboarded')
-      journeyUnlocked = false
-      journeyTrack.classList.add('is-locked')
+      journeyUnlocked = true
+      journeyTrack.classList.remove('is-locked')
       journeyProgress.textContent = 'Loading the sunshine…'
       if (journeyDataReady) playJourneyClip(0, true)
       return
