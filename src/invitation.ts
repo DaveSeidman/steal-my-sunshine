@@ -467,7 +467,7 @@ function buildJourney() {
   if (!participationTile.querySelector(':scope > .journey-family')) {
     const participationCaption = document.createElement('p')
     participationCaption.className = 'journey-family'
-    participationCaption.textContent = 'Your TIME to shine!'
+    participationCaption.textContent = 'Your time to shine!'
     participationTile.append(participationCaption)
   }
 

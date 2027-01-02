@@ -246,10 +246,10 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 }
 .photo-form, .clay-story { display: grid; gap: 1.2dvh; justify-items: center }
 #photo-form > .step-controls { margin-top: 1.6dvh }
-.step-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .8dvh }
-.step-controls > .button-secondary:not([hidden]) { grid-column: 1 }
-.step-controls > .button:not(.button-secondary):not([hidden]) { grid-column: 2 }
-.step-controls:has(> .button-secondary:not([hidden])):not(:has(> .button:not([hidden]))) > .button-secondary { grid-column: 1 / -1; justify-self: center; width: auto }
+.step-controls { display: grid; grid-template-areas: "secondary primary"; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .8dvh }
+.step-controls > .button-secondary:not([hidden]) { grid-area: secondary }
+.step-controls > .button:not(.button-secondary):not([hidden]) { grid-area: primary }
+.step-controls:has(> .button-secondary:not([hidden])):not(:has(> .button:not([hidden]))) > .button-secondary { grid-area: 1 / 1 / 2 / 3; justify-self: center; width: auto }
 .step-controls > .button:not([hidden]) { width: 100%; justify-content: center }
 .step-controls .button { padding-inline: .8em; font-size: clamp(.8rem, 2dvh, 1rem) }
 .review-fields { display: grid; width: 100%; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1dvh; text-align: left }
