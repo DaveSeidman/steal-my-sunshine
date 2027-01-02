@@ -105,8 +105,8 @@ main > section.is-leaving { opacity: 0; transform: translateY(-.5dvh); pointer-e
 .participation-tile .holiday-story textarea { position: absolute; z-index: 6; right: 4%; bottom: 6.8dvh; left: 4%; width: 92%; height: 8dvh; max-height: 8dvh; margin: 0; padding: .45em .65em; border: 1px dashed rgb(255 242 220 / .58); border-radius: 1dvh; background: rgb(16 11 18 / .2); color: #fff2dc; font: 400 2.1dvh/1.25 "Story Script", cursive; text-align: center; resize: none; }
 .participation-tile .holiday-story textarea::placeholder { color: #fff2dc; opacity: .86; }
 .participation-tile .review-fields input:focus-visible, .participation-tile .holiday-story textarea:focus-visible { outline: .16dvh solid #ffdc94; outline-offset: .12dvh; background: rgb(16 11 18 / .42); }
-.participation-tile #photo-form .step-controls, .participation-tile #clay-review .step-controls { position: absolute; z-index: 4; bottom: 14dvh; left: 50%; display: flex; flex-wrap: nowrap; gap: .6dvh; width: max-content; max-width: calc(100% - 2dvh); transform: translateX(-50%); }
-.participation-tile .step-controls .button { padding: .65em 1em; font-size: 1.9dvh; white-space: nowrap; }
+.participation-tile #photo-form .step-controls, .participation-tile #clay-review .step-controls { position: absolute; z-index: 4; bottom: 14dvh; left: 50%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6dvh; width: calc(100% - 2dvh); max-width: none; transform: translateX(-50%); }
+.participation-tile .step-controls .button { width: 100%; justify-content: center; padding: .65em .85em; font-size: 1.9dvh; white-space: nowrap; }
 .participation-tile > .watch-card { position: absolute; z-index: 4; bottom: 9dvh; left: 50%; width: max-content; max-width: calc(100% - 2dvh); margin: 0; padding: .2em .45em; transform: translateX(-50%); background: transparent; font-size: 1.45dvh; }
 .participation-tile #photo-status { font-size: 1.4dvh; }
 .mystery-tile .journey-media > video { opacity: .4; transform: scale(1.06); }
@@ -246,7 +246,11 @@ h1 { margin: .65dvh 0 0; font-size: clamp(2.45rem, 6dvh, 4.4rem); letter-spacing
 }
 .photo-form, .clay-story { display: grid; gap: 1.2dvh; justify-items: center }
 #photo-form > .step-controls { margin-top: 1.6dvh }
-.step-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .8dvh }
+.step-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .8dvh }
+.step-controls > .button-secondary:not([hidden]) { grid-column: 1 }
+.step-controls > .button:not(.button-secondary):not([hidden]) { grid-column: 2 }
+.step-controls:has(> .button-secondary:not([hidden])):not(:has(> .button:not([hidden]))) > .button-secondary { grid-column: 1 / -1; justify-self: center; width: auto }
+.step-controls > .button:not([hidden]) { width: 100%; justify-content: center }
 .step-controls .button { padding-inline: .8em; font-size: clamp(.8rem, 2dvh, 1rem) }
 .review-fields { display: grid; width: 100%; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1dvh; text-align: left }
 .clay-review .review-fields { position: absolute; z-index: 2; top: 1.2dvh; right: 1.2dvh; left: 1.2dvh; width: auto; padding: .8dvh; border-radius: 1dvh; background: #1a111bd9; backdrop-filter: blur(.8dvh) }
