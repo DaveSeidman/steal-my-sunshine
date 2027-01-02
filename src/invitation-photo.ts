@@ -94,6 +94,7 @@ export function setupPhoto(
   const localFal = local && !demo
   const endpoint = import.meta.env.VITE_PILOT_API_ORIGIN?.trim()
   let draft: { blob: Blob; url: string; id: string } | undefined
+  let draftSource: 'upload' | 'camera' | undefined
   let stillAttempt = 1
   let polling = 0
   let demoAttempt = 1
@@ -117,18 +118,19 @@ export function setupPhoto(
     camera.hidden = countdown.hidden = count.hidden = true
   }
 
-  function showDraft(blob: Blob) {
+  function showDraft(blob: Blob, source: 'upload' | 'camera' = 'upload') {
     document.querySelector('.participation-tile')?.classList.add('has-photo')
     stopCamera()
     uploadInstructions.hidden = true
     if (draft) URL.revokeObjectURL(draft.url)
     draft = { blob, url: URL.createObjectURL(blob), id: crypto.randomUUID() }
+    draftSource = source
     preview.src = draft.url
     preview.hidden = false
     choose.hidden = true
     take.hidden = false
     choose.disabled = take.disabled = false
-    take.textContent = 'Retake'
+    take.textContent = source === 'camera' ? 'Retake' : 'Choose Another Photo'
     usePhoto.hidden = false
     usePhoto.disabled = false
   }
@@ -176,6 +178,8 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
   function finish() {
     if (draft) URL.revokeObjectURL(draft.url)
     draft = undefined
+    draftSource = undefined
+    draftSource = undefined
     form.reset()
     name.value = city.value = story.value = ''
     status.textContent = ''
@@ -253,6 +257,9 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
         if (check !== polling) return
         if (current.state === 'accepted') { finish(); return }
         if (current.state === 'review' && current.image) {
+          document.querySelector<HTMLElement>('.participation-tile')?.scrollIntoView({
+            behavior: 'smooth', block: 'nearest', inline: 'center',
+          })
           processing.hidden = true
           form.hidden = uploadInstructions.hidden = true
           clayReview.hidden = false
@@ -291,6 +298,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     polling++
     if (draft) URL.revokeObjectURL(draft.url)
     draft = undefined
+    draftSource = undefined
     preview.hidden = true
     processing.hidden = true
     uploadControls.hidden = false
@@ -439,7 +447,9 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       preview.hidden = !priorPreview
       choose.hidden = false
       usePhoto.hidden = !priorPreview
-      take.textContent = priorPreview ? 'Retake' : 'Take a Photo'
+      take.textContent = priorPreview
+        ? (draftSource === 'camera' ? 'Retake' : 'Choose Another Photo')
+        : 'Take a Photo'
       status.textContent = 'Camera unavailable. You can still upload a photo.'
     } finally {
       if (revision === current) take.disabled = false
@@ -447,6 +457,10 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
   }
 
   function takePhoto() {
+    if (draft && !stream && draftSource === 'upload') {
+      file.click()
+      return
+    }
     if (!stream || camera.hidden) {
       void openCamera()
       return
@@ -473,7 +487,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       }
       still.toBlob(blob => {
         if (revision !== current) return
-        if (blob) showDraft(blob)
+        if (blob) showDraft(blob, 'camera')
         else {
           status.textContent = 'Couldn’t prepare the photo. Please try again.'
           take.disabled = choose.disabled = false
