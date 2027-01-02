@@ -179,6 +179,9 @@ function updateJourneyDistance() {
     const media = tile.querySelector<HTMLElement>('.journey-media')
     const tileCenter = tile.offsetLeft - journeyTrack.offsetLeft + tile.clientWidth / 2
     const distance = Math.abs(center - tileCenter) / Math.max(1, tile.clientWidth)
+    const centered = distance < .12
+    tile.classList.toggle('is-centered', centered)
+    tile.querySelectorAll<HTMLElement>('button').forEach(button => { button.inert = !centered })
     if (tile.classList.contains('participation-tile')) {
       tile.style.opacity = `${Math.max(.14, 1 - distance * .86)}`
     }
@@ -280,7 +283,7 @@ function loadJourneyTile(index: number) {
   const updateCrossingGlows = () => {
     const glowAt = (crossingAt?: number) => {
       if (crossingAt === undefined || !Number.isFinite(crossingAt)) return 0
-      const progress = Math.max(0, 1 - Math.abs(video.currentTime - crossingAt) / .7)
+      const progress = Math.max(0, 1 - Math.abs(video.currentTime - (crossingAt - .16)) / .7)
       return progress * progress * (3 - 2 * progress)
     }
     leftCrossingGlow.style.setProperty('--sun-crossing-pulse', `${glowAt(clip.entryAt)}`)
@@ -404,6 +407,12 @@ journeyProgress.addEventListener('click', () => {
 
 function buildJourney() {
   journeyTrack.replaceChildren()
+  const enableTileClick = (tile: HTMLElement) => {
+    tile.addEventListener('click', event => {
+      if (!journeyUnlocked || (event.target instanceof Element && event.target.closest('button, a, input, textarea, select'))) return
+      tile.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+    })
+  }
   if (!firstClipCopy) {
     const hero = document.querySelector<HTMLElement>('#intro')!
     firstClipCopy = hero.querySelector<HTMLElement>('.hero-copy')!
@@ -412,10 +421,7 @@ function buildJourney() {
     const tile = document.createElement('article')
     tile.className = 'journey-tile'
     tile.setAttribute('aria-label', `${index + 1} of ${journeyClips.length + 2}`)
-    tile.addEventListener('click', event => {
-      if (!journeyUnlocked || (event.target instanceof Element && event.target.closest('button, a, input, textarea, select'))) return
-      tile.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-    })
+    enableTileClick(tile)
     const poster = document.createElement('img')
     poster.src = asset(clip.poster)
     poster.alt = ''
@@ -450,6 +456,7 @@ function buildJourney() {
     participationTile = document.createElement('article')
     participationTile.className = 'journey-tile participation-tile'
     participationTile.setAttribute('aria-label', 'We now need you to keep it going')
+    enableTileClick(participationTile)
     for (const selector of ['.silhouette-stage', '#upload-instructions', '#photo-form', '#clay-review', '#photo-status']) {
       const node = guide.querySelector<HTMLElement>(selector)
       if (node) participationTile.append(node)
@@ -460,7 +467,7 @@ function buildJourney() {
   if (!participationTile.querySelector(':scope > .journey-family')) {
     const participationCaption = document.createElement('p')
     participationCaption.className = 'journey-family'
-    participationCaption.textContent = 'Your turn to shine!'
+    participationCaption.textContent = 'Your TIME to shine!'
     participationTile.append(participationCaption)
   }
 
@@ -468,6 +475,7 @@ function buildJourney() {
     mysteryTile = document.createElement('article')
     mysteryTile.className = 'journey-tile mystery-tile'
     mysteryTile.setAttribute('aria-label', 'The surprise ending')
+    enableTileClick(mysteryTile)
     const endingMedia = document.createElement('div')
     endingMedia.className = 'journey-media'
     const endingVideo = document.createElement('video')

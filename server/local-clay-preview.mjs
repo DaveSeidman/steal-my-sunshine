@@ -113,8 +113,12 @@ export function createLocalClayPreview({ falKey, motionReference, addToLine }) {
           return reply(response, 202, { id: job.id, state: job.state })
         } catch (error) {
           job.state = 'failed'
-          job.error = 'Couldn’t start the clay still render. Check FAL_KEY and try again.'
-          console.error('Local clay still submission failed:', error.status ?? error.name)
+          const status = Number(error?.status) || 0
+          const message = error instanceof Error ? error.message.slice(0, 300) : 'Unknown Fal error'
+          job.error = status >= 500 || error instanceof TypeError
+            ? 'We can’t reach the sunshine service right now. Check your internet and tap Use This Photo to retry.'
+            : 'We couldn’t make a clay preview from that photo. Try again or choose another photo.'
+          console.error('Local clay still submission failed:', { status: status || null, name: error?.name, message })
           return reply(response, 502, { error: job.error })
         }
       }
@@ -167,7 +171,11 @@ export function createLocalClayPreview({ falKey, motionReference, addToLine }) {
       }
       return reply(response, 404, { error: 'Generated media is not ready yet.' })
     } catch (error) {
-      console.error('Local clay preview failed:', error.status ?? error.name)
+      console.error('Local clay preview failed:', {
+        status: Number(error?.status) || null,
+        name: error?.name,
+        message: error instanceof Error ? error.message.slice(0, 300) : 'Unknown preview error',
+      })
       return reply(response, 502, { error: error instanceof Error ? error.message : 'The Fal preview failed.' })
     }
   }

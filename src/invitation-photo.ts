@@ -44,7 +44,7 @@ function drawCamera(camera: HTMLVideoElement, canvas: HTMLCanvasElement, maxEdge
 
 async function createFaceDetector() {
   const { FaceDetector: Detector, FilesetResolver } = await import('@mediapipe/tasks-vision')
-  const wasm = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm')
+  const wasm = await FilesetResolver.forVisionTasks(import.meta.env.BASE_URL + 'mediapipe/wasm/')
   return Detector.createFromOptions(wasm, {
     baseOptions: {
       modelAssetPath: import.meta.env.BASE_URL + 'models/blaze-face-short-range.tflite',
@@ -53,6 +53,13 @@ async function createFaceDetector() {
     runningMode: 'VIDEO',
     minDetectionConfidence: .46,
   })
+}
+
+function connectionMessage(error: unknown, fallback: string) {
+  if (error instanceof TypeError || !navigator.onLine) {
+    return 'Connection lost. Your photo is still here. Check your internet and tap Use This Photo to retry.'
+  }
+  return error instanceof Error ? error.message : fallback
 }
 
 export function setupPhoto(
@@ -67,6 +74,7 @@ export function setupPhoto(
   const countdown = element('photo-countdown')
   const choose = element<HTMLButtonElement>('choose-photo')
   const take = element<HTMLButtonElement>('take-photo')
+  const usePhoto = element<HTMLButtonElement>('use-photo')
   const uploadControls = form.querySelector<HTMLElement>('.step-controls')!
   const processing = element<HTMLElement>('photo-processing')
   const preview = element<HTMLImageElement>('photo-preview')
@@ -117,8 +125,12 @@ export function setupPhoto(
     draft = { blob, url: URL.createObjectURL(blob), id: crypto.randomUUID() }
     preview.src = draft.url
     preview.hidden = false
-    take.textContent = 'Retake Photo'
-    void startClayPreview()
+    choose.hidden = true
+    take.hidden = false
+    choose.disabled = take.disabled = false
+    take.textContent = 'Retake'
+    usePhoto.hidden = false
+    usePhoto.disabled = false
   }
 
 type StillStatus = { state: string; attempt?: number; image?: string; error?: string }
@@ -132,7 +144,10 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       if (action === 'approve') return { state: 'accepted' }
       if (!localJobId) return { state: 'none' }
       const response = await fetch(`/api/local-clay/${localJobId}/status`, { signal: AbortSignal.timeout(15000) })
-      if (!response.ok) throw new Error('Couldn’t check the clay preview.')
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null)
+        throw new Error(failure?.error ?? `Couldn’t check the clay preview (server ${response.status}).`)
+      }
       const current = await response.json() as StillStatus
       if (current.state === 'review') current.image = `/api/local-clay/${localJobId}/still`
       return current
@@ -151,7 +166,10 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       }) : undefined,
       signal: AbortSignal.timeout(15000),
     })
-    if (!response.ok) throw new Error('Couldn’t reach your preview.')
+    if (!response.ok) {
+      const failure = await response.json().catch(() => null)
+      throw new Error(failure?.error ?? `Couldn’t reach your preview (server ${response.status}).`)
+    }
     return response.json()
   }
 
@@ -217,10 +235,11 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       sending = false
       processing.hidden = true
       uploadControls.hidden = false
+      choose.hidden = true
       choose.disabled = take.disabled = false
-      status.textContent = error instanceof Error && !(error instanceof TypeError)
-        ? error.message
-        : 'Couldn’t reach the upload service. Try again.'
+      usePhoto.hidden = false
+      usePhoto.disabled = false
+      status.textContent = connectionMessage(error, 'Couldn’t reach the upload service. Try again.')
     }
   }
 
@@ -260,7 +279,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       form.hidden = uploadInstructions.hidden = true
       clayReview.hidden = false
       approve.hidden = still.hidden = clayStory.hidden = true
-      status.textContent = error instanceof Error ? error.message : 'Your preview is taking a little longer.'
+      status.textContent = connectionMessage(error, 'Your preview is taking a little longer.')
       retry.textContent = 'Try again'
       retry.hidden = false
       retry.onclick = () => void showClay()
@@ -275,7 +294,10 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     preview.hidden = true
     processing.hidden = true
     uploadControls.hidden = false
+    choose.hidden = false
+    choose.textContent = 'Upload a Photo'
     choose.disabled = take.disabled = false
+    usePhoto.hidden = true
     form.hidden = uploadInstructions.hidden = false
     clayReview.hidden = true
     document.querySelector('.participation-tile')?.classList.remove('has-clay-review')
@@ -403,6 +425,8 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       camera.srcObject = stream
       preview.hidden = true
       camera.hidden = false
+      choose.hidden = true
+      usePhoto.hidden = true
       await camera.play()
       if (revision !== current) return
       document.querySelector('.participation-tile')?.classList.add('has-photo')
@@ -413,6 +437,9 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
       if (revision !== current) return
       stopCamera()
       preview.hidden = !priorPreview
+      choose.hidden = false
+      usePhoto.hidden = !priorPreview
+      take.textContent = priorPreview ? 'Retake' : 'Take a Photo'
       status.textContent = 'Camera unavailable. You can still upload a photo.'
     } finally {
       if (revision === current) take.disabled = false
@@ -457,6 +484,11 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
 
   choose.addEventListener('click', () => file.click())
   take.addEventListener('click', takePhoto)
+  usePhoto.addEventListener('click', () => {
+    if (!draft || sending) return
+    usePhoto.hidden = true
+    void startClayPreview()
+  })
   name.addEventListener('input', () => name.setCustomValidity(''))
   window.addEventListener('pagehide', () => {
     revision++
@@ -481,6 +513,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     stopCamera()
     take.disabled = choose.disabled = true
     status.textContent = 'Preparing your photo…'
+    usePhoto.disabled = true
     try {
       const blob = await photoJpeg(photo)
       if (selection === revision) showDraft(blob)
@@ -492,6 +525,7 @@ type StillStatus = { state: string; attempt?: number; image?: string; error?: st
     } finally {
       if (selection === revision) {
         if (!draft) take.disabled = choose.disabled = false
+        usePhoto.disabled = false
       }
     }
   })
